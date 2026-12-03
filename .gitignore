@@ -36,3 +36,5 @@ logs/
 Thumbs.db
 *.swp
 *.swo
+
+/image *.png
