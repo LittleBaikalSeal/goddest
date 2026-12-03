@@ -1,0 +1,115 @@
+.reviews { margin-top: 48px; }
+.reviews .section-marquee-track { position: relative; left: 50%; translate: -25% 0; }
+.reviews .section-marquee-set { min-width: 0; padding-inline-start: calc(var(--item-gap) / 2); }
+.reviews .section-marquee-group:last-child { padding-inline-end: calc(var(--item-gap) / 2); }
+.reviews-stage { margin-top: 48px; }
+.reviews-canvas {
+  position: absolute; left: 50%; top: 0; width: 1920px; height: 1080px;
+  transform-origin: top center; transform: translateX(-50%) scale(var(--review-scale));
+}
+.reviews-window { max-width: 1920px; margin-inline: auto; }
+.reviews-window::before, .reviews-window::after {
+  content: ''; position: absolute; z-index: 1; inset-inline: 0; height: 32.593%; pointer-events: none;
+}
+.reviews-window::before { top: 0; background: linear-gradient(to bottom, #f0f1f3 7.632%, transparent); }
+.reviews-window::after { bottom: 0; background: linear-gradient(to top, #f0f1f3 37.926%, transparent); }
+.reviews-column { position: absolute; top: 0; width: 540px; height: 1080px; overflow: hidden; }
+.review-track { animation: review-snake var(--review-duration) linear infinite; }
+.review-group { display: flex; flex-direction: column; gap: 16px; padding-bottom: 16px; }
+.review-slot { flex: none; width: 540px; }
+.reviews-stage[data-paused=true] .review-track { animation-play-state: paused; }
+@media (hover: hover) and (pointer: fine) {
+  .reviews-column:has(.review-slot:hover) .review-track { animation-play-state: paused; }
+}
+@keyframes review-snake {
+  from { transform: translateY(0); }
+  to { transform: translateY(-50%); }
+}
+.review-card { width: 540px; height: 256px; padding: 24px; border-radius: 48px; background: #e2e4e9; color: #1f1f1f; font-family: Geologica,sans-serif; display: flex; flex-direction: column; gap: 48px; }
+.review-card--video { height: 377px; }
+.review-author { display: flex; align-items: flex-start; gap: 8px; }
+.review-avatar { display: grid; place-items: center; font-size: 24px; position: relative; flex: none; width: 46px; height: 46px; overflow: hidden; border-radius: 50%; background: white; }
+.review-avatar img { width: 100%; height: 100%; object-fit: cover; }
+.review-author-copy { flex: 1; min-width: 0; }
+.review-author-line { display: flex; align-items: center; justify-content: space-between; font-size: 18px; line-height: 26px; }
+.review-author-line time { font-size: 12px; line-height: 16px; font-weight: 500; letter-spacing: .4px; color: #1f1f1f66; }
+.review-author-copy p { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 14px; line-height: 20px; color: #1f1f1f99; }
+.review-content { display: grid; gap: 18px; }
+.review-rating { display: flex; align-items: center; gap: 12px; }
+.review-stars { display: flex; gap: 4px; }
+.review-stars img { width: 24px; height: 24px; }
+.review-star { position: relative; width: 24px; height: 24px; }
+.review-star-fill { position: absolute; inset: 0 auto 0 0; overflow: hidden; }
+.review-star-fill img { max-width: none; }
+.review-stars--input { gap: 8px; padding-block: 8px; }
+.review-stars--input .review-star, .review-stars--input img { width: 40px; height: 40px; }
+.review-star-choice { position: absolute; z-index: 1; inset: -4px 0 -4px 50%; cursor: pointer; border-radius: 4px; }
+.review-star-choice--half { inset-inline: 0 50%; }
+.review-star-choice[data-first=true] { left: 0; }
+.review-star-choice:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+.review-source { position: relative; display: block; width: 55px; height: 24px; }
+.review-yandex { position: absolute; width: 45px; height: 15px; left: 5px; top: 5px; }
+.review-gis { position: absolute; width: 45px; height: 16.364px; left: 5px; top: 4px; }
+.review-gis-base { position: absolute; left: 1%; top: 3.52%; width: 33.17%; height: 92.96%; }
+.review-gis-fill { position: absolute; left: 1.97%; top: 6.26%; width: 31.23%; height: 87.49%; }
+.review-gis-detail { position: absolute; left: 1.97%; top: 6.25%; width: 14.0496px; height: 14.3183px; mask-size: 14.05px 14.317px; mask-repeat: no-repeat; }
+.review-gis-wordmark { position: absolute; left: 41%; top: 27.44%; }
+.review-body { display: flex; align-items: center; justify-content: space-between; gap: 32px; }
+.review-text { overflow-wrap: anywhere; white-space: pre-line; font-size: 16px; line-height: 24px; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
+.review-card--mixed .review-text { width: 307px; }
+.review-video { position: relative; flex: none; width: 153px; height: 72px; border-radius: 12px; overflow: hidden; background: #bc7a7a; display: grid; place-items: center; }
+.review-video::after { content: ''; position: absolute; inset: 0; background: #00000047; pointer-events: none; }
+.review-video video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.review-card--video .review-video { width: 492px; height: 193px; border-radius: 24px; }
+.review-card--video .review-body { display: block; }
+.review-play { z-index: 1; width: 42px; height: 42px; padding: 8px; background: rgb(240 242 245 / 18%); }
+.review-play img { position: relative; z-index: 2; width: 20px; height: 20px; }
+.reviews-all, .reviews-pause { position: absolute; z-index: 2; border: 1px solid #1f1f1f; border-radius: 999px; background: #f0f1f3; cursor: pointer; }
+.reviews-all { bottom: 4.444%; left: 50%; transform: translateX(-50%); padding: 18px 32px; font: 600 16px/20px Geologica,sans-serif; letter-spacing: .2px; white-space: nowrap; }
+.reviews-pause { top: 16px; right: 32px; padding: 8px 16px; font: 400 12px/16px Geologica,sans-serif; color: #1f1f1f99; }
+.reviews button:focus-visible { outline: 2px solid #1f1f1f; outline-offset: 4px; }
+.reviews-dialog { margin: auto; width: min(660px, 90vw); max-height: 85vh; padding: 32px; border-radius: 32px; color: #1f1f1f; background: #f0f1f3; }
+.reviews-dialog::backdrop { background: #0008; }
+.reviews-dialog-header { display: flex; justify-content: space-between; align-items: center; gap: 24px; margin-bottom: 24px; }
+.reviews-dialog-header h2 { font: 28px/36px 'Gros Ventre',sans-serif; }
+.reviews-dialog-header button { cursor: pointer; border: 1px solid; border-radius: 999px; padding: 8px 16px; }
+.reviews-list { display: grid; gap: 16px; }
+.review-card--full { width: 100%; height: auto; }
+.review-card--full .review-text { width: auto; display: block; overflow: visible; }
+.review-card--full .review-body { flex-wrap: wrap; }
+@media (prefers-reduced-motion: reduce) { .review-track { animation-play-state: paused; } }
+
+.reviews-empty { position: absolute; inset: 40% 24px auto; text-align: center; font: 18px/28px Geologica,sans-serif; }
+.review-original { text-decoration: underline; font-size: 14px; }
+.review-author-line > span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.review-author-line time { flex: none; max-width: 45%; text-align: right; }
+
+.review-photos { display: flex; gap: 8px; max-width: 100%; }
+.review-photos img { width: 100%; height: auto; object-fit: contain; border-radius: 12px; }
+.review-card:not(.review-card--full) .review-photos { width: 153px; flex: none; }
+.review-card:not(.review-card--full) .review-photos img { height: 72px; object-fit: cover; }
+.review-photos button { display: block; cursor: zoom-in; }
+.review-card:not(.review-card--full) .review-photos button { width: 100%; }
+.review-card--full .review-photos { flex-wrap: wrap; width: 100%; }
+.review-card--full .review-photos button { width: min(100%, 220px); }
+.review-card--full video { width: 100%; max-height: 60dvh; border-radius: 24px; background: #1f1f1f; object-fit: contain; }
+.review-card--mixed .review-text { flex: 1; min-width: 0; }
+.review-card--full .review-body { flex-direction: column; align-items: stretch; }
+.review-card--full { min-width: 0; gap: 24px; }
+.review-card--full .review-author-line { flex-wrap: wrap; gap: 4px; }
+.reviews-message { text-align: center; margin: 16px; }
+.reviews-message button { text-decoration: underline; cursor: pointer; }
+@media (max-width: 767px) {
+  .reviews-stage { min-height: 300px; }
+  .reviews-dialog { width: calc(100vw - 24px); padding: 16px; max-height: 90dvh; }
+  .review-card--full { padding: 20px; border-radius: 28px; }
+  .reviews-pause { right: 16px; }
+}
+
+.review-card--full .review-author-copy p { white-space: normal; overflow-wrap: anywhere; overflow: visible; }
+
+.review-photo-dialog { margin: auto; width: min(1200px, calc(100vw - 32px)); max-height: calc(100vh - 32px); max-height: calc(100dvh - 32px); padding: 16px; border-radius: 24px; color: white; background: #1f1f1f; }
+.review-photo-dialog::backdrop { background: #000d; }
+.review-photo-dialog > img { display: block; width: 100%; height: calc(100vh - 128px); height: calc(100dvh - 128px); max-height: 900px; object-fit: contain; }
+.review-photo-dialog button:focus-visible { outline-color: white; }
+body:has(.review-photo-dialog[open]) { overflow: hidden; }

@@ -1,0 +1,38 @@
+# Dependencies and generated builds
+node_modules/
+dist/
+dist-ssr/
+coverage/
+*.tsbuildinfo
+
+# Secrets; keep configuration templates
+.env
+.env.*
+!.env.example
+!.env.*.example
+*.pem
+*.key
+
+# Runtime data, uploaded media and local browser caches
+storage/
+uploads/
+backups/
+.cache/
+.vite/
+
+# Logs and temporary files
+logs/
+*.log
+*.tmp
+*.local
+
+# Local tools and editors
+.agents/
+.aws/
+.codex/
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+*.swp
+*.swo

@@ -1,0 +1,8 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="64" height="64" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="Frame 2147230730">
+<rect width="64" height="64" rx="32" fill="#F3F3F3"/>
+<g id="map-pin">
+<path id="Subtract" d="M32 21C34.3869 21 36.6764 21.9479 38.3643 23.6357C40.0521 25.3236 41 27.6131 41 30C41 37 32 43 32 43C32 43 23 37 23 30C23 27.6131 23.9479 25.3236 25.6357 23.6357C27.3236 21.9479 29.6131 21 32 21ZM32 27C30.3431 27 29 28.3431 29 30C29 31.6569 30.3431 33 32 33C33.6569 33 35 31.6569 35 30C35 28.3431 33.6569 27 32 27Z" fill="#1F1F1F"/>
+</g>
+</g>
+</svg>

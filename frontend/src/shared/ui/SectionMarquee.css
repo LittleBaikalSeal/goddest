@@ -1,0 +1,64 @@
+.section-marquee {
+  --item-gap: 64px;
+  overflow: hidden;
+  padding-block: 48px;
+  border-block: 1px solid #cccdcf;
+  font: 64px/72px 'Gros Ventre', sans-serif;
+  letter-spacing: -1px;
+  text-transform: uppercase;
+}
+
+.section-marquee-track {
+  display: flex;
+  width: max-content;
+  animation: section-marquee 32s linear infinite;
+}
+
+.section-marquee-set {
+  display: flex;
+  min-width: 100vw;
+}
+
+.section-marquee-group {
+  display: flex;
+  flex: 1 0 auto;
+  align-items: center;
+  gap: 24px;
+  padding-inline-end: var(--item-gap);
+  white-space: nowrap;
+}
+
+/* Center the three groups of the reference frame before the track starts moving. */
+:is(.specialists, .services, .promotions) .section-marquee-track { position: relative; left: 50%; translate: -25% 0; }
+:is(.specialists, .services, .promotions) .section-marquee-set { min-width: 0; padding-inline-start: calc(var(--item-gap) / 2); }
+:is(.specialists, .services, .promotions) .section-marquee-group:last-child { padding-inline-end: calc(var(--item-gap) / 2); }
+.section-marquee-group span + span { color: #1f1f1f33; }
+.section-marquee:hover .section-marquee-track { animation-play-state: paused; }
+
+@keyframes section-marquee {
+  to { transform: translateX(-50%); }
+}
+
+@media (max-width: 959px) {
+  .section-marquee {
+    --item-gap: 40px;
+    padding-block: 32px;
+    font-size: 40px;
+    line-height: 48px;
+  }
+  .section-marquee-group { gap: 16px; }
+}
+
+@media (max-width: 480px) {
+  .section-marquee {
+    --item-gap: 24px;
+    padding-block: 24px;
+    font-size: 30px;
+    line-height: 40px;
+  }
+  .section-marquee-group { gap: 12px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .section-marquee-track { animation: none; }
+}

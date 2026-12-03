@@ -1,0 +1,34 @@
+.booking { container-type: inline-size; margin-top: 128px; }
+.booking .section-marquee-track { position: relative; left: 50%; translate: -25% 0; }
+.booking .section-marquee-set { min-width: 0; padding-inline-start: calc(var(--item-gap) / 2); }
+.booking .section-marquee-group:last-child { padding-inline-end: calc(var(--item-gap) / 2); }
+.booking-body { display: flex; justify-content: center; margin-top: 48px; font-size: min(.052083333cqw, 1.2px); }
+.booking-panel { width: 1856em; min-height: 717em; display: flex; justify-content: space-between; gap: 48em; padding: 8em 8em 8em 64em; border-radius: 96em; background: #8c9a8c; }
+.booking-intro { width: 748em; flex: none; display: flex; flex-direction: column; justify-content: space-between; padding-block: 48em; }
+.booking-intro-copy { display: grid; gap: 4em; color: white; }
+.booking-intro-copy h3 { font: 400 64em/1.125 'Gros Ventre',sans-serif; letter-spacing: -.015625em; text-transform: uppercase; }
+.booking-intro-copy p { font: 400 18em/1.445 Geologica,sans-serif; opacity: .6; }
+.booking-contacts { display: flex; flex-direction: column; align-items: flex-start; gap: 12em; font-style: normal; }
+.booking-clinic { display: flex; align-items: center; gap: 16em; background: #f8f8f8; padding: 4em 32em 4em 4em; border-radius: 999px; }
+.booking-clinic-images { display: flex; flex: none; }
+.booking-clinic-photo { position: relative; width: 64em; height: 64em; overflow: hidden; border-radius: 50%; background: white; }
+.booking-clinic-photo img { position: absolute; width: 83em; height: 113em; left: -15em; top: -13em; max-width: none; }
+.booking-map-badge { position: relative; width: 64em; height: 64em; margin-left: -32em; }
+.booking-clinic-copy { display: grid; gap: 4em; }
+.booking-clinic-copy a:first-child { font: 400 16em/1.5 Geologica,sans-serif; white-space: nowrap; }
+.booking-clinic-copy a:last-child { font: 400 14em/1.4286 Geologica,sans-serif; color: #1f1f1f99; width: fit-content; }
+.booking-clinic-copy a:hover { text-decoration: underline; }
+.booking-form { width: 700em; flex: none; display: flex; flex-direction: column; justify-content: center; gap: 32em; padding: 48em; border-radius: 88em; background: #f8f8f8; }
+.booking-fields { display: grid; gap: 18em; border: 0; padding: 0; margin: 0; min-width: 0; }
+.booking-fields label { display: flex; flex-direction: column; gap: .5em; font: 400 16em/1.5 Geologica,sans-serif; }
+.booking-fields input, .booking-fields textarea { width: 100%; padding: 1.125em 2em; border: 1px solid #1f1f1f; border-radius: 999px; height: 3.5em; font: inherit; background: transparent; }
+.booking-fields input::placeholder, .booking-fields textarea::placeholder { color: #1f1f1f99; opacity: 1; }
+.booking-fields textarea { height: 10.6875em; border-radius: 1.5em; resize: none; }
+.booking-consents { display: grid; gap: 18em; border: 0; padding: 0; margin: 0; min-width: 0; }
+.booking-consents label { display: flex; align-items: center; gap: .857143em; font: 400 14em/1.4286 Geologica,sans-serif; cursor: pointer; }
+.booking-consents input { appearance: none; flex: none; width: 1.857143em; height: 1.857143em; font: inherit; border: 1px solid #1f1f1f; border-radius: .571429em; padding: .142857em; background-clip: content-box; cursor: pointer; }
+.booking-consents input:checked { background-color: #1f1f1f; }
+.booking-form > button { width: 100%; border-radius: 999px; padding: 1.125em 2em; min-height: 3.5em; background: #1f1f1f; color: white; font: 600 16em/1.25 Geologica,sans-serif; letter-spacing: .0125em; cursor: pointer; }
+.booking-form > button:disabled { opacity: .6; cursor: wait; }
+.booking-form :focus-visible, .booking-clinic a:focus-visible { outline: 2px solid #1f1f1f; outline-offset: 4px; }
+.booking-result { font: 400 16em/1.5 Geologica,sans-serif; }

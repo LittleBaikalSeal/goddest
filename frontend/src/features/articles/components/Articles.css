@@ -1,0 +1,70 @@
+.articles { container-type: inline-size; margin-top: 128px; }
+.articles .section-marquee-track { position: relative; left: 50%; translate: -25% 0; }
+.articles .section-marquee-set { min-width: 0; padding-inline-start: calc(var(--item-gap) / 2); }
+.articles .section-marquee-group:last-child { padding-inline-end: calc(var(--item-gap) / 2); }
+.articles-body { display: flex; flex-direction: column; align-items: center; font-size: min(.052083333cqw, 1.2px); }
+.article-pinned { position: relative; isolation: isolate; overflow: hidden; width: 1856em; height: 1080em; padding: 48em; border-radius: 96em; color: white; background: #8c9a8c; display: flex; flex-direction: column; justify-content: space-between; }
+.article-photo { z-index: -2; position: absolute; max-width: none; pointer-events: none; }
+.article-pinned > .article-photo { width: 1919em; height: 2559.28em; left: 50%; top: -863.78em; transform: translateX(-50%); }
+.article-pinned::before, .article-card::before { content: ''; position: absolute; z-index: -1; inset: 0; background: #00000026; pointer-events: none; }
+.article-pinned::after { content: ''; position: absolute; inset: auto 0 0; height: 307em; background: linear-gradient(transparent, #121417); pointer-events: none; }
+.article-pinned-label { z-index: 1; position: relative; display: flex; align-items: center; gap: 8em; }
+.article-pinned-label img { width: 24em; height: 24em; }
+.article-pinned-label span { font: 400 18em/1.445 Geologica,sans-serif; }
+.article-play { position: absolute; z-index: 1; left: 50%; top: 50%; transform: translate(-50%, -50%); }
+.articles .glass-arrow { width: 80em; height: 80em; padding: 4em; }
+.articles .glass-arrow img { width: 24em; height: 24em; }
+.article-pinned-copy { position: relative; z-index: 1; display: flex; align-items: center; gap: 64em; }
+.article-pinned-copy h3 { flex: 1; font: 400 36em/1.2223 'Gros Ventre',sans-serif; }
+.article-pinned-copy p { width: 648em; flex: none; text-align: right; font: 400 14em/1.4286 Geologica,sans-serif; }
+/* em on a text element follows its own font; widths here remain in artboard units. */
+.article-pinned-copy p { width: 46.285714em; }
+.article-stage { position: relative; width: 1920em; height: 558em; margin-top: 166em; }
+.article-deck { position: relative; width: 100%; height: 100%; perspective: 1319em; touch-action: pan-y pinch-zoom; }
+.article-card { position: absolute; top: 50%; left: 50%; overflow: hidden; isolation: isolate; background: #8c9a8c; border-radius: 96em; color: white; transform: translate(-50%, -50%) translateX(var(--article-x)) rotateY(var(--article-angle)); }
+.article-card > .article-photo { width: 1005em; height: 1340em; left: calc(50% + 120.5em); top: calc(50% - 97.5em); transform: translate(-50%, -50%); }
+.article-card[data-active=true] > .article-photo { left: 0; top: -489em; transform: none; }
+.article-card[data-active=false]::before { background: #0000007a; }
+.article-card-copy { position: absolute; z-index: 1; inset: auto 48em 48em; display: grid; gap: 16em; }
+.article-card[data-active=true]::after { content: ''; position: absolute; inset: auto 0 0; height: 275em; background: linear-gradient(transparent, #121417); pointer-events: none; }
+.article-card-copy h3 { font: 400 36em/1.2223 'Gros Ventre',sans-serif; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.article-card-copy p { font: 400 14em/1.4286 Geologica,sans-serif; }
+.article-navigation { position: absolute; z-index: 200; inset: 50% 32em auto; display: flex; justify-content: space-between; transform: translateY(-50%); pointer-events: none; }
+.article-actions { display: flex; gap: 8em; align-items: center; margin-top: 120em; }
+.article-actions > * { height: 3.5em; border-radius: 999px; font: 600 16em/1.25 Geologica,sans-serif; letter-spacing: .0125em; }
+.article-actions button { padding-inline: 2em; border: 1px solid; cursor: pointer; }
+.article-actions a { display: flex; align-items: center; gap: 1.5em; padding: .125em .125em .125em 2em; background: #1f1f1f; color: white; }
+.article-actions a span { display: grid; place-items: center; width: 3.25em; height: 3.25em; border-radius: 50%; background: white; }
+.article-actions a img { width: 1.5em; height: 1.5em; }
+.article-stage:focus-visible, .article-actions > *:focus-visible { outline: 2px solid #1f1f1f; outline-offset: 6px; }
+.article-dialog { margin: auto; width: min(660px, 90vw); padding: 40px; border-radius: 32px; }
+.article-dialog::backdrop { background: #0008; }
+.article-dialog h3 { font: 28px/36px 'Gros Ventre',sans-serif; }
+.article-dialog p { margin-block: 24px; }
+.article-dialog button { border: 1px solid; border-radius: 999px; padding: 12px 24px; cursor: pointer; }
+
+/* Fill the viewport with exactly 64px above and below the preview. */
+.article-pinned {
+  width: min(1856em, calc(100vw - 32px));
+  height: calc(100vh - 128px); height: calc(100dvh - 128px);
+  margin-block: 64px; padding: clamp(12px, 2vw, 48px);
+  border-radius: clamp(24px, 5vw, 96px);
+}
+.article-pinned > .article-photo, .article-player {
+  position: absolute; inset: 0; width: 100%; height: 100%; max-width: 100%;
+  transform: none; object-fit: cover;
+}
+.article-player { z-index: 3; background: #1f1f1f; object-fit: contain; }
+.article-player[hidden], .article-play[hidden] { display: none; }
+.article-pinned-copy { gap: clamp(16px, 3.333vw, 64px); }
+.article-pinned-copy h3 { font-size: clamp(14px, 1.875vw, 36px); }
+.article-pinned-copy p { width: 36.818%; max-width: 648px; font-size: clamp(10px, .75vw, 14px); }
+@media (max-width: 767px) {
+  .article-pinned-copy { display: grid; gap: 12px; }
+  .article-pinned-copy p { width: auto; text-align: left; }
+}
+
+.article-pinned-label span { font-size: clamp(12px, .95vw, 18px); }
+.article-pinned-label img { width: clamp(16px, 1.25vw, 24px); height: auto; }
+.article-pinned .glass-arrow { width: clamp(44px, 4.1667vw, 80px); height: clamp(44px, 4.1667vw, 80px); padding: 4px; }
+.article-pinned .glass-arrow img { width: 24px; height: 24px; }

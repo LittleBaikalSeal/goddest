@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>GlassArrowButton — проверка преломления</title>
+  <style>
+    body { margin: 24px; background: #f0f1f3; font: 16px sans-serif; }
+    .samples { display: flex; flex-wrap: wrap; gap: 24px; margin-bottom: 24px; }
+    .sample { position: relative; width: 280px; height: 220px; }
+    figure { position: absolute; inset: 0; margin: 0; overflow: hidden; border-radius: 0; }
+    img { width: 100%; height: 100%; object-fit: cover; }
+    .sample button { position: absolute; left: 180px; top: 70px; }
+    .sample:has(img[src$="before.png"]) button { left: 100px; }
+    .baseline canvas { visibility: hidden; }
+    .baseline .glass-arrow::before, .baseline .glass-arrow::after,
+    .baseline .glass-arrow__inner::before { display: none; }
+    .baseline .glass-arrow__inner { background: none; box-shadow: none; }
+    .baseline .glass-arrow { background: rgb(18 20 23 / 32%) !important; }
+    .sample .glass-arrow__icon { visibility: hidden; }
+  </style>
+</head>
+<body>
+  <h1>Слева — исходные пиксели с заливкой, справа — WebGL-линза</h1>
+  <p>Сетка и детали фото должны смещаться под линзой. Иконки скрыты для проверки.</p>
+  <div id="root"></div>
+  <script type="module">
+    import React, { useRef } from 'react';
+    import { createRoot } from 'react-dom/client';
+    import { GlassArrowButton } from '/src/shared/ui/glass/GlassArrowButton.tsx';
+    // Coarse grid stays visible through both 4px frosts, so A/B measures geometry.
+    const grid = 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="280" height="220"><defs><pattern id="g" width="40" height="40" patternUnits="userSpaceOnUse"><rect width="40" height="40" fill="white"/><path d="M0 40V0H40" fill="none" stroke="#222" stroke-width="4"/></pattern></defs><rect width="280" height="220" fill="url(#g)"/></svg>`);
+    function Sample({ src, baseline }) {
+      const backgroundRef = useRef(null);
+      return React.createElement('div', { className: 'sample ' + (baseline ? 'baseline' : 'lens') },
+        React.createElement('div', { ref: backgroundRef, style: { position: 'absolute', inset: 0 } },
+          React.createElement('figure', null, React.createElement('img', { src, alt: 'Проверочный фон' }))),
+        React.createElement(GlassArrowButton, { backgroundRef, direction: 'right', onClick() {}, ariaLabel: baseline ? 'Исходник' : 'Линза' }));
+    }
+    createRoot(document.getElementById('root')).render(React.createElement(React.Fragment, null,
+      ...[grid, '/src/features/works/assets/before.png'].map(src => React.createElement('div', { className: 'samples', key: src },
+        React.createElement(Sample, { src, baseline: true }), React.createElement(Sample, { src, baseline: false })))));
+  </script>
+</body>
+</html>

@@ -1,0 +1,67 @@
+import type { Review } from '../data'
+import '../../../shared/ui/glass/GlassArrowButton.css'
+import star from '../assets/star.svg'
+import outline from '../assets/star-outline.svg'
+import yandex from '../assets/yandex.svg'
+import gisBase from '../assets/gis-base.svg'
+import gisFill from '../assets/gis-fill.svg'
+import gisMask from '../assets/gis-mask.svg'
+import gisDetail from '../assets/gis-detail.svg'
+import gisWordmark from '../assets/gis-wordmark.svg'
+import play from '../assets/play.svg'
+
+function ReviewSource({ source }: { source: Review['source'] }) {
+  if (source === 'manual') return null
+  return <span className="review-source" aria-label={source === '2gis' ? '2ГИС' : 'Яндекс'}>
+    {source === 'yandex' ? <img src={yandex} alt="" className="review-yandex" /> : <span className="review-gis">
+      <img className="review-gis-base" src={gisBase} alt="" />
+      <img className="review-gis-fill" src={gisFill} alt="" />
+      <span className="review-gis-detail" style={{ maskImage: `url(${gisMask})` }}><img src={gisDetail} alt="" /></span>
+      <img className="review-gis-wordmark" src={gisWordmark} alt="" />
+    </span>}
+  </span>
+}
+
+export function ReviewStars({ rating, onChange }: { rating: number; onChange?: (rating: number) => void }) {
+  return <span className={`review-stars${onChange ? ' review-stars--input' : ''}`} role={onChange ? 'group' : 'img'} aria-label={onChange ? 'Количество звёзд' : `${rating} из 5 звёзд`}>
+    {[0, 1, 2, 3, 4].map(index => <span className="review-star" key={index}>
+      <img src={outline} alt="" />
+      <span className="review-star-fill" style={{ width: `${Math.max(0, Math.min(1, rating - index)) * 100}%` }}><img src={star} alt="" /></span>
+      {onChange && <>
+        {index > 0 && <button type="button" className="review-star-choice review-star-choice--half" aria-label={`${index} с половиной из 5 звёзд`} aria-pressed={rating === index + .5} onClick={() => onChange(index + .5)} />}
+        <button type="button" className="review-star-choice" data-first={index === 0} aria-label={`${index + 1} из 5 звёзд`} aria-pressed={rating === index + 1} onClick={() => onChange(index + 1)} />
+      </>}
+    </span>)}
+  </span>
+}
+
+export function ReviewCard({ review, full = false, onOpenPhoto }: { review: Review; full?: boolean; onOpenPhoto?: (url: string, alt: string) => void }) {
+  return <article className={`review-card review-card--${review.variant}${full ? ' review-card--full' : ''}`}>
+    <header className="review-author">
+      <span className="review-avatar">{review.avatar ? <img src={review.avatar} alt="" loading="lazy" referrerPolicy="no-referrer" onError={event => { event.currentTarget.hidden = true }} /> : review.author.slice(0, 1)}</span>
+      <div className="review-author-copy">
+        <div className="review-author-line"><span>{review.author}</span><time>{/^\d{4}-\d{2}-\d{2}/.test(review.date) ? new Date(review.date).toLocaleDateString('ru-RU') : review.date}</time></div>
+        <p>{review.branch}</p>
+      </div>
+    </header>
+    <div className="review-content">
+      <div className="review-rating">
+        <ReviewStars rating={review.rating} />
+        <ReviewSource source={review.source} />
+      </div>
+      <div className="review-body">
+        {review.text && <p className="review-text">{review.text}</p>}
+        {!!review.photos?.length && <div className="review-photos">
+          {(full ? review.photos : review.photos.slice(0, 1)).map((photo, index) => <button key={photo.id} type="button" disabled={!onOpenPhoto} tabIndex={full ? undefined : -1} aria-label={`Открыть фото отзыва ${index + 1}`} onClick={() => onOpenPhoto?.(photo.url, `Фото отзыва ${index + 1}`)}><img src={photo.url} alt={`Фото отзыва ${index + 1}`} width={photo.width} height={photo.height} loading="lazy" /></button>)}
+        </div>}
+        {review.video && (full || !review.photos?.length) && (full ? <video data-review-video src={review.video.url} controls playsInline preload="none" onPlay={event => {
+          document.querySelectorAll<HTMLVideoElement>('video[data-review-video]').forEach(video => { if (video !== event.currentTarget) video.pause() })
+        }} /> : <span className="review-video" aria-label="Видеоотзыв">
+          <video src={`${review.video.url}#t=0.1`} muted playsInline preload="metadata" tabIndex={-1} />
+          <span className="review-play glass-arrow"><img src={play} alt="" /></span>
+        </span>)}
+
+      </div>
+    </div>
+  </article>
+}

@@ -1,0 +1,244 @@
+.hero {
+  min-height: max(640px, 100svh);
+  padding: 32px 32px 48px;
+  border-radius: 0 0 96px 96px;
+  background: #748074;
+}
+
+.hero-art {
+  background: linear-gradient(181.710514deg, #748074 42.961%, #2e332e 97.479%);
+}
+
+.hero-wordmark {
+  top: 15.5556%;
+  left: 2.526%;
+  width: 95.573%;
+  aspect-ratio: 1835 / 560;
+  background-size: contain;
+  background-repeat: no-repeat;
+  mix-blend-mode: normal;
+}
+
+.hero-photo {
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  object-fit: cover;
+  object-position: center top;
+}
+
+.hero-top-shade { height: 120px; --blur-direction: to top; }
+.hero-bottom-shade { height: 47.315%; --blur-direction: to bottom; }
+.hero-blur-layer {
+  position: absolute; inset: 0;
+  backdrop-filter: blur(var(--blur-radius));
+  -webkit-backdrop-filter: blur(var(--blur-radius));
+  mask-image: linear-gradient(var(--blur-direction), transparent var(--blur-from), #000 var(--blur-to));
+}
+.hero-top-shade::after, .hero-bottom-shade::after { content: ''; position: absolute; inset: 0; }
+.hero-top-shade::after { background: linear-gradient(#0000000a, transparent); }
+.hero-bottom-shade::after { background: linear-gradient(transparent, #0009 92.368%); }
+
+.hero-header {
+  min-height: 64px;
+  padding: 4px 4px 4px 24px;
+  border-radius: 999px;
+}
+
+.hero-header > a:first-child { width: 194px; }
+.hero-header > a:first-child img { display: block; }
+
+.hero-clinic-photo img {
+  position: absolute;
+  width: 83px; height: 113px;
+  max-width: none;
+  left: -15px; top: -13px;
+}
+
+.hero-actions > a { white-space: nowrap; }
+
+.hero-menu-toggle {
+  display: none;
+}
+
+.hero-content {
+  min-height: 240px;
+  padding-inline: 24px;
+}
+
+.hero-clinic {
+  background: #ffffff1a;
+  box-shadow: inset 0 0 0 1px #ffffff30;
+  backdrop-filter: blur(8px);
+}
+
+@media (min-width: 1200px) {
+  .hero-navigation { flex: 0 1 723px; min-width: 0; }
+  .hero-navigation ul {
+    width: 100%;
+    gap: clamp(16px, 1.666667vw, 32px);
+    justify-content: space-between;
+  }
+}
+
+@media (max-width: 1199px) {
+  .hero {
+    padding: 24px 24px 40px;
+    border-radius: 0 0 64px 64px;
+  }
+
+  .hero-header {
+    flex-wrap: wrap;
+  }
+
+  .hero-header > a:first-child {
+    width: auto;
+    margin-right: auto;
+  }
+
+  .hero-menu-toggle {
+    display: block;
+  }
+
+  .hero-navigation {
+    display: none;
+    position: absolute;
+    top: 72px;
+    right: 0;
+    left: auto;
+    transform: none;
+    border: 1px solid #ffffff30;
+    border-radius: 24px;
+    padding: 24px;
+    background: #272f28f5;
+  }
+
+  .hero-navigation.is-open {
+    display: block;
+  }
+
+  .hero-navigation ul {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 16px;
+  }
+
+  .hero-content {
+    padding-inline: 0;
+    gap: 24px;
+  }
+
+  .hero-summary p {
+    max-width: 430px;
+  }
+}
+
+@media (max-width: 959px) {
+  .hero {
+    height: auto;
+    min-height: max(960px, 100svh);
+    padding: 20px 16px 32px;
+    border-radius: 0 0 40px 40px;
+  }
+
+  .hero-header-booking {
+    height: 42px;
+    padding-inline: 12px;
+    font-size: 14px;
+  }
+
+  .hero-header-booking > span {
+    display: none;
+  }
+
+  .hero-menu-toggle {
+    order: 3;
+  }
+
+  .hero-navigation {
+    top: 120px;
+    right: auto;
+    left: 0;
+  }
+
+  .hero-photo {
+    width: auto;
+    max-width: none;
+    height: 760px;
+    min-height: 0;
+    left: 50%;
+    transform: translateX(-61%);
+  }
+
+  .hero-wordmark {
+    top: 170px;
+    left: -25%;
+    width: 150%;
+  }
+
+  .hero-bottom-shade {
+    height: 65%;
+    background: linear-gradient(transparent, #272f28 85%);
+  }
+
+  .hero-content {
+    flex-direction: column-reverse;
+    gap: 24px;
+    padding-top: 390px;
+  }
+
+  .hero-summary {
+    margin-left: 0;
+    align-items: stretch;
+    gap: 20px;
+  }
+
+  .hero-summary p {
+    max-width: none;
+    text-align: left;
+    font-size: 16px;
+    line-height: 24px;
+  }
+
+  .hero-actions {
+    flex-wrap: wrap;
+  }
+
+  .hero-actions > :is(button, a) {
+    flex: 1 1 auto;
+    padding-left: 20px;
+    font-size: 14px;
+  }
+
+  .hero-actions > :is(button, a):first-child {
+    padding-right: 20px;
+  }
+
+  .hero-actions > :last-child {
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  .hero-clinic {
+    gap: 12px;
+    padding-right: 16px;
+  }
+
+  .hero-clinic > span:first-child {
+    margin-right: -16px;
+    transform: scale(0.8);
+    transform-origin: left center;
+  }
+
+  .hero-clinic > span:last-child > a:first-child {
+    font-size: 13px;
+    line-height: 18px;
+  }
+
+  .hero-clinic > span:last-child > a:last-child {
+    font-size: 12px;
+    line-height: 18px;
+  }
+}

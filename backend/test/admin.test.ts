@@ -1,0 +1,169 @@
+import assert from 'node:assert/strict'
+import { once } from 'node:events'
+import { createHmac } from 'node:crypto'
+import type { AddressInfo } from 'node:net'
+import test from 'node:test'
+import { Bot } from 'grammy'
+import type { Update } from 'grammy/types'
+import { createApp } from '../src/app.js'
+import { createAdminAuthorizer } from '../src/features/admin/auth.js'
+import { readAdminConfig, type AdminConfig } from '../src/features/admin/config.js'
+import { createDispatcher } from '../src/features/telegram/dispatcher.js'
+
+const botToken = '123456:test-token'
+const miniAppUrl = 'https://example.test/admin/'
+const config = {
+  mode: 'telegram',
+  botToken,
+  miniAppUrl,
+  adminIds: new Set([123456789, 987654321]),
+} as const
+const now = 1_800_000_000
+
+function signedHeader(userId: number, authDate = now) {
+  const user = JSON.stringify({ id: userId, first_name: 'Тест &= +', photo_url: 'https://t.me/i/userpic/test' })
+  const signature = 'telegram-test-signature'
+  const checkString = `auth_date=${authDate}\nquery_id=test-id\nsignature=${signature}\nuser=${user}`
+  const key = createHmac('sha256', 'WebAppData').update(botToken).digest()
+  const hash = createHmac('sha256', key).update(checkString).digest('hex')
+  const data = new URLSearchParams({ user, query_id: 'test-id', auth_date: String(authDate), signature, hash })
+  return `tma ${data}`
+}
+
+test('multiple authorized administrators and Telegram HMAC validation', () => {
+  const authorize = createAdminAuthorizer(config)
+  for (const id of config.adminIds) {
+    assert.deepEqual(authorize(signedHeader(id), now), { ok: true, mode: 'telegram', expiresIn: 3600 })
+  }
+  assert.deepEqual(authorize(signedHeader(42), now), { ok: false, code: 'FORBIDDEN' })
+  for (const header of [
+    undefined,
+    'Dev',
+    signedHeader(123456789).replace('123456789', '987654321'),
+    signedHeader(123456789) + '&auth_date=1',
+    signedHeader(123456789).replace(/hash=.+/, 'hash=ff'),
+  ]) {
+    assert.deepEqual(authorize(header, now), { ok: false, code: 'UNAUTHORIZED' })
+  }
+})
+
+test('authorization expires after one hour and rejects future dates', () => {
+  const authorize = createAdminAuthorizer(config)
+  assert.deepEqual(authorize(signedHeader(123456789, now - 3599), now), {
+    ok: true, mode: 'telegram', expiresIn: 1,
+  })
+  assert.deepEqual(authorize(signedHeader(123456789, now - 3600), now), { ok: false, code: 'EXPIRED' })
+  assert.deepEqual(authorize(signedHeader(123456789, now + 31), now), { ok: false, code: 'UNAUTHORIZED' })
+})
+
+test('configuration preserves the old admin ID and rejects invalid settings', () => {
+  assert.deepEqual(readAdminConfig({ BOT_TOKEN: botToken, ADMIN_TELEGRAM_ID: '123456789' }), {
+    mode: 'telegram', botToken, adminIds: new Set([123456789]), miniAppUrl: undefined,
+  })
+  assert.deepEqual(readAdminConfig({
+    BOT_TOKEN: botToken, ADMIN_TELEGRAM_IDS: '123456789, 987654321', MINI_APP_URL: miniAppUrl,
+  }), config)
+  for (const url of ['https://example.test/', 'https://example.test/admin']) {
+    assert.deepEqual(readAdminConfig({
+      BOT_TOKEN: botToken, ADMIN_TELEGRAM_IDS: '123456789, 987654321', MINI_APP_URL: url,
+    }), config)
+  }
+  assert.throws(() => readAdminConfig({ BOT_TOKEN: botToken, ADMIN_TELEGRAM_IDS: '42,0' }))
+  assert.throws(() => readAdminConfig({
+    BOT_TOKEN: botToken, ADMIN_TELEGRAM_IDS: '42', MINI_APP_URL: 'http://example.test/admin/',
+  }))
+  assert.throws(() => readAdminConfig({ NODE_ENV: 'production', ADMIN_DEV_MODE: '1' }))
+  assert.deepEqual(readAdminConfig({ NODE_ENV: 'development', ADMIN_DEV_MODE: '1' }), { mode: 'development' })
+})
+
+test('/start sends an inline Mini App button only to allowlisted users in private chats', async () => {
+  const bot = new Bot(botToken, {
+    botInfo: {
+      id: 123456, is_bot: true, first_name: 'Test', username: 'test_bot',
+      can_join_groups: true, can_read_all_group_messages: false, supports_inline_queries: false,
+      can_connect_to_business: false, has_main_web_app: false, has_topics_enabled: false,
+      allows_users_to_create_topics: false,
+    },
+  })
+  const replies: unknown[] = []
+  bot.api.config.use(async (previous, method, payload) => {
+    assert.equal(method, 'sendMessage')
+    replies.push(JSON.parse(JSON.stringify(payload)))
+    return { ok: true, result: true } as Awaited<ReturnType<typeof previous>>
+  })
+  bot.use(createDispatcher(config))
+
+  function update(id: number, group = false): Update {
+    return {
+      update_id: id,
+      message: {
+        message_id: id, date: now, text: '/start',
+        from: { id, is_bot: false, first_name: 'Тест' },
+        chat: group ? { id: -10, type: 'group', title: 'Тест' } : { id, type: 'private', first_name: 'Тест' },
+        entities: [{ type: 'bot_command', offset: 0, length: 6 }],
+      },
+    }
+  }
+
+  await bot.handleUpdate(update(42))
+  await bot.handleUpdate(update(987654321, true))
+  await bot.handleUpdate(update(987654321))
+  assert.equal(replies.length, 2)
+  assert.deepEqual(replies[0], { chat_id: 42, text: 'Доступ запрещён.' })
+  assert.match(JSON.stringify(replies[1]), /works:add/)
+  const menu = (replies[1] as { reply_markup: { inline_keyboard: unknown[][] } }).reply_markup.inline_keyboard
+  assert.deepEqual(menu[0], [{ text: 'Открыть админ-панель', web_app: { url: miniAppUrl } }])
+})
+
+async function withApp(config: AdminConfig, run: (base: string) => Promise<void>) {
+  const server = createApp(config).listen(0, '127.0.0.1')
+  await once(server, 'listening')
+  try {
+    await run(`http://127.0.0.1:${(server.address() as AddressInfo).port}`)
+  } finally {
+    await new Promise<void>((resolve, reject) => {
+      server.close((error) => error ? reject(error) : resolve())
+    })
+  }
+}
+
+test('Express protects the entire admin router and preserves public health', async () => {
+  await withApp(config, async (base) => {
+    const timestamp = Math.floor(Date.now() / 1000)
+    const admin = { Authorization: signedHeader(123456789, timestamp) }
+    const session = await fetch(base + '/api/admin/session', { headers: admin })
+    assert.equal(session.status, 200)
+    assert.equal(session.headers.get('cache-control'), 'no-store')
+    const body = await session.json()
+    assert.equal(body.mode, 'telegram')
+    assert.ok(body.expiresIn >= 3590 && body.expiresIn <= 3600)
+    for (const [path, header, status, code] of [
+      ['session', '', 401, 'UNAUTHORIZED'],
+      ['session', 'Dev', 401, 'UNAUTHORIZED'],
+      ['session', signedHeader(42, timestamp), 403, 'FORBIDDEN'],
+      ['session', signedHeader(123456789, timestamp - 3600), 401, 'EXPIRED'],
+      ['unknown', '', 401, 'UNAUTHORIZED'],
+      ['unknown', admin.Authorization, 404, 'NOT_FOUND'],
+    ] as const) {
+      const response = await fetch(base + '/api/admin/' + path, { headers: { Authorization: header } })
+      assert.equal(response.status, status)
+      assert.equal((await response.json()).error.code, code)
+    }
+    const anonymousPost = await fetch(base + '/api/admin/session', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{',
+    })
+    assert.equal(anonymousPost.status, 401)
+    const health = await fetch(base + '/health')
+    assert.deepEqual(await health.json(), { status: 'ok' })
+  })
+})
+
+test('local development session requires the explicit dev header', async () => {
+  await withApp({ mode: 'development' }, async (base) => {
+    const url = base + '/api/admin/session'
+    const allowed = await fetch(url, { headers: { Authorization: 'Dev' } })
+    assert.deepEqual(await allowed.json(), { mode: 'development', expiresIn: null })
+    const anonymous = await fetch(url)
+    assert.equal(anonymous.status, 401)
+  })
+})

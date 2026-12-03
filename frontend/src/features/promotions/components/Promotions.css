@@ -1,0 +1,87 @@
+.promotions { container-type: inline-size; }
+.promo-stage {
+  position: relative;
+  display: grid;
+  place-items: center;
+  margin-block-start: 48px;
+  /* The 1920px artboard is scaled as a unit to retain its perspective. */
+  font-size: min(.05208333cqw, 1.2px);
+  height: 891em;
+}
+.promo-deck, .promo-navigation { width: 1856em; }
+.promo-deck { position: relative; height: 538em; perspective: 3136em; touch-action: pan-y pinch-zoom; }
+.promo-card {
+  --surface: #cccdcf;
+  --fade: var(--surface);
+  --ink: #1f1f1f;
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  isolation: isolate;
+  overflow: hidden;
+  left: 50%; top: 0;
+  width: 658em; height: 538em;
+  transform: translateX(-50%) translateX(var(--card-x)) rotateY(var(--card-angle)) scale(var(--card-scale));
+  padding: 32em;
+  border-radius: 48em;
+  background: var(--surface);
+  color: var(--ink);
+}
+.promo-card[data-position=center] {
+  --surface: #8c9a8c;
+  --fade: #a8b3a8;
+  --ink: white;
+
+}
+.promo-art { position: absolute; z-index: -2; max-width: none; }
+.promo-art[data-product=brush] { width: 38.13%; height: 97.07%; left: 64.15%; top: 31.3%; transform: rotate(-42.37deg); }
+.promo-art[data-product=mask] { width: 50.77%; height: 62.69%; left: 49.8%; top: 50.9%; transform: rotate(7.37deg); }
+.promo-art[data-product=machine] { width: 68.25%; height: 66.67%; left: 41.25%; top: 50%; }
+.promo-card::before {
+  content: ''; position: absolute; z-index: -1; inset: 289em 0 0;
+  background: linear-gradient(transparent, var(--fade) 92.368%);
+}
+.promo-card:not([data-position=center])::after {
+  content: ''; position: absolute; inset: 0;
+  background: linear-gradient(to right, transparent 7%, #00000038 93%);
+}
+.promo-card[data-position$=right]::after { transform: scaleX(-1); }
+.promo-copy time { opacity: .4; font: 16em/1.5 Geologica, sans-serif; }
+.promo-copy h3, .promo-price { font: 28em/1.286 'Gros Ventre', sans-serif; }
+.promo-copy h3 { margin-top: .143em; }
+.promo-copy p { margin-top: 1em; opacity: .6; font: 18em/1.445 Geologica, sans-serif; white-space: pre-line; }
+.promo-price { display: flex; gap: .429em; align-items: center; }
+.promo-price del { font-size: .786em; opacity: .4; }
+.promo-actions { display: flex; align-items: center; gap: 8em; margin-top: 12em; }
+.promo-actions :is(button, a) { height: 3.5em; border-radius: 99em; font: 600 16em/1.25 Geologica, sans-serif; letter-spacing: .0125em; }
+.promo-actions button:first-child { padding-inline: 2em; border: 1px solid; cursor: pointer; }
+.promo-actions a {
+  display: flex; align-items: center; gap: 1.5em; padding: .125em .125em .125em 2em;
+  background: #1f1f1f; color: white;
+}
+.promo-actions span { display: grid; place-items: center; width: 3.25em; height: 3.25em; border-radius: 50%; background: white; }
+.promo-actions img, .promo-navigation img { width: 24px; max-width: 60%; }
+.promo-card[data-position=center] .promo-actions a { background: white; color: #1f1f1f; }
+.promo-card[data-position=center] .promo-actions span { background: #1f1f1f; }
+.promo-navigation {
+  z-index: 1; position: absolute; display: flex; align-items: center; justify-content: space-between; pointer-events: none;
+}
+.promo-navigation .glass-arrow { width: 80em; height: 80em; padding: 4em; font-size: inherit; }
+@media (max-width: 959px) {
+  .promo-stage { height: auto; padding: 0 16px 32px; margin-top: 24px; gap: 16px; font-size: 1px; }
+  .promo-deck { display: grid; overflow: clip; width: min(100%, 560px); height: auto; perspective: none; }
+  .promo-card {
+    grid-area: 1 / 1; transform: translateX(var(--mobile-x));
+    position: relative; inset: auto; width: 100%; height: auto; min-height: 365px;
+    padding: 24px; border-radius: 32px; gap: 72px;
+  }
+  .promo-card::before { inset-block-start: 54%; }
+  .promo-copy h3, .promo-price { font-size: 24px; }
+  .promo-copy p { font-size: 15px; white-space: normal; }
+  .promo-actions :is(button, a) { font-size: 14px; }
+  .promo-actions button:first-child { padding-inline: 1.1em; }
+  .promo-actions a { padding-left: 1.1em; gap: .65em; }
+  .promo-navigation { width: auto; position: relative; gap: 16px; }
+  .promo-navigation .glass-arrow { width: 48px; height: 48px; padding: 3px; }
+}

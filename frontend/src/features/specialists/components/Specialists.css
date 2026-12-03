@@ -1,0 +1,52 @@
+.specialists-stage {
+  position: relative; isolation: isolate; overflow: hidden;
+  margin-top: 48px; aspect-ratio: 1920/1080; container-type: inline-size;
+}
+.specialists-stage > img { position: absolute; max-width: none; object-fit: cover; object-position: center top; pointer-events: none; }
+.specialist-primary { left: 42.1875%; top: 0; width: 40.365%; height: 127.59%; }
+.specialist-secondary { left: 72.604%; top: 26.944%; width: 40.52%; height: 98.06%; }
+.specialist-next-name {
+  position: absolute; left: 83.75%; top: 22.87%; width: 15.26%;
+  transform: translateY(-50%); text-align: center; cursor: pointer;
+  font: 1.458cqw/1.286 'Gros Ventre', sans-serif;
+}
+.specialist-ribbons, .specialist-fade { position: absolute; inset: 0; pointer-events: none; }
+.specialist-ribbons { overflow: hidden;  }
+.specialist-ribbons i { position: absolute; background: center / 100% 100% no-repeat; }
+.specialist-ribbons i:nth-child(1) { left: 28.4%; top: 3%; width: 43.25%; height: 117.6%; background-image: url('../assets/ribbon-a.svg'); transform: rotate(180deg); }
+.specialist-ribbons i:nth-child(2) { left: 46%; top: 11%; width: 51.8%; height: 101.5%; background-image: url('../assets/ribbon-b.svg'); transform: rotate(16.37deg); }
+.specialist-ribbons i:nth-child(3) { left: 26%; top: 57.8%; width: 39.6%; height: 47.7%; background-image: url('../assets/ribbon-c.svg'); transform: rotate(-41.32deg); }
+.specialist-ribbons::after { content: ''; position: absolute; inset: 0; background: linear-gradient(#f0f1f3 2.92%, transparent 38.24%); }
+.specialist-fade { background: linear-gradient(to top,#f0f1f3 3%,transparent 38%); }
+.specialist-intro { position: absolute; top: 4.44%; left: 1.667%; }
+.specialist-intro > h3 { font: 3.333cqw/1.125 'Gros Ventre',sans-serif; letter-spacing: -.052cqw; text-transform: uppercase; }
+.specialist-intro > p { margin-top: .4167cqw; color: #1f1f1fb3; font-size: max(14px,.9375cqw); line-height: 1.444; }
+.specialist-intro > div { margin-top: 1.25cqw; }
+.specialist-tags span { position: absolute; background: rgb(0 0 0 / 24%); backdrop-filter: blur(4px); color: white; border-radius: 99px; padding: .4167cqw 1.667cqw; font: 1.146cqw/1.273 'Gros Ventre',sans-serif; }
+.specialist-tags span:nth-child(1) { left: 69.375%; top: 10.65%; }
+.specialist-tags span:nth-child(2) { left: 42.917%; top: 35.46%; }
+.specialist-tags span:nth-child(3) { left: 70.938%; top: 40.93%; }
+.specialist-video { position: absolute; left: 1.667%; bottom: 4.44%; width: 23.542%; aspect-ratio: 1; border-radius: 50%; overflow: hidden; display: grid; place-items: center; background: center/cover url('../../../shared/assets/skin-diagnostics.webp'); }
+.specialist-video-still { position: absolute; width: 155.31%; max-width: none; height: 207.08%; object-fit: cover; left: -35.62%; top: -21.68%; filter: brightness(.68); }
+.specialist-next { position: absolute; right: 1.667%; top: 50%; transform: translateY(-50%); }
+@media (max-width: 767px) {
+  .specialists-stage { margin-top: 24px; height: auto; aspect-ratio: auto; padding: 0 16px clamp(310px,86vw,540px); }
+  .specialist-intro { position: relative; inset: auto; }
+  .specialist-intro > h3 { font-size: clamp(28px,6.5vw,44px); }
+  .specialist-intro > div { margin-top: 16px; }
+  .specialist-primary { left: 20%; top: auto; bottom: -22%; width: 64%; height: auto; }
+  .specialist-secondary { left: 75%; top: 54%; bottom: auto; width: 44%; height: auto; }
+  .specialist-next-name { top: auto; bottom: 46%; left: 76%; width: 22%; font-size: 12px; }
+  .specialist-tags span { font-size: 11px; padding: 3px 9px; }
+  .specialist-tags span:nth-child(1) { left: 59%; top: 48%; }
+  .specialist-tags span:nth-child(2) { left: 17%; top: 63%; }
+  .specialist-tags span:nth-child(3) { left: 65%; top: 70%; }
+  .specialist-video { left: 4%; bottom: 3%; width: 25%; }
+  .specialist-next { top: 73%; }
+  .specialists-stage .glass-arrow { scale: .68; }
+}
+
+.specialist-fade::after {
+  content: ''; position: absolute; inset: 60% 0 0; backdrop-filter: blur(.8cqw);
+  mask-image: linear-gradient(transparent, black 90%);
+}

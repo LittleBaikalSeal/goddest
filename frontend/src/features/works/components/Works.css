@@ -1,0 +1,159 @@
+/* The marquee, filters and footer keep their height; the photos use the remaining space. */
+.works:has(.works-gallery) {
+  display: grid;
+  block-size: 100svh;
+  min-block-size: min-content;
+  grid-template-rows: auto minmax(min-content, 1fr) auto;
+}
+
+.works-gallery {
+  display: grid;
+  grid-template-rows: auto minmax(100px, 1fr);
+}
+
+.works-carousel-frame {
+  --works-card-width: min(900px, calc((100vw - 120px) / 2));
+  --works-perspective: min(1319px, calc(100vw * 1319 / 1920));
+  --works-fog-width: min(413px, calc(100vw * 413 / 1920));
+  container-type: size;
+}
+
+.works-card {
+  width: var(--fitted-card-width);
+}
+
+.works-card:is([data-position='left'], [data-position='right']) figure {
+  filter: blur(clamp(1px, .2vw, 3px));
+}
+
+.works-card[data-position='left'] figure {
+  transform-origin: right center;
+  transform: perspective(var(--works-perspective)) rotateY(20deg) scale(1.04);
+}
+
+.works-card[data-position='right'] figure {
+  transform-origin: left center;
+  transform: perspective(var(--works-perspective)) rotateY(-20deg) scale(1.04);
+}
+
+.works-carousel {
+  gap: 24px;
+  --fitted-card-width: min(var(--works-card-width), calc(100cqh * .9 / .7));
+  padding-inline: calc((100% - var(--fitted-card-width)) / 2);
+  scrollbar-width: none;
+  overscroll-behavior-x: contain;
+}
+
+.works-carousel:has(.works-card) {
+  padding-block: calc((100cqh - var(--fitted-card-width) * .7) / 2);
+}
+
+.works-carousel-frame:has(.works-card[data-position='left'])::before,
+.works-carousel-frame:has(.works-card[data-position='right'])::after {
+  content: '';
+  position: absolute;
+  inset-block: 0;
+  z-index: 1;
+  width: var(--works-fog-width);
+  background: linear-gradient(var(--works-fog-direction), rgb(240 241 243 / 82%) 7.63%, rgb(240 241 243 / 0%));
+  pointer-events: none;
+}
+
+.works-carousel-frame::before {
+  --works-fog-direction: to right;
+  left: 0;
+}
+
+.works-carousel-frame::after {
+  --works-fog-direction: to left;
+  right: 0;
+}
+
+.works-carousel-controls {
+  z-index: 40;
+}
+
+.works-carousel::-webkit-scrollbar {
+  display: none;
+}
+
+@media (pointer: coarse) {
+  /* The photo can swipe the carousel. The comparison thumb keeps its own drag. */
+  .works-carousel .before-after-range {
+    appearance: none;
+    inset: 50% auto auto -22px;
+    width: calc(100% + 44px);
+    height: 56px;
+    transform: translateY(-50%);
+    touch-action: pan-y;
+    pointer-events: none;
+  }
+
+  .works-carousel .before-after-range::-webkit-slider-thumb {
+    appearance: none;
+    width: 44px;
+    height: 56px;
+    pointer-events: auto;
+  }
+
+  .works-carousel .before-after-range::-moz-range-thumb {
+    width: 44px;
+    height: 56px;
+    border: 0;
+    pointer-events: auto;
+  }
+}
+
+@media (max-width: 959px) {
+  .works {
+    gap: 32px;
+    margin-block: 64px;
+  }
+
+  .works-carousel-frame {
+    --works-card-width: calc(100vw - 64px);
+    --works-fog-width: min(32px, 10vw);
+  }
+
+  .works-carousel {
+    gap: 12px;
+  }
+
+  .works-filters {
+    padding-inline: 16px;
+  }
+
+  .works-carousel-controls { inset-inline: 8px; }
+
+  .works-footer {
+    flex-wrap: wrap;
+    gap: 24px;
+    padding-inline: 16px;
+  }
+}
+
+@media (max-width: 480px) {
+  .works {
+    gap: 24px;
+  }
+
+  .works-footer {
+    align-items: flex-start;
+  }
+
+  .works-footer > div {
+    width: 100%;
+  }
+
+  .works-footer button,
+  .works-footer a {
+    min-width: 0;
+    flex: 1;
+  }
+}
+
+@media (max-height: 740px) {
+  .works, .works-gallery, .works-footer { gap: 12px; }
+  .works .section-marquee { padding-block: 12px; }
+  .works-filters [role='group'] { gap: 6px; }
+}
