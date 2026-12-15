@@ -1,7 +1,7 @@
 import articleCenter from './assets/article-center.png'
 import articleSide from './assets/article.png'
 import cover from './assets/cover.webp'
-import portrait from '../../shared/assets/clinic.png'
+import portrait from '../../shared/assets/clinic.webp'
 
 const title = 'Закрытый разбор протоколов осени: сочетание капельниц Глутатиона и биоревитализации Revi Silk'
 const description = 'Делимся любимым дуэтом наших пациенток перед насыщенным декабрём: почему работа изнутри + клеточное увлажнение снаружи дают эффект отдохнувшего лица за 1 визит.'

@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { filterWidths, workCategoryLabel } from '../data'
-import type { Work } from '../types'
+import { usePublishedWorks } from '../usePublishedWorks'
 import { SectionMarquee } from '../../../shared/ui/SectionMarquee'
 import { CategoryFilters } from '../../../shared/ui/CategoryFilters'
 import { WorksCarousel } from './WorksCarousel'
@@ -8,7 +8,8 @@ import './Works.css'
 
 const designCategories = [...filterWidths.keys()]
 
-export function Works({ items, error, showcase = false }: { showcase?: boolean; items: readonly Work[] | null; error: boolean }) {
+export function Works({ showcase = false }: { showcase?: boolean }) {
+  const { items, error } = usePublishedWorks()
   const [selectedCategory, setCategory] = useState<string>()
 
   const categories = [...new Set([...designCategories, ...(items ?? []).map((item) => item.category)])]

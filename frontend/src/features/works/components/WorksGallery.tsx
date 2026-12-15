@@ -64,6 +64,13 @@ export function WorksGallery() {
         )}
         {!featured && !error && <CatalogueMessage>{items === null ? 'Загружаем работы…' :
           term ? 'По вашему запросу работ не найдено.' : 'Работы в этой категории скоро появятся.'}</CatalogueMessage>}
+        {/* Reserve the first row until we know whether the catalogue has any works. */}
+        {desktop && items === null && !error && (
+          <div className="works-grid" aria-hidden="true">
+            <div className="before-after" data-variant="grid" />
+            <div className="before-after" data-variant="grid" />
+          </div>
+        )}
       </section>
     </>
   )

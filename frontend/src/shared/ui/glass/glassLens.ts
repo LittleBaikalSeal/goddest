@@ -231,6 +231,22 @@ export function drawFigureBackdrop(ctx: CanvasRenderingContext2D, source: HTMLEl
  * extend it if text or other overlays are ever placed beneath these edge controls.
  */
 export function createGlassLens(canvas: HTMLCanvasElement, source: HTMLElement, variant: 'arrow' | 'label' | 'handle' = 'arrow', drawBackdrop?: DrawBackdrop) {
+  let dispose: (() => void) | undefined
+  // Prepare once near the viewport. Only visible lenses schedule draw calls.
+  const nearby = new IntersectionObserver(entries => {
+    if (!entries[entries.length - 1].isIntersecting || dispose) return
+    nearby.disconnect()
+    dispose = initGlassLens(canvas, source, variant, drawBackdrop)
+  }, { rootMargin: '400px' })
+  nearby.observe(canvas)
+  return () => {
+    nearby.disconnect()
+    nearby.takeRecords()
+    dispose?.()
+  }
+}
+
+function initGlassLens(canvas: HTMLCanvasElement, source: HTMLElement, variant: 'arrow' | 'label' | 'handle', drawBackdrop?: DrawBackdrop) {
   const gl = canvas.getContext('webgl', { alpha: true, premultipliedAlpha: false, preserveDrawingBuffer: true })
   if (!gl) return () => {}
   const patch = document.createElement('canvas')
@@ -367,8 +383,19 @@ export function createGlassLens(canvas: HTMLCanvasElement, source: HTMLElement, 
       console.warn('Glass photo sampling unavailable:', error)
     }
   }
+  let visible = false
+  const visibility = new IntersectionObserver(entries => {
+    visible = entries[entries.length - 1].isIntersecting
+    if (visible) schedule()
+    else {
+      cancelAnimationFrame(frame)
+      frame = 0
+    }
+  })
+  visibility.observe(canvas)
+
   function schedule() {
-    if (!frame && !disposed) frame = requestAnimationFrame(render)
+    if (visible && !frame && !disposed && !contextWasLost && !failed) frame = requestAnimationFrame(render)
   }
   function lost(event: Event) {
     event.preventDefault()
@@ -377,7 +404,7 @@ export function createGlassLens(canvas: HTMLCanvasElement, source: HTMLElement, 
   }
   function restored() {
     cleanup()
-    restartCleanup = createGlassLens(canvas, source, variant, drawBackdrop)
+    restartCleanup = initGlassLens(canvas, source, variant, drawBackdrop)
   }
   let restartCleanup: (() => void) | undefined
   const resize = new ResizeObserver(schedule)
@@ -396,6 +423,7 @@ export function createGlassLens(canvas: HTMLCanvasElement, source: HTMLElement, 
     if (disposed) return
     disposed = true
     cancelAnimationFrame(frame)
+    visibility.disconnect()
     resize.disconnect()
     mutations.disconnect()
     document.removeEventListener('scroll', schedule, true)
@@ -408,6 +436,5 @@ export function createGlassLens(canvas: HTMLCanvasElement, source: HTMLElement, 
     delete canvas.dataset.ready
     disposeResources()
   }
-  schedule()
   return () => { cleanup(); restartCleanup?.() }
 }

@@ -14,11 +14,7 @@ type GlassIconButtonProps = {
 export function GlassIconButton({ children, disabled, onClick, ariaLabel, backgroundRef, drawBackdrop }: GlassIconButtonProps) {
   const canvas = useRef<HTMLCanvasElement>(null)
   useEffect(() => {
-    let dispose: (() => void) | undefined
-    const frame = requestAnimationFrame(() => {
-      if (canvas.current && backgroundRef?.current) dispose = createGlassLens(canvas.current, backgroundRef.current, 'arrow', drawBackdrop)
-    })
-    return () => { cancelAnimationFrame(frame); dispose?.() }
+    if (canvas.current && backgroundRef?.current) return createGlassLens(canvas.current, backgroundRef.current, 'arrow', drawBackdrop)
   }, [backgroundRef, drawBackdrop])
 
   return (

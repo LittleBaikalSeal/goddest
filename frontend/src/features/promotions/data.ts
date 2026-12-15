@@ -1,6 +1,6 @@
-import brush from './assets/brush.png'
-import mask from './assets/mask.png'
-import machine from './assets/machine.png'
+import brush from './assets/brush.webp'
+import mask from './assets/mask.webp'
+import machine from './assets/machine.webp'
 import gift from './assets/loyalty.webp'
 
 const expires = '2026-11-30'

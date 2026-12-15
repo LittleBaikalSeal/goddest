@@ -3,7 +3,7 @@ import { Prices, consultations, acnePrices } from '../features/prices'
 import { Articles } from '../features/articles'
 import { Promotions } from '../features/promotions'
 import { Header } from './layout/Header'
-import { Works, usePublishedWorks } from '../features/works/site'
+import { Works } from '../features/works/site'
 import { Reviews } from '../features/reviews/site'
 import { ConsultationInfo, ServiceDetail, ServiceQuestions, type getService, ServiceCatalogueHero, Services } from '../features/services/site'
 import { Specialists } from '../features/specialists/site'
@@ -27,38 +27,34 @@ export function PricesPage() {
 }
 
 export function ConsultationPage({ index }: { index: number }) {
-  const works = usePublishedWorks()
   return <>
     <ServiceCatalogueHero selected={index} />
     <ConsultationInfo title={consultations[index][0]} />
     <Prices catalogue related entries={consultations.filter((_, i) => i !== index)} />
-    <Works {...works} showcase />
+    <Works showcase />
     <Promotions />
   </>
 }
 
 export function ServicePage({ slug, service }: { slug: string; service: NonNullable<ReturnType<typeof getService>> }) {
-  const works = usePublishedWorks()
-
   return <>
     <ServiceDetail slug={slug} service={service} />
     <Prices entries={slug === 'acne' ? acnePrices : [[service.title, service.price, '']]} section />
     {(slug === 'skin-lesion-removal' || slug === 'hair-removal') && <ServiceQuestions />}
     <Booking decorated />
     <Specialists />
-    <Works {...works} />
+    <Works />
     <Reviews />
   </>
 }
 
 export function HomePage() {
   const desktop = useDesktop()
-  const works = usePublishedWorks()
   return (
     <div className="home-page">
       <main>
         <Hero header={<Header />} />
-        <Works {...works} showcase={desktop} />
+        <Works showcase={desktop} />
         <Specialists />
         <Services />
         <Reviews />

@@ -87,7 +87,7 @@
     left: 76.639%;
     top: -6.248%;
     transform: translate(-50%, -50%) rotate(-165deg) scaleY(-1);
-    background: url('../../shared/assets/booking-branch.png') center / cover;
+    background: url('../../shared/assets/booking-branch.webp') center / cover;
   }
   .clinic-directions::after {
     width: 100.62%;

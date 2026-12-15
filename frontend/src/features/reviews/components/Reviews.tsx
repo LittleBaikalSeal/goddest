@@ -63,7 +63,7 @@ export function Reviews() {
     </div>
     <dialog ref={dialog} className="reviews-dialog" aria-labelledby="reviews-dialog-heading" onClose={() => { setReading(false); dialog.current?.querySelectorAll('video').forEach(video => video.pause()) }}>
       <div className="reviews-dialog-header"><h2 id="reviews-dialog-heading">Отзывы</h2><form method="dialog"><button type="submit">Закрыть</button></form></div>
-      <div className="reviews-list">{reviews?.map(review => <ReviewCard key={review.id} review={review} full onOpenPhoto={openPhoto} />)}</div>
+      {reading && <div className="reviews-list">{reviews?.map(review => <ReviewCard key={review.id} review={review} full onOpenPhoto={openPhoto} />)}</div>}
     </dialog>
     <ReviewPhotoDialog ref={photoDialog} ribbon src={photo?.url} alt={photo?.alt} onClose={() => setPhoto(undefined)} />
   </section>
