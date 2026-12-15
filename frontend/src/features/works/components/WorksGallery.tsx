@@ -1,14 +1,14 @@
 import { useDesktop } from '../../../shared/hooks/useDesktop'
 import { useState } from 'react'
 import { CatalogueIntro, PageHeading } from '../../../shared/ui/PageHeading'
-import { CatalogueToolbar } from '../../../shared/ui/CatalogueToolbar'
-import { catalogueCategories } from '../data'
+import { CatalogueMessage, CatalogueToolbar } from '../../../shared/ui/CatalogueToolbar'
+import { catalogueCategories, workCategoryLabel } from '../data'
 import type { Work } from '../types'
 import { usePublishedWorks } from '../usePublishedWorks'
 import { WorksCarousel } from './WorksCarousel'
 import { BeforeAfterSlider } from './BeforeAfterSlider'
 import { FramedPhoto } from './FramedPhoto'
-import { PortfolioFilters } from './PortfolioFilters'
+import { CategoryFilters } from '../../../shared/ui/CategoryFilters'
 import './WorksGallery.css'
 
 
@@ -31,11 +31,11 @@ export function WorksGallery() {
   return (
     <>
       {desktop ? <CatalogueIntro spacious title="Работы" subtitle="До - после" /> : <PageHeading title="Работы" subtitle="До — после" />}
-      <section className="works-catalogue" aria-label="Фотографии работ">
+      <section className="catalogue-content works-catalogue" aria-label="Фотографии работ">
         <CatalogueToolbar label="Найти работу" query={query} onChange={setQuery}>
-          <PortfolioFilters categories={categories} active={category} onChange={setCategory} />
+          <CategoryFilters label="Категории работ" getLabel={workCategoryLabel} categories={categories} active={category} onChange={setCategory} />
         </CatalogueToolbar>
-        {error && <p role="status">Не удалось обновить работы. Повторим загрузку автоматически.</p>}
+        {error && <CatalogueMessage>Не удалось обновить работы. Повторим загрузку автоматически.</CatalogueMessage>}
         {featured && desktop && <WorksCarousel key={category + term} items={visible} loading={false} showDetails />}
         {featured && !desktop && (
           <>
@@ -62,8 +62,8 @@ export function WorksGallery() {
             <p className="sr-only" aria-live="polite">{detailTitle}</p>
           </>
         )}
-        {!featured && !error && <p role="status">{items === null ? 'Загружаем работы…' :
-          term ? 'По вашему запросу работ не найдено.' : 'Работы в этой категории скоро появятся.'}</p>}
+        {!featured && !error && <CatalogueMessage>{items === null ? 'Загружаем работы…' :
+          term ? 'По вашему запросу работ не найдено.' : 'Работы в этой категории скоро появятся.'}</CatalogueMessage>}
       </section>
     </>
   )

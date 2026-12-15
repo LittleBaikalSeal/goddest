@@ -6,7 +6,7 @@ import chevron from '../../../shared/assets/chevron-up.svg'
 import { consultationInfo } from '../detailData'
 
 export function ConsultationInfo({ title }: { title: string }) {
-  return <section className="info-rows detail-inset uppercase" aria-label="Об услуге">
+  return <section className="info-rows info-rows--detail detail-inset uppercase" aria-label="Об услуге">
     {consultationInfo.map(([heading, summary], index) =>
       <InfoRow key={heading} title={heading} icon={[info, question, alert][index]} indicator={chevron}
         open={index === 0} summary={index === 0 ? undefined : summary}>

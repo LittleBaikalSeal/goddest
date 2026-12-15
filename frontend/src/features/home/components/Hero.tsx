@@ -1,12 +1,11 @@
-import type { CSSProperties } from 'react'
+import type { CSSProperties, ReactNode } from 'react'
 import { useDesktop } from '../../../shared/hooks/useDesktop'
-import bookingDark from '../assets/booking-dark.svg'
-import bookingLight from '../assets/booking-light.svg'
+import bookingDark from '../../../shared/assets/booking-dark.svg'
+import bookingLight from '../../../shared/assets/booking-light.svg'
 import glowLeft from '../assets/glow-left.svg'
 import glowRight from '../assets/glow-right.svg'
 import heroPhoto from '../assets/hero-photo.webp'
 import wordmark from '../assets/wordmark.svg'
-import { Header } from './Header'
 import './Hero.css'
 
 function Arrow({ light = false }: { light?: boolean }) {
@@ -22,7 +21,7 @@ function BlurLayers({ equalVariance = false }: { equalVariance?: boolean }) {
   } as CSSProperties} />)
 }
 
-export function Hero() {
+export function Hero({ header }: { header: ReactNode }) {
   const desktop = useDesktop()
   return (
     <section id="home" aria-labelledby="home-heading" className="hero relative isolate flex flex-col overflow-hidden text-white">
@@ -35,7 +34,7 @@ export function Hero() {
         <div className="hero-bottom-shade absolute inset-x-0 bottom-0"><BlurLayers equalVariance={!desktop} /></div>
       </div>
 
-      <Header />
+      {header}
 
       <div className="hero-content mt-auto flex items-start justify-between gap-8">
         <div className="hero-lead flex items-start">
@@ -63,9 +62,9 @@ export function Hero() {
             <a href="/works" className="flex h-14 shrink-0 items-center justify-center rounded-full border border-white px-8 text-base font-semibold leading-5 tracking-[0.2px] uppercase transition-colors hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white">
               Смотреть работы
             </a>
-            <a href="#booking" className="flex shrink-0 h-14 items-center justify-between gap-6 rounded-full bg-white py-0.5 pl-8 pr-0.5 text-base font-semibold leading-5 tracking-[0.2px] uppercase text-[#1f1f1f] transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white">
+            <a href="#booking" className="flex shrink-0 h-14 items-center justify-between gap-6 rounded-full bg-white py-0.5 pl-8 pr-0.5 text-base font-semibold leading-5 tracking-[0.2px] uppercase text-primary-dark transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white">
               Записаться
-              <span className="flex size-[52px] shrink-0 items-center justify-center rounded-full bg-[#1f1f1f]"><Arrow light /></span>
+              <span className="flex size-[52px] shrink-0 items-center justify-center rounded-full bg-primary-dark"><Arrow light /></span>
             </a>
           </div>
         </div>

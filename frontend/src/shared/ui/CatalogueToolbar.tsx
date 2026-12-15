@@ -10,3 +10,7 @@ export function CatalogueToolbar({ children, label, query, onChange }: {
     <SearchField label={label} value={query} onChange={onChange} />
   </div>
 }
+
+export function CatalogueMessage({ children }: { children: ReactNode }) {
+  return <p className="catalogue-message" role="status">{children}</p>
+}

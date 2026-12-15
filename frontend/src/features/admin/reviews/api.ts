@@ -1,11 +1,33 @@
 import { useEffect, useState } from 'react'
-import type { ReviewMedia } from '../../../../../shared/review-media'
+import type { ReviewLimits, ReviewMedia } from '../../../../../shared/review-media'
 import type { StoredReview } from '../../../../../shared/reviews'
 import { adminRequest } from '../api'
 import { adminAuthorization } from '../telegram'
 
 export type ReviewDraft = { id: string; revision: string | null; contactId: string; source: StoredReview['source']; rating: number; text: string; photos: ReviewMedia[]; video?: ReviewMedia }
-export const reviewRequest = (path: string, init?: RequestInit) => adminRequest('/reviews' + path, init)
+const reviewRequest = (path: string, init?: RequestInit) => adminRequest('/reviews' + path, init)
+
+export async function listReviews(signal: AbortSignal): Promise<StoredReview[]> {
+  return (await reviewRequest('', { signal })).json()
+}
+
+export async function getReviewLimits(signal: AbortSignal): Promise<ReviewLimits> {
+  return (await reviewRequest('/config', { signal })).json()
+}
+
+export async function removeReview(review: StoredReview) {
+  await reviewRequest('/' + review.id, { method: 'DELETE', headers: { 'If-Match': review.revision } })
+}
+
+export async function toggleReviewStatus(review: StoredReview): Promise<StoredReview> {
+  const response = await reviewRequest('/' + review.id, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ revision: review.revision, status: review.status === 'published' ? 'pending' : 'published' }),
+  })
+  return response.json()
+}
+
 export async function saveReview(draft: ReviewDraft, status: 'pending' | 'published'): Promise<StoredReview> {
   return (await reviewRequest('/' + draft.id, { method: 'PUT', headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ ...draft, status, photos: draft.photos.map(photo => photo.id), video: draft.video?.id ?? null }) })).json()

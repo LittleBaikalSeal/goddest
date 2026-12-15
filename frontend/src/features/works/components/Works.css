@@ -1,7 +1,3 @@
-.works {
-  margin-block: 128px;
-}
-
 .works-gallery {
   padding-inline: clamp(16px, 2.083333vw, 40px);
 }
@@ -39,7 +35,6 @@
 @media (max-width: 959px) {
   .works {
     gap: 32px;
-    margin-block: 64px;
   }
 
   .works-carousel-controls .glass-arrow {

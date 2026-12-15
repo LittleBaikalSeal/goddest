@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { defaultTransform } from '../../../../../shared/work-frame.mjs'
-import { categories, consultations } from '../../services/data'
+import { categories, consultations } from '../../services'
 import { sideTitle, uploadPhoto, useWorkMedia, type Draft, type Side } from './api'
 import { PhotoEditor } from './PhotoEditor'
 

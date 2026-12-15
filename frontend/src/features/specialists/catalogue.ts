@@ -1,5 +1,5 @@
 // Coordinates in the 1920 × 1080 artwork, including the 32 px outer gutters.
-export type CatalogueCard = {
+type CatalogueCard = {
   portrait: { x: number; y: number; width: number }
   ribbonX: number
   description: string

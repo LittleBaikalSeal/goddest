@@ -47,20 +47,20 @@
   background: linear-gradient(to right, transparent 7%, #00000038 93%);
 }
 .promo-card[data-position$=right]::after { transform: scaleX(-1); }
-.promo-copy time { opacity: .4; font: 16em/1.5 Geologica, sans-serif; text-transform: uppercase; }
-.promo-copy h3, .promo-price { font: 28em/1.286 'Gros Ventre', sans-serif; text-transform: uppercase; }
+.promo-copy time { opacity: .4; font: 16em/1.5 var(--font-figma-base), sans-serif; text-transform: uppercase; }
+.promo-copy h3, .promo-price { font: 28em/1.286 var(--font-figma-header), sans-serif; text-transform: uppercase; }
 .promo-copy h3 { margin-top: .143em; }
-.promo-copy p { margin-top: 1em; opacity: .6; font: 18em/1.445 Geologica, sans-serif; white-space: pre-line; text-transform: uppercase; }
+.promo-copy p { margin-top: 1em; opacity: var(--figma-Opacity-secondary); font: 18em/1.445 var(--font-figma-base), sans-serif; white-space: pre-line; text-transform: uppercase; }
 .promo-price { display: flex; gap: .429em; align-items: center; }
 .promo-price del { font-size: .786em; opacity: .4; }
 .promo-actions { display: flex; align-items: center; gap: 8em; margin-top: 12em; }
-.promo-actions :is(button, a) { height: 3.5em; border-radius: 99em; font: 600 16em/1.25 Geologica, sans-serif; letter-spacing: .0125em; text-transform: uppercase; }
+.promo-actions :is(button, a) { height: 3.5em; border-radius: 99em; font: var(--font-weight-figma-semibold) 16em/1.25 var(--font-figma-base), sans-serif; letter-spacing: .0125em; text-transform: uppercase; }
 .promo-actions button:first-child { padding-inline: 2em; border: 1px solid; cursor: pointer; }
 .promo-actions a {
   display: flex; align-items: center; gap: 1.5em; padding: .125em .125em .125em 2em;
-  background: #1f1f1f; color: white;
+  background: var(--color-primary-dark); color: var(--color-primary-white);
 }
-.promo-actions span { display: grid; place-items: center; width: 3.25em; height: 3.25em; border-radius: 50%; background: white; }
+.promo-actions span { display: grid; place-items: center; width: 3.25em; height: 3.25em; border-radius: 50%; background: var(--color-primary-white); }
 .promo-actions img, .promo-navigation img { width: 24px; max-width: 60%; }
 .promo-card[data-position=center] .promo-actions a:last-child { background: white; color: #1f1f1f; }
 .promo-card[data-position=center] .promo-actions span { background: #1f1f1f; }

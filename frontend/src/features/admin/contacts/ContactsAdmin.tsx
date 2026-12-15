@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import type { Contact } from '../../../../../shared/contacts.mjs'
-import { adminRequest } from '../api'
+import { listContacts, removeContact, saveContact } from './api'
 
 export function ContactsAdmin({ goHome }: { goHome: () => void }) {
   const [contacts, setContacts] = useState<Contact[]>()
@@ -9,8 +9,7 @@ export function ContactsAdmin({ goHome }: { goHome: () => void }) {
   const [attempt, setAttempt] = useState(0)
   useEffect(() => {
     const controller = new AbortController()
-    void adminRequest('/contacts', { signal: controller.signal })
-      .then(response => response.json())
+    void listContacts(controller.signal)
       .then(data => { if (!controller.signal.aborted) setContacts(data) })
       .catch(() => { if (!controller.signal.aborted) setError(true) })
     return () => controller.abort()
@@ -62,10 +61,7 @@ function ContactEditor({ initial, onCreate, onCancel, onDelete }: EditorProps) {
     setBusy(true)
     setError('')
     try {
-      const response = await adminRequest(initial ? '/contacts/' + initial.id : '/contacts', {
-        method: initial ? 'PUT' : 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(contact),
-      })
-      const updated: Contact = await response.json()
+      const updated = await saveContact(contact, initial)
       if (onCreate) {
         onCreate(updated)
         return
@@ -85,7 +81,7 @@ function ContactEditor({ initial, onCreate, onCancel, onDelete }: EditorProps) {
     setError('')
     setNotice('')
     try {
-      await adminRequest('/contacts/' + initial.id, { method: 'DELETE' })
+      await removeContact(initial.id)
       onDelete()
     } catch (failure) {
       setError(failure instanceof Error ? failure.message : 'Не удалось удалить контакт.')

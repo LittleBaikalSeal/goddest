@@ -1,6 +1,6 @@
 import desktopWoman from '../assets/woman-desktop.webp'
 import desktopBranch from '../assets/branch-desktop.webp'
-import { useRef, useState, type FormEvent } from 'react'
+import { ContactForm } from './ContactForm'
 import { SectionMarquee } from '../../../shared/ui/SectionMarquee'
 import { useContacts } from '../../contacts'
 import bookingBranch from '../../../shared/assets/booking-branch.png'
@@ -14,7 +14,7 @@ export function Booking({ decorated = false, detail = false }: { decorated?: boo
   const clinics = useContacts()
   return <section id="booking" className="booking overflow-hidden" aria-labelledby="booking-heading">
     <h2 id="booking-heading" className="sr-only">Запись на приём</h2>
-    <SectionMarquee title="Запись" subtitle="Форма" />
+    <SectionMarquee centered title="Запись" subtitle="Форма" />
     <div className="booking-body">
       <div className="booking-panel" data-decorated={decorated} data-detail={detail}>
         {decorated && (
@@ -42,63 +42,4 @@ export function Booking({ decorated = false, detail = false }: { decorated?: boo
       </div>
     </div>
   </section>
-}
-
-export function ContactForm({ decorated = true, vacancy }: { decorated?: boolean; vacancy?: string }) {
-  const [busy, setBusy] = useState(false)
-  const [message, setMessage] = useState('')
-  const [failed, setFailed] = useState(false)
-  const requestId = useRef<string | null>(null)
-  const submitting = useRef(false)
-
-  async function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault()
-    if (submitting.current) return
-    const form = event.currentTarget
-    if (!form.reportValidity()) return
-    const data = new FormData(form)
-    const phone = String(data.get('phone') ?? '').replace(/[^\d+]/g, '')
-    if (!/^(?:\+7|7|8)\d{10}$/.test(phone) && !/^\d{10}$/.test(phone)) {
-      setFailed(true); setMessage('Проверьте номер: введите 10 цифр или номер с +7.'); return
-    }
-    if (vacancy) {
-      const subject = encodeURIComponent('Отклик на вакансию «' + vacancy + '»')
-      const body = encodeURIComponent([data.get('name'), phone, data.get('comment')].join('\r\n'))
-      setFailed(false)
-      setMessage('Завершите отправку в почтовом приложении. Если оно не открылось, напишите на bogynya73@gmail.com.')
-      window.location.href = `mailto:bogynya73@gmail.com?subject=${subject}&body=${body}`
-      return
-    }
-    submitting.current = true
-    setBusy(true); setFailed(false); setMessage('')
-    requestId.current ??= crypto.randomUUID()
-    try {
-      const response = await fetch('/api/booking', {
-        method: 'POST', headers: { 'Content-Type': 'application/json' }, signal: AbortSignal.timeout(30_000),
-        body: JSON.stringify({ requestId: requestId.current, name: String(data.get('name') ?? '').trim(), phone,
-          comment: String(data.get('comment') ?? '').trim(), consent: data.get('consent') === 'on', privacy: data.get('privacy') === 'on' }),
-      })
-      const result = await response.json().catch(() => undefined)
-      if (!response.ok) throw new Error(result?.error?.message || 'Не удалось отправить заявку. Попробуйте позже или позвоните нам.')
-      setMessage('Спасибо! Заявка отправлена. Мы свяжемся с вами.'); form.reset(); requestId.current = null
-    } catch (error) {
-      setFailed(true)
-      setMessage(error instanceof Error && !(error instanceof TypeError) && error.name !== 'TimeoutError' ? error.message : 'Не удалось дождаться ответа. Попробуйте отправить заявку ещё раз.')
-    } finally { submitting.current = false; setBusy(false) }
-  }
-
-  return <form className="booking-form" onSubmit={submit} aria-busy={busy} onChange={() => { requestId.current = null; setMessage('') }}>
-    {decorated && <h3 className="booking-form-heading">Форма связи</h3>}
-    <fieldset disabled={busy} className="booking-fields">
-      <label>Ваше имя<input name="name" autoComplete="name" placeholder="Введите ваше имя" required maxLength={100} pattern=".*\S.*" /></label>
-      <label>Ваш номер<input name="phone" type="tel" inputMode="tel" autoComplete="tel" placeholder="+7 999 999 99 99" required maxLength={25} /></label>
-      <label>Комментарий<textarea name="comment" placeholder="Введите комментарий" maxLength={2000} /></label>
-    </fieldset>
-    <fieldset disabled={busy} className="booking-consents">
-      <label><input name="consent" type="checkbox" required /><span>Предоставляю согласие на обработку персональных данных</span></label>
-      <label><input name="privacy" type="checkbox" required /><span>С политикой конфиденциальности ознакомлен(а)</span></label>
-    </fieldset>
-    <button type="submit" disabled={busy}>{busy ? 'Отправляем…' : vacancy ? 'Подать заявку' : 'Записаться на приём'}</button>
-    {message && <p className="booking-result" role={failed ? 'alert' : 'status'}>{message}</p>}
-  </form>
 }

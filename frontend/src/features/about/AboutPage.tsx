@@ -1,7 +1,7 @@
 import { SectionMarquee } from '../../shared/ui/SectionMarquee'
 import chevron from '../../shared/assets/chevron-up.svg'
 import { InfoRow } from '../../shared/ui/InfoRows'
-import { ClinicGallery } from '../contacts/ContactsPage'
+import { ClinicGallery } from '../contacts'
 import team1 from './assets/team-1.webp'
 import team2 from './assets/team-2.webp'
 import team3 from './assets/team-3.webp'

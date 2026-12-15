@@ -7,21 +7,22 @@ import play from '../assets/service-play.svg'
 import chevron from '../../../shared/assets/chevron-up.svg'
 import { getService } from '../detailData'
 import { acneDetail } from '../acneDetail'
+import { InteriorLink } from '../../../shared/ui/InteriorLink'
 import './ServiceDetail.css'
 
 export function ServiceDetail({ slug, service }: { slug: string; service: NonNullable<ReturnType<typeof getService>> }) {
   const acne = slug === 'acne'
   const [expanded, setExpanded] = useState(acne)
 
-  return <section className="service-detail interior-content info-rows" aria-label={service.title}>
+  return <section className="service-detail interior-content info-rows info-rows--prominent" aria-label={service.title}>
     <DetailHero title={service.title} className="service-detail-hero" media={<>
       <img src={service.image} alt="" />
       <GlassIconButton disabled ariaLabel="Видео процедуры пока недоступно"><img src={play} alt="" /></GlassIconButton>
     </>} actions={<>
       {service.price && <p>{service.price}</p>}
       <div>
-        {slug !== 'injections' && slug !== 'aesthetics' && <a className="interior-button" href="#service-info" onClick={() => setExpanded(true)}>Подробнее</a>}
-        <a className="interior-button interior-button-dark" href="#booking">Записаться</a>
+        {slug !== 'injections' && slug !== 'aesthetics' && <InteriorLink href="#service-info" onClick={() => setExpanded(true)}>Подробнее</InteriorLink>}
+        <InteriorLink dark href="#booking">Записаться</InteriorLink>
       </div>
     </>} />
     {(slug !== 'injections' && slug !== 'aesthetics') && <div id="service-info">

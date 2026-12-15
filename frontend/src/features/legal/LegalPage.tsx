@@ -1,4 +1,3 @@
-import './LegalPage.css'
 import { useDesktop } from '../../shared/hooks/useDesktop'
 import { CatalogueIntro, PageHeading } from '../../shared/ui/PageHeading'
 import { InfoRow } from '../../shared/ui/InfoRows'
@@ -36,7 +35,7 @@ export function LegalPage() {
   return (
     <>
       {desktop ? <CatalogueIntro title="Документация" /> : <PageHeading title="Правовая" subtitle="информация" />}
-      <section className="info-rows interior-content" aria-label="Правовые документы">
+      <section className="info-rows info-rows--prominent catalogue-content" aria-label="Правовые документы">
         {documents.map(([title, icon, summary]) => <InfoRow key={title} title={title} icon={icon} indicator={arrow}
           summary={summary ?? 'Документ пока недоступен'} />)}
       </section>

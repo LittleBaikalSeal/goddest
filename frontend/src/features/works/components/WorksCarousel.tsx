@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react'
 import { useCarouselDrag } from '../../../shared/hooks/useCarouselDrag'
 import { SectionActions } from '../../../shared/ui/SectionActions'
-import { GlassArrowButton } from '../../../shared/ui/glass/GlassArrowButton'
+import { GlassArrows } from '../../../shared/ui/glass/GlassArrowButton'
 import type { Work } from '../types'
 import { BeforeAfterSlider } from './BeforeAfterSlider'
 import { drawWorksBackdrop } from './drawWorksBackdrop'
@@ -95,19 +95,10 @@ export function WorksCarousel({ items, loading, showDetails = false, showcase = 
             Страница {currentPage + 1} из {totalPages}
           </p>
           <div className="works-carousel-controls pointer-events-none absolute inset-x-0 top-1/2 flex -translate-y-1/2 justify-between">
-            <GlassArrowButton
-              backgroundRef={grid}
-              drawBackdrop={drawWorksBackdrop}
-              direction="left"
-              onClick={() => turn(-1)}
-              ariaLabel="Предыдущие работы"
-            />
-            <GlassArrowButton
-              backgroundRef={grid}
-              drawBackdrop={drawWorksBackdrop}
-              direction="right"
-              onClick={() => turn(1)}
-              ariaLabel="Следующие работы"
+            <GlassArrows
+              backgroundRef={grid} drawBackdrop={drawWorksBackdrop}
+              previousLabel="Предыдущие работы" nextLabel="Следующие работы"
+              onMove={turn}
             />
           </div>
         </>

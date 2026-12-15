@@ -1,11 +1,9 @@
 import { useRef, type CSSProperties } from 'react'
 import { SectionMarquee } from '../../../shared/ui/SectionMarquee'
-import { GlassIconButton } from '../../../shared/ui/glass/GlassIconButton'
+import { GlassArrows } from '../../../shared/ui/glass/GlassArrowButton'
 import { promotions as allOffers, type Offer } from '../data'
 import { useCarouselDrag } from '../../../shared/hooks/useCarouselDrag'
 import glow from '../assets/promo-glow.svg'
-import previous from '../../../shared/assets/arrow-left.svg'
-import next from '../../../shared/assets/arrow-right.svg'
 import darkArrow from '../assets/booking-dark.svg'
 import lightArrow from '../assets/booking-light.svg'
 import { drawPromotionBackdrop } from './drawPromotionBackdrop'
@@ -38,7 +36,7 @@ export function Promotions({ exclude, bare = false, bookingHref = "#booking" }: 
   return (
     <section id="promotions" aria-labelledby="promotions-heading" className="promotions overflow-hidden" data-bare={bare}>
       <h2 id="promotions-heading" className="sr-only">Акции</h2>
-      {!bare && <SectionMarquee title="Акции" subtitle="Протоколы" />}
+      {!bare && <SectionMarquee centered title="Акции" subtitle="Протоколы" />}
       <div ref={stage} className="promo-stage" tabIndex={0} role="region" aria-label="Карусель акций" onKeyDown={event => {
         if (event.key === 'ArrowRight' || event.key === 'ArrowLeft') {
           event.preventDefault()
@@ -88,8 +86,11 @@ export function Promotions({ exclude, bare = false, bookingHref = "#booking" }: 
           })}
         </div>
         <div className="promo-navigation">
-          <GlassIconButton backgroundRef={stage} drawBackdrop={drawPromotionBackdrop} ariaLabel="Предыдущая акция" onClick={() => turn(-1)}><img src={previous} alt="" /></GlassIconButton>
-          <GlassIconButton backgroundRef={stage} drawBackdrop={drawPromotionBackdrop} ariaLabel="Следующая акция" onClick={() => turn(1)}><img src={next} alt="" /></GlassIconButton>
+          <GlassArrows plain
+            backgroundRef={stage} drawBackdrop={drawPromotionBackdrop}
+            previousLabel="Предыдущая акция" nextLabel="Следующая акция"
+            onMove={turn}
+          />
         </div>
       </div>
     </section>

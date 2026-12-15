@@ -1,22 +1,22 @@
-.job-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 16px; }
-.job-grid li { display: grid; grid-template-rows: auto 1fr auto; min-width: 0; gap: 12px; padding: 8px; border-radius: 40px; background: white; }
+.job-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: var(--spacing-figma-l); }
+.job-grid li { display: grid; grid-template-rows: auto 1fr auto; min-width: 0; gap: var(--spacing-figma-m); padding: var(--spacing-figma-s); border-radius: 40px; background: var(--color-primary-white); }
 .job-photo { position: relative; }
 .job-photo > img { width: 100%; aspect-ratio: 1.52; object-fit: cover; border-radius: 32px; }
-.job-photo > div { position: absolute; inset: auto 16px 16px; display: flex; gap: 8px; }
-.job-photo span { display: flex; align-items: center; gap: 8px; padding: 8px 12px; border-radius: 999px; background: #1f1f1fc0; color: white; font-size: 14px; }
+.job-photo > div { position: absolute; inset: auto 16px 16px; display: flex; gap: var(--spacing-figma-s); }
+.job-photo span { display: flex; align-items: center; gap: var(--spacing-figma-s); padding: var(--spacing-figma-s) var(--spacing-figma-m); border-radius: var(--radius-figma-max); background: #1f1f1fc0; color: var(--color-primary-white); font-size: 14px; }
 .job-photo span img { width: 24px; height: 24px; }
-.job-copy { padding: 8px 16px; min-width: 0; }
-.job-copy h2 { font: 400 28px/1.286 'Gros Ventre', sans-serif; }
+.job-copy { padding: var(--spacing-figma-s) var(--spacing-figma-l); min-width: 0; }
+.job-copy h2 { font: var(--font-weight-figma-regular) 28px/1.286 var(--font-figma-header), sans-serif; }
 .job-copy p { margin-top: 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: #1f1f1f99; }
 
 @media (min-width: 1200px) {
   .job-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .job-grid li { container-type: inline-size; position: relative; border-radius: 64px; grid-template-rows: auto auto; gap: 32px; padding-bottom: 32px; }
+  .job-grid li { container-type: inline-size; position: relative; border-radius: 64px; grid-template-rows: auto auto; gap: var(--spacing-figma-2xl); padding-bottom: var(--spacing-figma-2xl); }
   .job-photo { overflow: hidden; border-radius: 56px; aspect-ratio: 586.667 / 388; }
   .job-photo > img { width: auto; height: 100%; margin-left: auto; aspect-ratio: auto; }
-  .job-photo > div { inset: 5.455cqw auto auto 5.455cqw; gap: 4px; }
-  .job-photo span { gap: 1.705cqw; padding: 1.364cqw 2.727cqw; font-size: 2.727cqw; text-transform: uppercase; background: #1f1f1f; }
-  .job-photo span + span { background: #f0f1f3; color: #1f1f1f; }
+  .job-photo > div { inset: 5.455cqw auto auto 5.455cqw; gap: var(--spacing-figma-xs); }
+  .job-photo span { gap: 1.705cqw; padding: 1.364cqw 2.727cqw; font-size: 2.727cqw; text-transform: uppercase; background: var(--color-primary-dark); }
+  .job-photo span + span { background: var(--color-secondary-background); color: var(--color-primary-dark); }
   .job-copy { position: absolute; inset: auto 40px 152px; padding: 0; text-transform: uppercase; }
   .job-copy h2 { font-size: 4.773cqw; line-height: 1.571429; }
   .job-photo span img { width: 4.091cqw; height: auto; }
@@ -25,22 +25,20 @@
 }
 
 .job-hero { display: grid; gap: 8em; font-size: min(.052083333vw, 1px); grid-template-columns: minmax(0, 1120fr) minmax(0, 712fr); }
-.job-profile, .job-hero .booking-form { width: 100%; padding: 64em; border-radius: 96em; background-color: white; }
+.job-profile { width: 100%; padding: 64em; border-radius: 96em; background-color: var(--color-primary-white); }
 .job-profile { min-height: 809em; background-image: url('../../shared/assets/catalogue-wordmark.svg'); background-position: center top; background-size: 1920em auto; background-repeat: no-repeat; }
 .job-profile > img { width: 533em; top: 65em; left: 147em; mask-image: linear-gradient(black 45%, transparent 81%); }
 .job-profile > div:first-of-type { width: 317em; }
 .job-profile > div:last-child { width: 357em; gap: 40em; }
-.job-profile h2 { width: 6.60417em; font: 400 48em/1.166667 'Gros Ventre', sans-serif; overflow-wrap: anywhere; }
+.job-profile h2 { width: 6.60417em; font: var(--font-weight-figma-regular) 48em/1.166667 var(--font-figma-header), sans-serif; overflow-wrap: anywhere; }
 .job-profile p, .job-profile dt { color: #1f1f1f99; font-size: 16em; line-height: 1.5; }
 .job-profile dl { display: grid; gap: 40em; }
-.job-profile dd, .job-profile span { display: flex; align-items: center; gap: .625em; width: fit-content; padding: .5em 1em .5em .5em; border-radius: 999px; font-size: 16em; line-height: 1.5; }
-.job-profile dd { background: #f0f1f3; margin-top: 1.5em; }
-.job-profile span { color: white; background: #1f1f1f; }
+.job-profile dd, .job-profile span { display: flex; align-items: center; gap: .625em; width: fit-content; padding: .5em 1em .5em .5em; border-radius: var(--radius-figma-max); font-size: 16em; line-height: 1.5; }
+.job-profile dd { background: var(--color-secondary-background); margin-top: 1.5em; }
+.job-profile span { color: var(--color-primary-white); background: var(--color-primary-dark); }
 .job-profile :is(dd, span) img { width: 1.5em; }
-.job-hero .booking-form-heading { font: 400 28em/1.571429 'Gros Ventre', sans-serif; text-transform: uppercase; }
 .job-hero ~ .info-row, .job-grid .interior-button { text-transform: uppercase; }
 @media (min-width: 960px) {
-  .interior-page main > .job-catalogue { margin-inline: var(--catalogue-inset); }
   .section-marquee + .job-catalogue { margin-top: calc(-1 * var(--intro-gap)); }
 }
 .job-profile::after { content: ''; position: absolute; inset: auto 0 0; height: 310em; pointer-events: none; backdrop-filter: blur(20px); mask-image: linear-gradient(transparent, black); }

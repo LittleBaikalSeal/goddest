@@ -17,3 +17,7 @@ npm run build
 ```
 
 Сборка сохраняется в `dist/`; в production её раздаёт Express.
+
+## Дизайн-токены
+
+Выполните `npm run tokens:generate` после обновления локального экспорта Figma. Команда `npm run tokens:check` проверяет актуальность CSS без записи. [Порядок обновления и визуальные проверки](design-tokens/README.md).

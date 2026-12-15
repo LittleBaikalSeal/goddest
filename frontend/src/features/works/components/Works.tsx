@@ -1,8 +1,8 @@
 import { useState } from 'react'
-import { filterWidths } from '../data'
+import { filterWidths, workCategoryLabel } from '../data'
 import type { Work } from '../types'
 import { SectionMarquee } from '../../../shared/ui/SectionMarquee'
-import { PortfolioFilters } from './PortfolioFilters'
+import { CategoryFilters } from '../../../shared/ui/CategoryFilters'
 import { WorksCarousel } from './WorksCarousel'
 import './Works.css'
 
@@ -23,20 +23,22 @@ export function Works({ items, error, showcase = false }: { showcase?: boolean; 
       id="works"
       data-showcase={showcase}
       aria-labelledby="works-heading"
-      className="works flex flex-col gap-[64px] overflow-hidden"
+      className="works flex flex-col gap-figma-5xl overflow-hidden"
     >
       <h2 id="works-heading" className="sr-only">
         Работы — до и после
       </h2>
 
-      <SectionMarquee title="Работы" subtitle="До — после" />
+      <SectionMarquee centered title="Работы" subtitle="До — после" />
 
       {error && <p role="status" className="px-8 text-center text-black/60">Не удалось обновить работы. Повторим загрузку автоматически.</p>}
       {(items === null && !error) || (items && items.length > 0) ? (
         <>
-          <div className="works-gallery flex flex-col gap-[24px]">
+          <div className="works-gallery flex flex-col gap-figma-xl">
             {!showcase && <div className="works-filters flex justify-center">
-              <PortfolioFilters
+              <CategoryFilters
+                label="Категории работ"
+                getLabel={workCategoryLabel}
                 categories={categories}
                 active={category}
                 onChange={setCategory}
@@ -52,7 +54,7 @@ export function Works({ items, error, showcase = false }: { showcase?: boolean; 
 
             <a
               href="/works"
-              className="flex h-[56px] shrink-0 items-center justify-center rounded-full border border-[#1F1F1F] px-8 text-base font-semibold leading-5 tracking-[0.2px] uppercase text-[#1F1F1F] transition-colors hover:bg-black/5 focus-visible:outline-2 focus-visible:outline-offset-4"
+              className="flex h-[56px] shrink-0 items-center justify-center rounded-full border border-primary-dark px-8 text-base font-semibold leading-5 tracking-[0.2px] uppercase text-primary-dark transition-colors hover:bg-black/5 focus-visible:outline-2 focus-visible:outline-offset-4"
             >
               Смотреть все работы
             </a>

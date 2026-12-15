@@ -1,7 +1,4 @@
-.articles { container-type: inline-size; margin-top: 128px; }
-.articles .section-marquee-track { position: relative; left: 50%; translate: -25% 0; }
-.articles .section-marquee-set { min-width: 0; padding-inline-start: calc(var(--item-gap) / 2); }
-.articles .section-marquee-group:last-child { padding-inline-end: calc(var(--item-gap) / 2); }
+.articles { container-type: inline-size; }
 .articles-body { display: flex; flex-direction: column; align-items: center; margin-top: clamp(24px, 3.333333vw, 64px); font-size: min(.052083333cqw, 1.2px); }
 
 .article-pinned {

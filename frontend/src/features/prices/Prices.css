@@ -4,8 +4,8 @@
   grid-template-rows: repeat(var(--price-rows, 5), auto);
   grid-auto-flow: column;
   grid-auto-columns: minmax(0, 1fr);
-  gap: clamp(24px, 3.333vw, 64px) clamp(24px, 2.5vw, 48px);
-  margin-top: clamp(32px, 4.375vw, 84px);
+  gap: var(--spacing-figma-xl) clamp(24px, 2.5vw, 48px);
+  margin-top: clamp(32px, 3.333333vw, 64px);
 }
 .price-table li { display: flex; align-items: center; gap: clamp(8px, .8333vw, 16px); min-width: 0; }
 .price-table li > img { width: clamp(44px, 4.688vw, 90px); aspect-ratio: 1; object-fit: cover; border-radius: 50%; }
@@ -23,7 +23,6 @@
   .price-table li > a { grid-column: 2 / -1; justify-self: start; }
 }
 
-.price-table { margin-top: clamp(32px, 3.333333vw, 64px); row-gap: 24px; }
 .price-table-section > .interior-button { margin-top: clamp(32px, 3.333333vw, 64px); }
 @media (min-width: 1060px) {
   .price-table li { min-height: min(6.510417vw, 125px); }
@@ -33,7 +32,7 @@
 }
 
 .service-prices .price-table { text-transform: uppercase; }
-.service-prices .price-table-label { display: grid; gap: 8px; }
+.service-prices .price-table-label { display: grid; gap: var(--spacing-figma-s); }
 .service-prices .price-table-label small { color: #1f1f1f66; font-size: clamp(12px, .8333vw, 16px); }
 .service-prices .price-table-value { margin-left: auto; }
 @media (min-width: 1051px) {
@@ -49,13 +48,13 @@
 }
 .service-prices .catalogue-toolbar button {
   padding-inline: clamp(16px, 1.66667vw, 32px);
-  font: 500 14px/18px Geologica, sans-serif;
+  font: var(--font-weight-figma-medium) 14px/18px var(--font-figma-base), sans-serif;
 }
 @media (max-width: 959px) {
   .service-prices .catalogue-toolbar > [role="group"] { scrollbar-width: thin; }
 }
 @media (min-width: 960px) {
-  .service-prices .catalogue-toolbar > [role="group"] { flex: 1; min-width: 0; scrollbar-width: none; }
+  .service-prices .catalogue-toolbar > [role="group"] { flex: 1; min-width: 0; }
   .service-prices .catalogue-toolbar > [role="group"]::-webkit-scrollbar { display: none; }
   .service-prices .catalogue-toolbar button { white-space: nowrap; }
   .service-prices button[data-clipped]:not(:focus-visible) { opacity: 0; pointer-events: none; }
@@ -66,4 +65,4 @@
 @media (min-width: 1060px) {
   .service-prices .price-table { margin-top: 0; }
 }
-.service-prices .section-marquee + .interior-content { margin-top: calc(var(--page-gap) / 2); }
+.service-prices .section-marquee + .catalogue-content { margin-top: calc(var(--page-gap) / 2); }

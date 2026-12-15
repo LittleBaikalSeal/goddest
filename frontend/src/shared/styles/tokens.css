@@ -1,0 +1,123 @@
+/* Generated from design-tokens/tokens.json by npm run tokens:generate. */
+
+@theme static {
+  --color-primary-brand: #8c9a8c;
+  --color-primary-dark: #1f1f1f;
+  --color-primary-white: #ffffff;
+  --color-secondary-background: #f0f1f3;
+  --color-secondary-gray: #cccdcf;
+  --color-secondary-surface: #f8f8f8;
+  --font-figma-base: Geologica;
+  --font-figma-header: "Gros Ventre";
+  --text-figma-body-large: 18px;
+  --text-figma-body-medium: 16px;
+  --text-figma-body-small: 14px;
+  --text-figma-button-large: 16px;
+  --text-figma-button-medium: 14px;
+  --text-figma-caption-regular: 12px;
+  --text-figma-heder-h1: 64px;
+  --text-figma-heder-h2: 48px;
+  --text-figma-heder-h3: 28px;
+  --text-figma-heder-h4: 28px;
+  --text-figma-heder-h5: 22px;
+  --font-weight-figma-medium: 500;
+  --font-weight-figma-regular: 400;
+  --font-weight-figma-semibold: 600;
+  --tracking-figma-body-large: 0px;
+  --tracking-figma-body-medium: 0px;
+  --tracking-figma-body-small: 0px;
+  --tracking-figma-button-large: 0.20000000298023224px;
+  --tracking-figma-button-medium: 0.20000000298023224px;
+  --tracking-figma-caption-regular: 0.4000000059604645px;
+  --tracking-figma-heder-h1: -1px;
+  --tracking-figma-heder-h2: 0px;
+  --tracking-figma-heder-h3: 0px;
+  --tracking-figma-heder-h4: 0px;
+  --tracking-figma-heder-h5: 0px;
+  --leading-figma-body-large: 26px;
+  --leading-figma-body-medium: 24px;
+  --leading-figma-body-small: 20px;
+  --leading-figma-button-large: 20px;
+  --leading-figma-button-medium: 18px;
+  --leading-figma-caption-regular: 16px;
+  --leading-figma-heder-h1: 72px;
+  --leading-figma-heder-h2: 56px;
+  --leading-figma-heder-h3: 44px;
+  --leading-figma-heder-h4: 36px;
+  --leading-figma-heder-h5: 28px;
+  --radius-figma-2xl: 48px;
+  --radius-figma-3xl: 96px;
+  --radius-figma-max: 999px;
+  --radius-figma-md: 12px;
+  --radius-figma-none: 0px;
+  --radius-figma-sm: 8px;
+  --radius-figma-xl: 24px;
+  --spacing-figma-2xl: 32px;
+  --spacing-figma-3xl: 40px;
+  --spacing-figma-4xl: 48px;
+  --spacing-figma-5xl: 64px;
+  --spacing-figma-6xl: 128px;
+  --spacing-figma-l: 16px;
+  --spacing-figma-l2: 18px;
+  --spacing-figma-m: 12px;
+  --spacing-figma-s: 8px;
+  --spacing-figma-x0: 2px;
+  --spacing-figma-xl: 24px;
+  --spacing-figma-xs: 4px;
+}
+
+:root {
+  --figma-Opacity-disabled: 20%;
+  --figma-Opacity-full: 100%;
+  --figma-Opacity-hint: 40%;
+  --figma-Opacity-secondary: 60%;
+  --figma-opacity-full: 100%;
+}
+
+@utility type-body-medium {
+  font-family: var(--font-figma-base);
+  font-weight: var(--font-weight-figma-regular);
+  font-size: var(--text-figma-body-medium);
+  line-height: var(--leading-figma-body-medium);
+  letter-spacing: var(--tracking-figma-body-medium);
+}
+
+@utility type-button-large {
+  font-family: var(--font-figma-base);
+  font-weight: var(--font-weight-figma-semibold);
+  font-size: var(--text-figma-button-large);
+  line-height: var(--leading-figma-button-large);
+  letter-spacing: var(--tracking-figma-button-large);
+}
+
+@utility type-caption-regular {
+  font-family: var(--font-figma-base);
+  font-weight: var(--font-weight-figma-medium);
+  font-size: var(--text-figma-caption-regular);
+  line-height: var(--leading-figma-caption-regular);
+  letter-spacing: var(--tracking-figma-caption-regular);
+}
+
+@utility type-header-1 {
+  font-family: var(--font-figma-header);
+  font-weight: var(--font-weight-figma-regular);
+  font-size: var(--text-figma-heder-h1);
+  line-height: var(--leading-figma-heder-h1);
+  letter-spacing: var(--tracking-figma-heder-h1);
+}
+
+@utility type-header-2 {
+  font-family: var(--font-figma-header);
+  font-weight: var(--font-weight-figma-regular);
+  font-size: var(--text-figma-heder-h2);
+  line-height: var(--leading-figma-heder-h2);
+  letter-spacing: var(--tracking-figma-heder-h2);
+}
+
+@utility type-header-3 {
+  font-family: var(--font-figma-header);
+  font-weight: var(--font-weight-figma-regular);
+  font-size: var(--text-figma-heder-h3);
+  line-height: var(--leading-figma-heder-h3);
+  letter-spacing: var(--tracking-figma-heder-h3);
+}

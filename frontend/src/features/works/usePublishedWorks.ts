@@ -1,42 +1,11 @@
-import { useEffect, useState } from 'react'
+import { fetchList } from '../../shared/api/fetchList'
+import { usePolling } from '../../shared/hooks/usePolling'
 import type { Work } from './types'
 
+function loadWorks(signal: AbortSignal) {
+  return fetchList<Work>('/api/works', signal)
+}
+
 export function usePublishedWorks() {
-  const [items, setItems] = useState<Work[] | null>(null)
-  const [error, setError] = useState(false)
-
-  useEffect(() => {
-    const controller = new AbortController()
-    let pending = false
-
-    async function refresh() {
-      if (pending || document.hidden) return
-      pending = true
-      try {
-        const response = await fetch('/api/works', { signal: controller.signal, cache: 'no-store' })
-        if (!response.ok) throw new Error()
-        const data: Work[] = await response.json()
-        if (!Array.isArray(data)) throw new Error()
-        if (!controller.signal.aborted) {
-          setItems(data)
-          setError(false)
-        }
-      } catch {
-        if (!controller.signal.aborted) setError(true)
-      } finally {
-        pending = false
-      }
-    }
-
-    void refresh()
-    const timer = window.setInterval(refresh, 15000)
-    document.addEventListener('visibilitychange', refresh)
-    return () => {
-      controller.abort()
-      window.clearInterval(timer)
-      document.removeEventListener('visibilitychange', refresh)
-    }
-  }, [])
-
-  return { items, error }
+  return usePolling(loadWorks, 15_000)
 }

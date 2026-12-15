@@ -158,10 +158,10 @@
 }
 
 .specialist-intro { position: absolute; top: 4.44%; left: 1.667%; }
-.specialist-intro > h3 { font: 3.333cqw/1.125 'Gros Ventre',sans-serif; letter-spacing: -.052cqw; text-transform: uppercase; }
+.specialist-intro > h3 { font: 3.333cqw/1.125 var(--font-figma-header),sans-serif; letter-spacing: -.052cqw; text-transform: uppercase; }
 .specialist-intro > p { margin-top: .4167cqw; color: #1f1f1fb3; font-size: max(14px,.9375cqw); line-height: 1.444; }
 .specialist-intro > div { margin-top: 1.25cqw; }
-.specialist-tags span { position: absolute; background: rgb(0 0 0 / 24%); backdrop-filter: blur(4px); color: white; border-radius: 99px; padding: .4167cqw 1.667cqw; font: 1.146cqw/1.273 'Gros Ventre',sans-serif; }
+.specialist-tags span { position: absolute; background: rgb(0 0 0 / 24%); backdrop-filter: blur(4px); color: var(--color-primary-white); border-radius: 99px; padding: .4167cqw 1.667cqw; font: 1.146cqw/1.273 var(--font-figma-header),sans-serif; }
 .specialist-tags span:nth-child(1) { left: 69.375%; top: 10.65%; }
 .specialist-tags span:nth-child(2) { left: 42.917%; top: 35.46%; }
 .specialist-tags span:nth-child(3) { left: 70.938%; top: 40.93%; }

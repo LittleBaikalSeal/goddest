@@ -41,7 +41,7 @@ export function BeforeAfterSlider({
       ref={figure}
       data-variant={variant}
       style={isGrid ? undefined : { aspectRatio: frameAspectRatio }}
-      className="before-after relative isolate w-full overflow-hidden rounded-[min(5vw,96px)] bg-[#8c9a8c]"
+      className="before-after relative isolate w-full overflow-hidden rounded-[min(5vw,96px)] bg-primary-brand"
     >
       {/* Фотография ДО — справа */}
       {typeof before === 'string' ? <img

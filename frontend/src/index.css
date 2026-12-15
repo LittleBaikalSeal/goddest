@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@import "./shared/styles/tokens.css";
 
 @font-face {
   font-family: 'Gros Ventre';
@@ -41,14 +42,14 @@
 }
 
 @theme {
-  --font-sans: Geologica, Gilroy, Arial, sans-serif;
+  --font-sans: var(--font-figma-base), Gilroy, Arial, sans-serif;
 }
 
 body {
   margin: 0;
   min-width: 320px;
-  background: #f0f1f3;
-  color: #1f1f1f;
+  background: var(--color-secondary-background);
+  color: var(--color-primary-dark);
 }
 
 button:not(:disabled), a {

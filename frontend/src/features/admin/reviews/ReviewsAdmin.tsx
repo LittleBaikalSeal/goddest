@@ -3,10 +3,13 @@ import type { Contact } from '../../../../../shared/contacts.mjs'
 import type { StoredReview } from '../../../../../shared/reviews'
 import type { ReviewLimits, ReviewMedia } from '../../../../../shared/review-media'
 import { ReviewCard, ReviewStars, reviewCard } from '../../reviews'
-import { adminRequest } from '../api'
+import { listContacts } from '../contacts/api'
 import { telegram } from '../telegram'
 import { WorkDialog } from '../works/WorkDialogs'
-import { discardMedia, reviewRequest, saveReview, uploadMedia, useReviewMedia, type ReviewDraft } from './api'
+import {
+  discardMedia, getReviewLimits, listReviews, removeReview, saveReview, toggleReviewStatus,
+  uploadMedia, useReviewMedia, type ReviewDraft,
+} from './api'
 
 type Props = { goHome: () => void; registerBack: (action: () => void) => () => void }
 const message = (error: unknown) => error instanceof Error ? error.message : 'Не удалось выполнить операцию.'
@@ -24,9 +27,9 @@ export function ReviewsAdmin({ goHome, registerBack }: Props) {
   useEffect(() => {
     const controller = new AbortController()
     void Promise.all([
-      reviewRequest('', { signal: controller.signal }).then(response => response.json()),
-      adminRequest('/contacts', { signal: controller.signal }).then(response => response.json()),
-      reviewRequest('/config', { signal: controller.signal }).then(response => response.json()),
+      listReviews(controller.signal),
+      listContacts(controller.signal),
+      getReviewLimits(controller.signal),
     ]).then(([reviews, branches, config]) => { if (!controller.signal.aborted) { setRows(reviews); setContacts(branches); setLimits(config); setError('') } })
       .catch(failure => { if (!controller.signal.aborted) setError(message(failure)) })
     return () => controller.abort()
@@ -37,12 +40,11 @@ export function ReviewsAdmin({ goHome, registerBack }: Props) {
     setBusy(true); setError('')
     try {
       if (remove) {
-        await reviewRequest('/' + review.id, { method: 'DELETE', headers: { 'If-Match': review.revision } })
+        await removeReview(review)
         setRows(previous => previous?.filter(item => item.id !== review.id))
         setDeleting(undefined)
       } else {
-        const updated: StoredReview = await (await reviewRequest('/' + review.id, { method: 'PATCH', headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ revision: review.revision, status: review.status === 'published' ? 'pending' : 'published' }) })).json()
+        const updated = await toggleReviewStatus(review)
         setRows(previous => previous?.map(item => item.id === review.id ? updated : item))
         setPreview(undefined)
       }

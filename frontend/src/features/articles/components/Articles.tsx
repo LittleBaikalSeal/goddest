@@ -4,7 +4,7 @@ import { useDesktop } from '../../../shared/hooks/useDesktop'
 import { useRef, useState, type CSSProperties } from 'react'
 import { SectionMarquee } from '../../../shared/ui/SectionMarquee'
 import { GlassIconButton } from '../../../shared/ui/glass/GlassIconButton'
-import { GlassArrowButton } from '../../../shared/ui/glass/GlassArrowButton'
+import { GlassArrows } from '../../../shared/ui/glass/GlassArrowButton'
 import { useCarouselDrag } from '../../../shared/hooks/useCarouselDrag'
 import { articles } from '../data'
 import { articlePosition } from '../carousel'
@@ -27,7 +27,7 @@ export function Articles() {
   return (
     <section id="articles" className="articles overflow-hidden" aria-labelledby="articles-heading">
       <h2 id="articles-heading" className="sr-only">Статьи и новости</h2>
-      <SectionMarquee title="Статьи" subtitle="Новости" />
+      <SectionMarquee centered title="Статьи" subtitle="Новости" />
       <div className="articles-body">
         <PinnedArticle />
 
@@ -62,8 +62,11 @@ export function Articles() {
             })}
           </div>
           <div className="article-navigation">
-            <GlassArrowButton backgroundRef={stage} drawBackdrop={drawArticleBackdrop} direction="left" ariaLabel="Предыдущая статья" onClick={() => align(active - 1)} />
-            <GlassArrowButton backgroundRef={stage} drawBackdrop={drawArticleBackdrop} direction="right" ariaLabel="Следующая статья" onClick={() => align(active + 1)} />
+            <GlassArrows
+              backgroundRef={stage} drawBackdrop={drawArticleBackdrop}
+              previousLabel="Предыдущая статья" nextLabel="Следующая статья"
+              onMove={step => align(active + step)}
+            />
           </div>
           <span className="sr-only" role="status">Публикация {wrap(active) + 1} из {articles.length}</span>
         </div>

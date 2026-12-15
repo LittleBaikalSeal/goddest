@@ -1,10 +1,10 @@
 .section-marquee {
-  --item-gap: 64px;
+  --item-gap: var(--spacing-figma-5xl);
   overflow: hidden;
-  padding-block: 64px;
-  border-block: 1px solid #cccdcf;
-  font: 64px/72px 'Gros Ventre', sans-serif;
-  letter-spacing: -1px;
+  padding-block: var(--spacing-figma-5xl);
+  border-block: 1px solid var(--color-secondary-gray);
+  font: var(--text-figma-heder-h1)/var(--leading-figma-heder-h1) var(--font-figma-header), sans-serif;
+  letter-spacing: var(--tracking-figma-heder-h1);
   text-transform: uppercase;
 }
 
@@ -23,15 +23,15 @@
   display: flex;
   flex: 1 0 auto;
   align-items: center;
-  gap: 24px;
+  gap: var(--spacing-figma-xl);
   padding-inline-end: var(--item-gap);
   white-space: nowrap;
 }
 
 /* Center the three groups of the reference frame before the track starts moving. */
-:is(.works, .specialists, .services, .promotions) .section-marquee-track { position: relative; left: 50%; translate: -25% 0; }
-:is(.works, .specialists, .services, .promotions) .section-marquee-set { min-width: 0; padding-inline-start: calc(var(--item-gap) / 2); }
-:is(.works, .specialists, .services, .promotions) .section-marquee-group:last-child { padding-inline-end: calc(var(--item-gap) / 2); }
+.section-marquee[data-centered] .section-marquee-track { position: relative; left: 50%; translate: -25% 0; }
+.section-marquee[data-centered] .section-marquee-set { min-width: 0; padding-inline-start: calc(var(--item-gap) / 2); }
+.section-marquee[data-centered] .section-marquee-group:last-child { padding-inline-end: calc(var(--item-gap) / 2); }
 .section-marquee-group span + span { color: #1f1f1f33; }
 .section-marquee:hover .section-marquee-track { animation-play-state: paused; }
 

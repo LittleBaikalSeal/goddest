@@ -1,9 +1,7 @@
 import { useState } from 'react'
 import { CatalogueIntro } from '../../../shared/ui/PageHeading'
-import { GlassIconButton } from '../../../shared/ui/glass/GlassIconButton'
-import previous from '../../../shared/assets/arrow-left.svg'
-import next from '../../../shared/assets/arrow-right.svg'
-import arrow from '../../../shared/assets/booking-arrow.svg'
+import { GlassArrows } from '../../../shared/ui/glass/GlassArrowButton'
+import { ArrowLink } from '../../../shared/ui/ArrowLink'
 import { consultations, consultationSlugs, consultationCode } from '../../prices'
 import pair from '../assets/consultation-pair.webp'
 import ribbon from '../assets/catalogue-ribbon.svg'
@@ -46,14 +44,14 @@ export function ServiceCatalogueHero({ selected }: { selected?: number }) {
         </div>
         <div className="flex flex-col items-end">
           {price && <p className="consultation-price">{price}</p>}
-          <a className="flex items-center rounded-full bg-[#1f1f1f] font-semibold text-white hover:opacity-80" href="#booking">
-            Записаться <span className="grid aspect-square h-full place-items-center rounded-full bg-white"><img src={arrow} width="24" height="24" alt="" /></span>
-          </a>
+          <ArrowLink className="hover:opacity-80" href="#booking">Записаться</ArrowLink>
         </div>
       </div>
       {selected === undefined && <div className="consultation-controls pointer-events-none absolute flex justify-between">
-        <GlassIconButton ariaLabel="Предыдущая консультация" onClick={() => move(-1)}><img src={previous} alt="" /></GlassIconButton>
-        <GlassIconButton ariaLabel="Следующая консультация" onClick={() => move(1)}><img src={next} alt="" /></GlassIconButton>
+        <GlassArrows plain
+          previousLabel="Предыдущая консультация" nextLabel="Следующая консультация"
+          onMove={move}
+        />
       </div>}
     </div>
   </section>

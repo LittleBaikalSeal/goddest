@@ -8,6 +8,7 @@ import check from './assets/check.svg'
 import chevron from '../../shared/assets/chevron-up.svg'
 import { Promotions } from './components/Promotions'
 import { loyaltyOffer, type Offer } from './data'
+import { InteriorLink } from '../../shared/ui/InteriorLink'
 import './PromotionPages.css'
 
 function OfferHero({ offer, variant, details, booking = '#booking' }: { offer: Offer; variant: 'featured' | 'loyalty'; details?: string; booking?: string }) {
@@ -28,10 +29,10 @@ function OfferHero({ offer, variant, details, booking = '#booking' }: { offer: O
       <div className="offer-hero-actions">
         {offer.price && <p>{offer.price} <del>{offer.oldPrice}</del></p>}
         <div>
-          {details && <a className="interior-button" href={details}>Условия</a>}
-          <a className="interior-button interior-button-dark" href={booking}>Записаться
+          {details && <InteriorLink href={details}>Условия</InteriorLink>}
+          <InteriorLink dark href={booking}>Записаться
             <span><img src={variant === 'featured' ? lightArrow : arrow} alt="" /></span>
-          </a>
+          </InteriorLink>
         </div>
       </div>
     </article>
@@ -56,7 +57,7 @@ export function PromotionsPage({ offer }: { offer?: Offer }) {
 export function LoyaltyPage() {
   return <>
     <PageHeading title="Система лояльности" subtitle="Информация" />
-    <div className="interior-content info-rows">
+    <div className="interior-content info-rows info-rows--prominent">
       <OfferHero offer={loyaltyOffer} variant="loyalty" details="#loyalty-terms" booking="/#booking" />
       <section id="loyalty-terms" aria-label="Условия программы">
         <InfoRow title="Условия программы" icon={check} indicator={chevron} summary={loyaltyOffer.description}>

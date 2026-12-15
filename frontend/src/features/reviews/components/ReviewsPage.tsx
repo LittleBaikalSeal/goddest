@@ -1,12 +1,13 @@
 import { useDesktop } from '../../../shared/hooks/useDesktop'
 import { useRef, useState } from 'react'
 import type { Review } from '../data'
-import { specialistProfiles } from '../../specialists/profiles'
-import { serviceDetails } from '../../services/detailData'
+import { specialistProfiles } from '../../specialists'
+import { serviceDetails } from '../../services'
 import { CatalogueIntro, PageHeading } from '../../../shared/ui/PageHeading'
-import { CatalogueToolbar } from '../../../shared/ui/CatalogueToolbar'
+import { CatalogueMessage, CatalogueToolbar } from '../../../shared/ui/CatalogueToolbar'
 import { usePublishedReviews } from '../usePublishedReviews'
 import { ReviewCard, ReviewSource, ReviewStars } from './ReviewCard'
+import { ReviewPhotoDialog } from './ReviewPhotoDialog'
 import prev from "../assets/prev.svg"
 import next from "../assets/next.svg"
 import google from '../assets/google.svg'
@@ -60,7 +61,7 @@ export function ReviewsPage() {
 
   return <>
     {desktop ? <CatalogueIntro title="Отзывы" subtitle="Оценки">{platforms}</CatalogueIntro> : <>{platforms}<PageHeading title="Отзывы" subtitle="Оценки" /></>}
-    <section className="interior-content review-catalogue" aria-label="Опубликованные отзывы">
+    <section className="catalogue-content review-catalogue" aria-label="Опубликованные отзывы">
       <CatalogueToolbar label="Найти отзыв" query={query} onChange={value => { setQuery(value); setPage(1) }}>
         <div className="review-filters">
           <label>Специалист<select value={person} onChange={event => { setPerson(event.target.value); setPage(1) }}>
@@ -75,14 +76,14 @@ export function ReviewsPage() {
           </select></label>
         </div>
       </CatalogueToolbar>
-      {error && <p className="catalogue-message" role="status">Не удалось обновить отзывы. <button className="underline" onClick={retry}>Повторить</button></p>}
+      {error && <CatalogueMessage>Не удалось обновить отзывы. <button className="underline" onClick={retry}>Повторить</button></CatalogueMessage>}
       <div className="review-catalogue-grid">
         {matching.slice((current - 1) * pageSize, current * pageSize).map(review => <div className="review-tile" key={review.id}>
           <div><ReviewCard review={review} /></div>
           <button className="review-open" aria-label={`Открыть отзыв: ${review.author}`} onClick={() => { setSelected(review); dialog.current?.showModal() }} />
         </div>)}
       </div>
-      {!error && !matching.length && <p className="catalogue-message" role="status">{items ? 'Отзывы не найдены.' : 'Загружаем отзывы…'}</p>}
+      {!error && !matching.length && <CatalogueMessage>{items ? 'Отзывы не найдены.' : 'Загружаем отзывы…'}</CatalogueMessage>}
       {last > 1 && <nav className="review-pagination" aria-label="Страницы отзывов">
         <button type="button" aria-label="Предыдущая страница" disabled={current === 1} onClick={() => setPage(current - 1)}><img src={prev} alt="" /></button>
         {pages.map((number, index) => <span key={number}>
@@ -95,10 +96,7 @@ export function ReviewsPage() {
         <div className="reviews-dialog-header"><h2>Отзыв</h2><form method="dialog"><button>Закрыть</button></form></div>
         {selected && <ReviewCard review={selected} full onOpenPhoto={url => { setPhoto(url); photoDialog.current?.showModal() }} />}
       </dialog>
-      <dialog ref={photoDialog} className="review-photo-dialog" aria-label="Фото отзыва" onClose={() => setPhoto('')}>
-        <div className="reviews-dialog-header"><span>Фото отзыва</span><form method="dialog"><button>Закрыть фото</button></form></div>
-        {photo && <img src={photo} alt="Фото отзыва" />}
-      </dialog>
+      <ReviewPhotoDialog ref={photoDialog} src={photo} onClose={() => setPhoto('')} />
     </section>
   </>
 }

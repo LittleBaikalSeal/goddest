@@ -1,13 +1,13 @@
 .site-search {
   display: flex;
   align-items: center;
-  gap: 24px;
+  gap: var(--spacing-figma-xl);
   width: min(19.375vw, 372px);
   height: 42px;
-  padding: 2px 16px 2px 2px;
-  border: 1px solid #1f1f1f;
-  border-radius: 999px;
-  font: 500 14px/18px Geologica, sans-serif;
+  padding: var(--spacing-figma-x0) var(--spacing-figma-l) var(--spacing-figma-x0) var(--spacing-figma-x0);
+  border: 1px solid var(--color-primary-dark);
+  border-radius: var(--radius-figma-max);
+  font: var(--font-weight-figma-medium) 14px/18px var(--font-figma-base), sans-serif;
   letter-spacing: .2px;
 }
 .site-search span {
@@ -17,12 +17,24 @@
   width: 36px;
   height: 36px;
   border-radius: 50%;
-  color: white;
-  background: #1f1f1f;
+  color: var(--color-primary-white);
+  background: var(--color-primary-dark);
 }
 .site-search input { min-width: 0; flex: 1; text-transform: uppercase; }
 .site-search input::placeholder { color: rgb(31 31 31 / 40%); opacity: 1; text-transform: uppercase; }
 
 @media (max-width: 767px) {
   .site-search { width: 100%; }
+}
+
+/* Let individual catalogues override the default width in either import order. */
+@media (max-width: 959px) {
+  :where(.catalogue-toolbar) .site-search { width: min(100%, 372px); }
+}
+@media (min-width: 960px) {
+  :where(.catalogue-toolbar) .site-search {
+    gap: var(--spacing-figma-m);
+    font: var(--font-weight-figma-regular) var(--text-figma-body-medium)/var(--leading-figma-body-medium) var(--font-figma-base), sans-serif;
+    letter-spacing: 0;
+  }
 }

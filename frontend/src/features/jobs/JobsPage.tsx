@@ -1,7 +1,7 @@
 import { useDesktop } from '../../shared/hooks/useDesktop'
 import { useState } from 'react'
-import { catalogueCategories, PortfolioFilters } from '../works'
-import { CatalogueToolbar } from '../../shared/ui/CatalogueToolbar'
+import { CategoryFilters } from '../../shared/ui/CategoryFilters'
+import { CatalogueMessage, CatalogueToolbar } from '../../shared/ui/CatalogueToolbar'
 import { CatalogueIntro, PageHeading } from '../../shared/ui/PageHeading'
 import doctor from './assets/doctor.png'
 import team from './assets/clinic-team.webp'
@@ -11,20 +11,21 @@ import check from './assets/check.svg'
 import zap from './assets/zap.svg'
 import star from './assets/star.svg'
 import portrait from './assets/portrait.webp'
-import { jobs, type Job } from './data'
+import { jobCategories, jobs, type Job } from './data'
 import { ContactForm } from '../booking'
 import { SectionMarquee } from '../../shared/ui/SectionMarquee'
 import { InfoRow } from '../../shared/ui/InfoRows'
 import question from '../../shared/assets/question.svg'
 import alert from '../../shared/assets/alert.svg'
 import chevron from '../../shared/assets/chevron-up.svg'
+import { InteriorLink } from '../../shared/ui/InteriorLink'
 import './JobsPage.css'
 
 export function JobsPage({ job }: { job?: Job }) {
   const desktop = useDesktop()
-  const [category, setCategory] = useState(catalogueCategories[0])
+  const [category, setCategory] = useState(jobCategories[0])
   const [query, setQuery] = useState('')
-  const matching = category === catalogueCategories[0] ? jobs.filter(item => item !== job).filter(job =>
+  const matching = category === jobCategories[0] ? jobs.filter(item => item !== job).filter(job =>
     `${job.title} ${job.description}`.toLocaleLowerCase('ru').includes(query.trim().toLocaleLowerCase('ru'))) : []
   return (
     <>
@@ -33,9 +34,9 @@ export function JobsPage({ job }: { job?: Job }) {
         <JobDetail job={job} />
         <SectionMarquee title="Вакансии" subtitle="Инфо" />
       </> : desktop ? <CatalogueIntro title="Вакансии" /> : <PageHeading title="Вакансии" subtitle="Инфо" />}
-      <section className="interior-content job-catalogue" aria-label="Открытые вакансии">
+      <section className="catalogue-content job-catalogue" aria-label="Открытые вакансии">
         <CatalogueToolbar label="Найти вакансию" query={query} onChange={setQuery}>
-          <PortfolioFilters categories={catalogueCategories} active={category} onChange={setCategory} />
+          <CategoryFilters label="Категории работ" categories={jobCategories} active={category} onChange={setCategory} />
         </CatalogueToolbar>
         <ul className="job-grid">
           {matching.map(job => <li key={job.title}>
@@ -44,10 +45,10 @@ export function JobsPage({ job }: { job?: Job }) {
               <div><Status job={job} /><span><img src={coin} alt="" />{job.salary}р.</span></div>
             </div>
             <div className="job-copy"><h2>{job.title}</h2><p>{job.description}</p></div>
-            <a className="interior-button" href={`/jobs/${job.slug}`}>Подробнее о вакансии</a>
+            <InteriorLink href={`/jobs/${job.slug}`}>Подробнее о вакансии</InteriorLink>
           </li>)}
         </ul>
-        {!matching.length && <p className="catalogue-message" role="status">Вакансии не найдены.</p>}
+        {!matching.length && <CatalogueMessage>Вакансии не найдены.</CatalogueMessage>}
       </section>
     </>
   )
@@ -69,7 +70,7 @@ function JobDetail({ job }: { job: Job }) {
     ['Трудоустройство', job.employment + '. График и формат работы обсуждаются на собеседовании.'],
     ['Как откликнуться?', 'Укажите имя и телефон, расскажите о своём опыте в комментарии и отправьте письмо через почтовое приложение.'],
   ]
-  return <section className="detail-inset info-rows" aria-label={job.title}>
+  return <section className="detail-inset info-rows info-rows--detail" aria-label={job.title}>
     <div className="job-hero">
       <article className="job-profile relative isolate flex justify-between overflow-hidden bg-white uppercase">
         <img src={portrait} alt="" className="absolute -z-10" />

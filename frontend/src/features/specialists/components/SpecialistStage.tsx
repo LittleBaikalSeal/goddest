@@ -55,6 +55,13 @@ export function SpecialistStage({ profile, next, advance, outgoing, stage, side,
   const description = catalogue[profile.surname]?.description ?? profile.description ?? profile.tags?.join(', ')
   const actions = <SectionActions title={title} description={description} />
 
+  const video = profile.video && (
+    <div className="specialist-video">
+      <img className="specialist-video-still" src={preview} alt="" loading="lazy" />
+      <GlassIconButton backgroundRef={stage} drawBackdrop={drawPortraitBackdrop} disabled ariaLabel="Видео специалиста пока недоступно"><img src={play} alt="" /></GlassIconButton>
+    </div>
+  )
+
   if (!card) {
     const tags = profile.tags?.length ? profile.tags : ['Врач-косметолог', 'Дерматолог', 'Терапевт']
     return (
@@ -72,19 +79,7 @@ export function SpecialistStage({ profile, next, advance, outgoing, stage, side,
           </div>
 
           <div className="specialist-home-bottom">
-            {profile.video ? (
-              <div className="specialist-video">
-                <img className="specialist-video-still" src={preview} alt="" loading="lazy" />
-                <GlassIconButton
-                  backgroundRef={stage}
-                  drawBackdrop={drawPortraitBackdrop}
-                  disabled
-                  ariaLabel="Видео специалиста пока недоступно"
-                >
-                  <img src={play} alt="" />
-                </GlassIconButton>
-              </div>
-            ) : <div />}
+            {video || <div />}
 
             <div className="specialist-home-stats">
               <div className="specialist-home-stat">
@@ -158,10 +153,7 @@ export function SpecialistStage({ profile, next, advance, outgoing, stage, side,
       </div>
       <div className="specialist-tags catalogue-tags">{card.tags.map(tag => <span key={tag.label}
         style={{ '--tag-left': `${tag.x / 19.2}%`, '--tag-top': `${tag.y / 10.8}%` } as CSSProperties}>{tag.label}</span>)}</div>
-      {profile.video && <div className="specialist-video">
-        <img className="specialist-video-still" src={preview} alt="" loading="lazy" />
-        <GlassIconButton backgroundRef={stage} drawBackdrop={drawPortraitBackdrop} disabled ariaLabel="Видео специалиста пока недоступно"><img src={play} alt="" /></GlassIconButton>
-      </div>}
+      {video}
     </div>
   )
 }

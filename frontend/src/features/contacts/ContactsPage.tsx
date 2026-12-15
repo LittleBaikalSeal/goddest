@@ -1,11 +1,11 @@
 import { useDesktop } from '../../shared/hooks/useDesktop'
 import { useState } from 'react'
-import { useContacts } from './index'
+import { useContacts } from './useContacts'
 import { defaultContacts, type Contact } from '../../../../shared/contacts.mjs'
-import { PortfolioFilters } from '../works'
+import { CategoryFilters } from '../../shared/ui/CategoryFilters'
 import { RoomCarousel } from './RoomCarousel'
 import star from './assets/star.svg'
-import { PageHeading } from '../../shared/ui/PageHeading'
+import { CatalogueIntro, PageHeading } from '../../shared/ui/PageHeading'
 import { SectionMarquee } from '../../shared/ui/SectionMarquee'
 import green from './assets/green-room.webp'
 import reception from './assets/reception.webp'
@@ -17,6 +17,7 @@ import city from './assets/ulyanovsk.webp'
 import plus from './assets/plus.svg'
 import minus from './assets/minus.svg'
 import location from './assets/location.svg'
+import { InteriorLink } from '../../shared/ui/InteriorLink'
 import './ContactsPage.css'
 
 const rooms = [light, reception, green, purple, treatment]
@@ -33,7 +34,7 @@ function useClinicSelection() {
   const entries = (clinics.length ? clinics : defaultContacts).toSorted((a, b) => Number(b.id === 'ablukova') - Number(a.id === 'ablukova'))
   const [selected, setSelected] = useState('ablukova')
   const active = entries.find(clinic => clinic.id === selected) ?? entries[0]
-  const filters = <PortfolioFilters label="Филиалы клиники" categories={entries.map(clinic => clinic.address)} active={active.address}
+  const filters = <CategoryFilters label="Филиалы клиники" categories={entries.map(clinic => clinic.address)} active={active.address}
     onChange={address => setSelected(entries.find(clinic => clinic.address === address)!.id)} />
   return { active, filters }
 }
@@ -45,10 +46,7 @@ export function ContactsPage() {
   const center = roomByClinic[active.id]
 
   return <>
-    {desktop ? <div className="catalogue-intro text-center uppercase">
-      <PageHeading title="Контакты" subtitle="Адреса" />
-      <p>Красота начинается с нашего знакомства</p>
-    </div> : <PageHeading title="Контакты" subtitle="Инфо" />}
+    {desktop ? <CatalogueIntro title="Контакты" subtitle="Адреса" description="Красота начинается с нашего знакомства" /> : <PageHeading title="Контакты" subtitle="Инфо" />}
     <section className="clinic-section interior-content" aria-label="Филиалы клиники">
       {filters}
       {desktop ? <RoomCarousel key={active.id} rooms={rooms} initial={center ?? 2} />
@@ -61,7 +59,7 @@ export function ContactsPage() {
         {active.id === 'ablukova' && <div><dt>Время работы</dt><dd>пн–вс 10:00 – 20:00</dd></div>}
       </dl>
     </section>
-    <section className="clinic-section interior-section" aria-label="Карта проезда">
+    <section className="clinic-section clinic-map-section interior-section" aria-label="Карта проезда">
       <SectionMarquee title="Карта" subtitle="До нас" />
       {filters}
       <div className="clinic-map-grid interior-content">
@@ -78,7 +76,7 @@ export function ContactsPage() {
             {directions.map(([title, text]) => <div key={title}><h3>{title}</h3><p>{desktop ? text : text + entrance}</p></div>)}
           </div> : <a className="underline" href={phoneLink(active)}>{active.phone}</a>}
           {!desktop && <div className="flex flex-wrap gap-2">
-            <a className="interior-button" href={active.mapUrl} target="_blank" rel="noreferrer">Проложить маршрут</a>
+            <InteriorLink href={active.mapUrl} target="_blank" rel="noreferrer">Проложить маршрут</InteriorLink>
           </div>}
         </article>
         <div className="clinic-map">

@@ -16,15 +16,10 @@ export const serviceDetails = {
   spa: { title: 'СПА-ПРОГРАММЫ в клинике «Богиня»', image: removal, price: '4 750 ₽' },
 } satisfies Record<string, { title: string; image: string; price?: string }>
 
-export type ServiceSlug = keyof typeof serviceDetails
+type ServiceSlug = keyof typeof serviceDetails
 
 export function getService(slug: string): { title: string; image: string; price?: string } | undefined {
   return Object.hasOwn(serviceDetails, slug) ? serviceDetails[slug as ServiceSlug] : undefined
-}
-
-export function serviceHref(title: string) {
-  const match = Object.entries(serviceDetails).find(([, service]) => service.title === title)
-  return match && '/services/' + match[0]
 }
 
 export const consultationInfo = [

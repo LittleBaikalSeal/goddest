@@ -2,9 +2,7 @@ import { useCarouselDrag } from '../../../shared/hooks/useCarouselDrag'
 import { useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
 import { SectionActions } from '../../../shared/ui/SectionActions'
 import { SectionMarquee } from '../../../shared/ui/SectionMarquee'
-import { GlassIconButton } from '../../../shared/ui/glass/GlassIconButton'
-import previous from '../../../shared/assets/arrow-left.svg'
-import next from '../../../shared/assets/arrow-right.svg'
+import { GlassArrows } from '../../../shared/ui/glass/GlassArrowButton'
 import { SearchField } from '../../../shared/ui/SearchField'
 import { categories, consultations } from '../data'
 import { serviceDetails } from '../detailData'
@@ -24,9 +22,9 @@ export function Services() {
   const cards = category === categories[0] ? catalog.filter(service =>
     [service.title, service.description, category].join(' ').toLocaleLowerCase('ru').includes(search)) : []
   return (
-    <section id="services" aria-labelledby="services-heading" className="services pb-16 md:pb-32">
+    <section id="services" aria-labelledby="services-heading" className="services">
       <h2 id="services-heading" className="sr-only">Услуги</h2>
-      <SectionMarquee title="Услуги" subtitle="Инфо" />
+      <SectionMarquee centered title="Услуги" subtitle="Инфо" />
       <div className="services-tools">
         <div role="group" aria-label="Категории услуг" className="services-categories">
           {categories.map(label => (
@@ -172,8 +170,11 @@ function ServiceCarousel({ cards }: { cards: typeof consultations }) {
             </div>
           </div>
           {row.length > 1 && <div className="services-row-controls" inert={!interactive}>
-            <GlassIconButton backgroundRef={deck} drawBackdrop={drawServiceBackdrop} ariaLabel="Предыдущая услуга" onClick={() => align(center - 1)}><img src={previous} alt="" /></GlassIconButton>
-            <GlassIconButton backgroundRef={deck} drawBackdrop={drawServiceBackdrop} ariaLabel="Следующая услуга" onClick={() => align(center + 1)}><img src={next} alt="" /></GlassIconButton>
+            <GlassArrows plain
+              backgroundRef={deck} drawBackdrop={drawServiceBackdrop}
+              previousLabel="Предыдущая услуга" nextLabel="Следующая услуга"
+              onMove={step => align(center + step)}
+            />
           </div>}
         </div>
       </div>

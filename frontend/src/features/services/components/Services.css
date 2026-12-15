@@ -1,13 +1,13 @@
-.services-tools, .services-categories { display: flex; align-items: center; gap: 12px; }
+.services-tools, .services-categories { display: flex; align-items: center; gap: var(--spacing-figma-m); }
 .services-tools { justify-content: space-between; flex-wrap: nowrap; gap: clamp(16px, 2.083333vw, 40px); margin: clamp(24px, 3.333333vw, 64px) clamp(16px, 2.083333vw, 40px) 24px; }
 .services-categories { flex: 1 1 0; overflow-x: auto; min-width: 0; scrollbar-width: none; }
 .services-categories::-webkit-scrollbar { display: none; }
 .services-categories button {
-  border: 1px solid #1f1f1f; border-radius: 999px; height: 42px;
-  font: 600 clamp(14px, 0.833333vw, 16px)/1.25 Geologica,sans-serif; letter-spacing: .2px; text-transform: uppercase;
+  border: 1px solid var(--color-primary-dark); border-radius: var(--radius-figma-max); height: 42px;
+  font: var(--font-weight-figma-semibold) clamp(14px, 0.833333vw, 16px)/1.25 var(--font-figma-base),sans-serif; letter-spacing: .2px; text-transform: uppercase;
 }
 .services-categories button { flex: none; padding-inline: clamp(14px,1.667vw,32px); cursor: pointer; }
-.services-categories button[aria-pressed=true] { color: white; background: #1f1f1f; }
+.services-categories button[aria-pressed=true] { color: var(--color-primary-white); background: var(--color-primary-dark); }
 .services-deck {
   /* One em is one design pixel at the frame's original width. */
   font-size: min(.052083333vw,1px); width: 100%; height: 1231em;

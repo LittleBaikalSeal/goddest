@@ -3,6 +3,7 @@ import { SectionMarquee } from '../../../shared/ui/SectionMarquee'
 import { usePublishedReviews } from '../usePublishedReviews'
 import { reviewColumns, ribbonItems } from '../reviewRibbon'
 import { ReviewCard } from './ReviewCard'
+import { ReviewPhotoDialog } from './ReviewPhotoDialog'
 import './Reviews.css'
 
 export function Reviews() {
@@ -37,7 +38,7 @@ export function Reviews() {
 
   return <section id="reviews" className="reviews overflow-hidden" aria-labelledby="reviews-heading">
     <h2 id="reviews-heading" className="sr-only">Отзывы</h2>
-    <SectionMarquee title="Отзывы" subtitle="Оценки" />
+    <SectionMarquee centered title="Отзывы" subtitle="Оценки" />
     {error && <p className="reviews-message" role="alert">Не удалось обновить отзывы. <button onClick={retry}>Повторить</button></p>}
     <div ref={stage} className="reviews-stage relative" data-paused={paused || reading || !!photo || !visible}
       style={{ height: 1080 * scale, '--review-scale': scale, '--review-duration': `${Math.max(1, reviewGroupHeight / 32)}s` } as CSSProperties}>
@@ -64,9 +65,6 @@ export function Reviews() {
       <div className="reviews-dialog-header"><h2 id="reviews-dialog-heading">Отзывы</h2><form method="dialog"><button type="submit">Закрыть</button></form></div>
       <div className="reviews-list">{reviews?.map(review => <ReviewCard key={review.id} review={review} full onOpenPhoto={openPhoto} />)}</div>
     </dialog>
-    <dialog ref={photoDialog} className="review-photo-dialog" aria-label="Фото отзыва" onClose={() => setPhoto(undefined)} onClick={event => { if (event.target === event.currentTarget) event.currentTarget.close() }}>
-      <div className="reviews-dialog-header"><span>Фото отзыва</span><form method="dialog"><button type="submit" autoFocus>Закрыть фото</button></form></div>
-      {photo && <img src={photo.url} alt={photo.alt} />}
-    </dialog>
+    <ReviewPhotoDialog ref={photoDialog} ribbon src={photo?.url} alt={photo?.alt} onClose={() => setPhoto(undefined)} />
   </section>
 }

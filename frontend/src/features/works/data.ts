@@ -7,3 +7,7 @@ export const filterWidths = new Map([
 ])
 
 export const catalogueCategories = [...filterWidths.keys(), 'Коллагенотерапия', 'Нити', 'Эпигенетика']
+
+export function workCategoryLabel(category: string) {
+  return category === 'all' ? 'Все работы' : category
+}

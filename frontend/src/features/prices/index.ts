@@ -1,1 +1,2 @@
-export { consultations, consultationSlugs, consultationCode } from './data'
+export { Prices } from './Prices'
+export { consultations, consultationSlugs, consultationCode, acnePrices } from './data'

@@ -1,3 +1,5 @@
+import './PageHeading.css'
+
 export function PageHeading({ title, subtitle }: { title: string; subtitle: string }) {
   return (
     <h1 className="page-heading">

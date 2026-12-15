@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { CatalogueIntro } from '../../shared/ui/PageHeading'
-import { CatalogueToolbar } from '../../shared/ui/CatalogueToolbar'
+import { CatalogueMessage, CatalogueToolbar } from '../../shared/ui/CatalogueToolbar'
 import chevron from '../../shared/assets/chevron-up.svg'
 import { PinnedArticle } from './components/Articles'
 import { articles, type Article } from './data'
@@ -51,7 +51,7 @@ export function ArticleList() {
           </div>
         </a>)}
       </div>
-      {!results.length && <p role="status" className="catalogue-message">Статьи не найдены.</p>}
+      {!results.length && <CatalogueMessage>Статьи не найдены.</CatalogueMessage>}
     </section>
   </>
 }

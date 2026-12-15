@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
-import { createRoot } from 'react-dom/client'
 import { createPortal } from 'react-dom'
-import { specialistProfiles as people } from '../../src/features/specialists/profiles'
-import { SpecialistStage, type Placement, type PortraitRole, type PortraitSettings } from '../../src/features/specialists/components/SpecialistStage'
-import defaults from '../../src/features/specialists/portrait-settings.json'
+import {
+  specialistProfiles as people, SpecialistStage, portraitSettings as defaults,
+  type Placement, type PortraitRole, type PortraitSettings,
+} from '../../src/features/specialists'
 import '../../src/index.css'
 import './editor.css'
 
@@ -20,15 +20,27 @@ function loadDraft(): PortraitSettings {
   catch { return defaults }
 }
 
-function Editor() {
-  const [settings, setSettings] = useState(loadDraft)
+function saveDraft(settings: PortraitSettings) {
+  try {
+    localStorage.setItem(draftKey, JSON.stringify(settings))
+    return 'Черновик сохранён в этом браузере'
+  } catch {
+    return 'Сохраните файл настроек, чтобы продолжить позже'
+  }
+}
+
+const initialSettings = loadDraft()
+const initialStatus = saveDraft(initialSettings)
+
+export function Editor() {
+  const [settings, setSettings] = useState(initialSettings)
   const [index, select] = useState(0)
   const [role, setRole] = useState<PortraitRole>('primary')
   const [viewport, setViewport] = useState(1440)
   const [doc, setDoc] = useState<Document | null>(null)
   const [ratio, setRatio] = useState(1)
   const [height, setHeight] = useState(810)
-  const [status, setStatus] = useState('')
+  const [status, setStatus] = useState(initialStatus)
   const frame = useRef<HTMLIFrameElement>(null)
   const holder = useRef<HTMLDivElement>(null)
   const stage = useRef<HTMLDivElement>(null)
@@ -39,11 +51,6 @@ function Editor() {
   const [documentHtml] = useState(() => '<!doctype html><html lang="ru"><head>' +
     Array.from(document.querySelectorAll('style, link[rel="stylesheet"]'), node => node.outerHTML).join('') +
     '</head><body style="margin:0;overflow:hidden"></body></html>')
-
-  useEffect(() => {
-    try { localStorage.setItem(draftKey, JSON.stringify(settings)); setStatus('Черновик сохранён в этом браузере') }
-    catch { setStatus('Сохраните файл настроек, чтобы продолжить позже') }
-  }, [settings])
 
   useEffect(() => {
     const box = holder.current
@@ -60,7 +67,9 @@ function Editor() {
   }, [doc, viewport])
 
   function adjust(value: Placement) {
-    setSettings(previous => ({ ...previous, [person.surname]: { ...previous[person.surname], [role]: value } }))
+    const next = { ...settings, [person.surname]: { ...settings[person.surname], [role]: value } }
+    setSettings(next)
+    setStatus(saveDraft(next))
   }
   function download() {
     const blob = new Blob([JSON.stringify(settings, null, 2) + '\n'], { type: 'application/json' })
@@ -93,5 +102,3 @@ function Editor() {
     <footer><span role="status">{status}</span><p>Когда закончите, скачайте настройки и прикрепите файл к чату, чтобы применить их на сайте.</p></footer>
   </div>
 }
-
-createRoot(document.getElementById('root')!).render(<Editor />)

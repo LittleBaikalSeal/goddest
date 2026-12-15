@@ -1,0 +1,57 @@
+import { useState } from 'react'
+import logo from './assets/logo-header.svg'
+import interiorLogo from './assets/logo-header-interior.svg'
+import bookingDark from '../../shared/assets/booking-dark.svg'
+import bookingLight from '../../shared/assets/booking-light.svg'
+import './Header.css'
+
+const navigation = [
+  ['Услуги', '/services'],
+  ['Специалисты', '/specialists'],
+  ['Цены', '/prices'],
+  ['Акции', '/promotions'],
+  ['О центре', '/about'],
+  ['Отзывы', '/reviews'],
+  ['Контакты', '/contacts'],
+]
+
+export function Header({ interior = false, active, bookingHref = '#booking' }: {
+  interior?: boolean; active?: string; bookingHref?: string
+}) {
+  const [menuOpen, setMenuOpen] = useState(false)
+
+  return (
+    <header className={`hero-header relative z-20 flex items-center justify-between gap-4 ${interior ? "hero-header--interior" : ""}`}>
+      <a href="/" aria-label="Богиня — главная" className="shrink-0 rounded-sm focus-visible:outline-2 focus-visible:outline-offset-4">
+        <img src={interior ? interiorLogo : logo} alt="Богиня" width="194" height="52" />
+      </a>
+
+      <button
+        type="button"
+        className="hero-menu-toggle rounded-full border border-white/60 px-5 py-2 text-sm font-medium"
+        aria-expanded={menuOpen}
+        aria-controls="home-navigation"
+        onClick={() => setMenuOpen(!menuOpen)}
+      >
+        {menuOpen ? 'Закрыть' : 'Меню'}
+      </button>
+
+      <nav id="home-navigation" aria-label="Основная навигация" className={`hero-navigation ${menuOpen ? 'is-open' : ''}`}>
+        <ul className="flex items-center gap-8">
+          {navigation.map(([item, href]) => (
+            <li key={item}>
+              <a href={href} onClick={() => setMenuOpen(false)} aria-current={active === item && window.location.pathname === href ? 'page' : undefined}
+                className={`whitespace-nowrap text-lg leading-[26px] uppercase hero-nav-link ${item === active ? 'underline underline-offset-4' : 'opacity-60'}`}>{item}</a>
+            </li>
+          ))}
+        </ul>
+      </nav>
+
+      <a href={bookingHref} className="hero-header-booking flex h-14 shrink-0 items-center justify-center gap-4 rounded-full bg-white px-8 text-base font-semibold leading-5 tracking-[0.2px] uppercase text-primary-dark">
+        Записаться
+        <img src={interior ? bookingLight : bookingDark} alt="" width="24" height="24" className="shrink-0" />
+      </a>
+    </header>
+  )
+}
+

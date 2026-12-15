@@ -35,27 +35,27 @@
 .about-stacked > div:nth-child(3) img { width: 105.06%; height: 245.25%; top: -7.59%; }
 .about-stacked > div:nth-child(4) { width: 68.64%; height: 67.41%; bottom: 0; }
 .about-stacked > div:nth-child(4) img { width: 100.08%; height: 233.52%; top: 96.02%; }
-.about-intro { display: grid; align-items: start; grid-template-columns: 1.8fr 1fr; gap: 48px; }
+.about-intro { display: grid; align-items: start; grid-template-columns: 1.8fr 1fr; gap: var(--spacing-figma-4xl); }
 .about-intro > img { display: block; width: 100%; aspect-ratio: .99; object-fit: cover; border-radius: clamp(24px, 5vw, 96px); }
-.about-intro h2, .about-centered h2, .about-director h2 { font: 400 clamp(25px, 2.5vw, 48px)/1.167 'Gros Ventre', sans-serif; }
+.about-intro h2, .about-centered h2, .about-director h2 { font: var(--font-weight-figma-regular) clamp(25px, 2.5vw, 48px)/1.167 var(--font-figma-header), sans-serif; }
 .about-centered { text-align: center; }
-.about-values, .about-methods { display: grid; margin-top: clamp(24px, 3vw, 56px); }
+.about-values, .about-methods { display: grid; margin-top: clamp(24px, 2.5vw, 48px); }
 .about-values { grid-template-columns: repeat(5, 1fr); }
-.about-values li { display: grid; place-items: center; align-content: center; min-height: 166px; padding: 18px; gap: 12px; color: #1f1f1fa6; }
-.about-values li + li { border-left: 1px solid #cccdcf; }
-.about-methods { grid-template-columns: repeat(3, 1fr); gap: 16px; }
+.about-values li { display: grid; place-items: center; align-content: center; min-height: 172px; min-width: 0; overflow-wrap: anywhere; padding: var(--spacing-figma-l2); gap: var(--spacing-figma-m); color: #1f1f1fa6; }
+.about-values li + li { border-left: 1px solid var(--color-secondary-gray); }
+.about-methods { grid-template-columns: repeat(3, 1fr); gap: var(--spacing-figma-l); }
 .about-methods figure > img { width: 100%; aspect-ratio: .94; object-fit: cover; border-radius: clamp(24px, 5vw, 96px); }
-.about-methods figcaption { display: flex; align-items: flex-start; gap: 16px; margin-top: 24px; text-align: left; color: #1f1f1fa6; }
+.about-methods figcaption { display: flex; align-items: flex-start; gap: var(--spacing-figma-l); margin-top: 24px; text-align: left; color: #1f1f1fa6; }
 .about-timeline { display: grid; margin-inline: auto; width: min(1160px, 92%); }
-.about-timeline li { position: relative; display: flex; justify-content: center; gap: 16px; min-height: clamp(140px, 15vw, 285px); padding: 40px clamp(8px, 6vw, 104px); border: 1px solid; border-left: 0; border-radius: 0 999px 999px 0; }
+.about-timeline li { position: relative; display: flex; justify-content: center; gap: var(--spacing-figma-l); min-height: clamp(140px, 15vw, 285px); padding: 40px clamp(8px, 6vw, 104px); border: 1px solid; border-left: 0; border-radius: 0 999px 999px 0; }
 .about-timeline li:nth-child(even) { flex-direction: row-reverse; border-left: 1px solid; border-right: 0; border-radius: 999px 0 0 999px; }
 .about-timeline li + li { margin-top: -1px; border-top-color: transparent; }
 .about-timeline li:last-child { border-color: transparent; }
 .about-timeline li > div:nth-child(2) { width: min(30vw, 540px); }
 .about-timeline li:nth-child(odd) > div:nth-child(2) { text-align: right; }
-.about-timeline h3 { font: 400 clamp(19px, 1.46vw, 28px)/1.29 'Gros Ventre', sans-serif; }
+.about-timeline h3 { font: var(--font-weight-figma-regular) clamp(19px, 1.46vw, 28px)/1.29 var(--font-figma-header), sans-serif; }
 .about-timeline p { margin-top: 12px; font-size: clamp(12px, .84vw, 16px); color: #1f1f1fa6; }
-.about-timeline-icon { position: absolute; top: 0; left: 50%; translate: -50% -50%; display: grid; place-items: center; width: 48px; aspect-ratio: 1; border-radius: 50%; background: #8c9a8c; }
+.about-timeline-icon { position: absolute; top: 0; left: 50%; translate: -50% -50%; display: grid; place-items: center; width: 48px; aspect-ratio: 1; border-radius: 50%; background: var(--color-primary-brand); }
 .about-timeline-photo { width: min(18vw, 194px); aspect-ratio: 2; align-self: flex-start; border-radius: 20px; object-fit: cover; }
 .about-director { position: relative; isolation: isolate; display: grid; grid-template-columns: 46% 54%; align-items: center; min-height: min(56.25vw, 1080px); overflow: hidden; }
 .about-director > div { z-index: 1; padding: clamp(16px, 1.66vw, 32px); }
@@ -63,12 +63,11 @@
 .about-director-photo { position: absolute; inset: 0 -7% auto auto; width: 59%; z-index: -1; }
 .about-director > div > p:not(.about-director-badge) { color: #1f1f1fa6; }
 .about-director .info-rows { margin-block: 28px 12px; }
-.about-director-badge { display: flex; align-items: center; gap: 8px; width: fit-content; padding: 8px 14px; border-radius: 99px; background: #1f1f1f; color: white; font-size: 13px; }
-.about-director .info-row-indicator { background: #f0f1f3; }
+.about-director-badge { display: flex; align-items: center; gap: var(--spacing-figma-s); width: fit-content; padding: var(--spacing-figma-s) 14px; border-radius: 99px; background: var(--color-primary-dark); color: var(--color-primary-white); font-size: 13px; }
+.about-director .info-row-indicator { background: var(--color-secondary-background); }
 @media (max-width: 760px) {
-  .about-intro, .about-methods { grid-template-columns: 1fr; }
-  .about-values { grid-template-columns: repeat(2, 1fr); }
-  .about-director { grid-template-columns: 1fr; }
+  .about-values { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .about-director, .about-methods, .about-intro { grid-template-columns: minmax(0, 1fr); }
   .about-director-photo { position: static; width: 100%; max-height: 480px; object-fit: contain; object-position: center top; }
 }
 .about-director::before {
@@ -88,17 +87,10 @@
   }
   .about-timeline li { border-color: transparent; min-height: min(14.86vw, 285px); }
 }
-.about-values li { min-width: 0; overflow-wrap: anywhere; }
 .about-methods figure { min-width: 0; }
 .about-director > div { min-width: 0; }
-@media (max-width: 760px) {
-  .about-values { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .about-director, .about-methods, .about-intro { grid-template-columns: minmax(0, 1fr); }
-}
 
 .about-intro .info-rows, .about-centered .info-rows { margin-top: clamp(24px, 2.5vw, 48px); text-align: left; }
-.about-values, .about-methods { margin-top: clamp(24px, 2.5vw, 48px); }
-.about-values li { min-height: 172px; }
 .about-heading-break { display: none; }
 @media (min-width: 1200px) {
   .about-intro { grid-template-columns: minmax(0, 1173fr) minmax(0, 635fr); }

@@ -2,12 +2,18 @@
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
-  gap: 16px;
+  gap: var(--catalogue-inset, var(--spacing-figma-l));
+  padding-inline: var(--catalogue-inset, 0);
   margin-bottom: clamp(24px, 2.5vw, 48px);
 }
 .catalogue-toolbar > [role="group"] { justify-content: flex-start; width: auto; }
 .catalogue-toolbar .site-search { flex-shrink: 0; }
 @media (max-width: 959px) {
   .catalogue-toolbar { flex-direction: column-reverse; }
-  .catalogue-toolbar .site-search { width: min(100%, 372px); }
+}
+
+.catalogue-message { padding: var(--spacing-figma-4xl) var(--spacing-figma-l); text-align: center; color: #1f1f1f99; }
+
+@media (min-width: 960px) {
+  .catalogue-toolbar > [role="group"] { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
 }
