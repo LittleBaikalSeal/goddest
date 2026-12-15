@@ -1,0 +1,28 @@
+.site-search {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  width: min(19.375vw, 372px);
+  height: 42px;
+  padding: 2px 16px 2px 2px;
+  border: 1px solid #1f1f1f;
+  border-radius: 999px;
+  font: 500 14px/18px Geologica, sans-serif;
+  letter-spacing: .2px;
+}
+.site-search span {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  color: white;
+  background: #1f1f1f;
+}
+.site-search input { min-width: 0; flex: 1; text-transform: uppercase; }
+.site-search input::placeholder { color: rgb(31 31 31 / 40%); opacity: 1; text-transform: uppercase; }
+
+@media (max-width: 767px) {
+  .site-search { width: 100%; }
+}

@@ -5,3 +5,5 @@ export const filterWidths = new Map([
   ['Биоревитализанты', 205],
   ['Плазмотерапия', 180],
 ])
+
+export const catalogueCategories = [...filterWidths.keys(), 'Коллагенотерапия', 'Нити', 'Эпигенетика']

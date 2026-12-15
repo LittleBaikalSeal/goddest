@@ -3,6 +3,7 @@ import { publicReviewsRouter } from './features/reviews/router.js'
 import { contactsRouter } from './features/contacts/router.js'
 
 import express from 'express'
+import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import type { AdminConfig } from './features/admin/config.js'
 import { createAdminRouter } from './features/admin/router.js'
@@ -26,6 +27,11 @@ export function createApp(adminConfig: AdminConfig) {
     res.json({ status: 'ok' })
   })
 
-  if (adminConfig.mode === 'telegram') app.use(express.static(frontendDist))
+  if (adminConfig.mode === 'telegram') {
+    app.use(express.static(frontendDist))
+    app.get(/^\/(?:works|specialists|prices|promotions(?:\/[a-z-]+)?|about|reviews|contacts|jobs|loyalty|legal|services\/[a-z-]+)\/?$/, (_req, res) => {
+      res.sendFile(join(frontendDist, 'index.html'))
+    })
+  }
   return app
 }

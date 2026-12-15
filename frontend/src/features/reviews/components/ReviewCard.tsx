@@ -10,7 +10,7 @@ import gisDetail from '../assets/gis-detail.svg'
 import gisWordmark from '../assets/gis-wordmark.svg'
 import play from '../assets/play.svg'
 
-function ReviewSource({ source }: { source: Review['source'] }) {
+export function ReviewSource({ source }: { source: Review['source'] }) {
   if (source === 'manual') return null
   return <span className="review-source" aria-label={source === '2gis' ? '2ГИС' : 'Яндекс'}>
     {source === 'yandex' ? <img src={yandex} alt="" className="review-yandex" /> : <span className="review-gis">

@@ -1,15 +1,33 @@
+.specialists-wordmark {
+  position: absolute;
+  left: 50%;
+  top: 202px;
+  transform: translateX(-50%);
+  width: 100%;
+  max-width: 1920px;
+  height: auto;
+  z-index: -1;
+}
+
 .specialists-stage {
   position: relative; isolation: isolate; overflow: hidden;
   margin-top: 48px; aspect-ratio: 1920/1080; container-type: inline-size;
 }
-.specialists-stage > img { position: absolute; max-width: none; object-fit: cover; object-position: center top; pointer-events: none; }
-.specialist-primary { left: 42.1875%; top: 0; width: 40.365%; height: 127.59%; }
-.specialist-secondary { left: 72.604%; top: 26.944%; width: 40.52%; height: 98.06%; }
-.specialist-next-name {
-  position: absolute; left: 83.75%; top: 22.87%; width: 15.26%;
-  transform: translateY(-50%); text-align: center; cursor: pointer;
-  font: 1.458cqw/1.286 'Gros Ventre', sans-serif;
+.specialists-stage--home {
+  margin-top: clamp(24px, 3.333333vw, 64px);
+  aspect-ratio: 1920 / 814;
 }
+.specialists-stage > img {
+  position: absolute; width: calc(var(--head-height) * var(--portrait-width)); height: auto;
+  max-width: none; transform: translateX(var(--face-offset)); pointer-events: none;
+  mask-image: linear-gradient(to bottom, black 80%, transparent);
+}
+@keyframes specialist-appear { from { opacity: 0; } to { opacity: 1; } }
+@keyframes specialist-disappear { from { opacity: 1; } to { opacity: 0; } }
+.specialists-stage > .portrait-enter { animation: specialist-appear 260ms ease-in-out; }
+.specialists-stage > .portrait-exit { animation: specialist-disappear 260ms ease-in-out forwards; }
+.specialist-primary { --head-height: 19.2cqw; left: 56.9%; top: 2%; }
+.specialist-secondary { --head-height: 14.7cqw; left: 78.6%; top: 12.5%; }
 .specialist-ribbons, .specialist-fade { position: absolute; inset: 0; pointer-events: none; }
 .specialist-ribbons { overflow: hidden;  }
 .specialist-ribbons i { position: absolute; background: center / 100% 100% no-repeat; }
@@ -17,7 +35,128 @@
 .specialist-ribbons i:nth-child(2) { left: 46%; top: 11%; width: 51.8%; height: 101.5%; background-image: url('../assets/ribbon-b.svg'); transform: rotate(16.37deg); }
 .specialist-ribbons i:nth-child(3) { left: 26%; top: 57.8%; width: 39.6%; height: 47.7%; background-image: url('../assets/ribbon-c.svg'); transform: rotate(-41.32deg); }
 .specialist-ribbons::after { content: ''; position: absolute; inset: 0; background: linear-gradient(#f0f1f3 2.92%, transparent 38.24%); }
-.specialist-fade { background: linear-gradient(to top,#f0f1f3 3%,transparent 38%); }
+.specialist-fade { background: linear-gradient(to top, #f0f1f3 7.632%, transparent 38.8%); }
+
+.specialist-home-left {
+  position: absolute;
+  left: 4.166667%;
+  top: 0;
+  bottom: 0;
+  z-index: 2;
+  width: 35%;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+.specialist-home-header {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2.083333cqw;
+  text-align: right;
+  text-transform: uppercase;
+  color: #1f1f1f;
+}
+.specialist-home-tags {
+  display: flex;
+  justify-content: space-between;
+  gap: 1.25cqw;
+  width: 100%;
+  font: 400 0.9375cqw/1.4444 Geologica, sans-serif;
+  color: rgb(31 31 31 / 60%);
+  white-space: nowrap;
+}
+.specialist-home-header h3 {
+  font: 400 2.5cqw/1.166667 'Gros Ventre', sans-serif;
+  letter-spacing: 0;
+}
+.specialist-home-bottom {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 2cqw;
+  width: 100%;
+}
+.specialists-stage--home .specialist-video {
+  position: relative;
+  left: auto;
+  bottom: auto;
+  flex: none;
+  width: 16.458333cqw;
+}
+.specialists-stage--home .specialist-video .glass-arrow {
+  width: 4.166667cqw;
+  height: 4.166667cqw;
+  padding: 0.208333cqw;
+}
+.specialists-stage--home .specialist-video .glass-arrow img {
+  width: 1.25cqw;
+  height: 1.25cqw;
+}
+.specialist-home-stats {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6.666667cqw;
+  text-align: right;
+  text-transform: uppercase;
+  font: 400 0.9375cqw/1.4444 Geologica, sans-serif;
+  color: #1f1f1f;
+}
+.specialist-home-stat {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2.083333cqw;
+  white-space: nowrap;
+}
+.specialist-home-stat-label {
+  color: rgb(31 31 31 / 60%);
+}
+.specialist-home-rating {
+  display: flex;
+  align-items: center;
+  gap: 0.416667cqw;
+  color: rgb(31 31 31 / 60%);
+}
+.specialist-home-stars {
+  display: flex;
+  gap: 0.208333cqw;
+}
+.specialist-home-stars img {
+  width: 1.25cqw;
+  height: 1.25cqw;
+}
+.specialist-home-book {
+  position: absolute;
+  right: 4.166667%;
+  top: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 1.25cqw;
+  height: 2.916667cqw;
+  padding: 0.104167cqw 0.104167cqw 0.104167cqw 1.666667cqw;
+  border-radius: 999px;
+  background: #1f1f1f;
+  color: white;
+  font: 600 0.833333cqw/1.25 Geologica, sans-serif;
+  letter-spacing: 0.010417cqw;
+  text-transform: uppercase;
+}
+.specialist-home-book > span:last-child {
+  display: grid;
+  place-items: center;
+  width: 2.708333cqw;
+  height: 2.708333cqw;
+  border-radius: 50%;
+  background: white;
+}
+.specialist-home-book img {
+  width: 1.25cqw;
+  height: 1.25cqw;
+}
+
 .specialist-intro { position: absolute; top: 4.44%; left: 1.667%; }
 .specialist-intro > h3 { font: 3.333cqw/1.125 'Gros Ventre',sans-serif; letter-spacing: -.052cqw; text-transform: uppercase; }
 .specialist-intro > p { margin-top: .4167cqw; color: #1f1f1fb3; font-size: max(14px,.9375cqw); line-height: 1.444; }
@@ -28,25 +167,138 @@
 .specialist-tags span:nth-child(3) { left: 70.938%; top: 40.93%; }
 .specialist-video { position: absolute; left: 1.667%; bottom: 4.44%; width: 23.542%; aspect-ratio: 1; border-radius: 50%; overflow: hidden; display: grid; place-items: center; background: center/cover url('../../../shared/assets/skin-diagnostics.webp'); }
 .specialist-video-still { position: absolute; width: 155.31%; max-width: none; height: 207.08%; object-fit: cover; left: -35.62%; top: -21.68%; filter: brightness(.68); }
-.specialist-next { position: absolute; right: 1.667%; top: 50%; transform: translateY(-50%); }
+.specialist-prev { left: 2.083333%; }
+.specialist-next { right: 2.083333%; }
+.specialist-prev, .specialist-next { position: absolute; top: 50%; transform: translateY(-50%); z-index: 3; }
+.specialists-stage--home :is(.specialist-prev, .specialist-next) .glass-arrow { width: 4.166667cqw; height: 4.166667cqw; padding: 0.208333cqw; }
+.specialists-stage--home :is(.specialist-prev, .specialist-next) .glass-arrow img { width: 1.25cqw; height: 1.25cqw; }
 @media (max-width: 767px) {
-  .specialists-stage { margin-top: 24px; height: auto; aspect-ratio: auto; padding: 0 16px clamp(310px,86vw,540px); }
+  .specialists-wordmark { top: 140px; width: 140%; }
+  .specialists-stage { margin-top: 24px; height: auto; aspect-ratio: auto; --portrait-area: clamp(310px,86vw,540px); padding: 0 16px var(--portrait-area); }
+  .specialists-stage--home { display: flex; flex-direction: column; gap: 20px; padding: 0 16px calc(var(--portrait-area) + 20px); }
+  .specialist-home-left { position: static; width: 100%; gap: 20px; }
+  .specialist-home-header { align-items: flex-start; text-align: left; gap: 12px; }
+  .specialist-home-tags { flex-wrap: wrap; justify-content: flex-start; gap: 8px 16px; font-size: 13px; }
+  .specialist-home-header h3 { font-size: clamp(28px, 6.5vw, 40px); }
+  .specialist-home-bottom { align-items: center; }
+  .specialists-stage--home .specialist-video { width: 112px; }
+  .specialists-stage--home .specialist-video .glass-arrow { width: 44px; height: 44px; padding: 3px; }
+  .specialists-stage--home .specialist-video .glass-arrow img { width: 18px; height: 18px; }
+  .specialist-home-stats { gap: 16px; font-size: 13px; }
+  .specialist-home-stat { gap: 4px; }
+  .specialist-home-rating { gap: 6px; }
+  .specialist-home-stars { gap: 3px; }
+  .specialist-home-stars img { width: 14px; height: 14px; }
+  .specialist-home-book { position: static; align-self: flex-start; height: 44px; gap: 12px; padding: 2px 2px 2px 20px; font-size: 14px; }
+  .specialist-home-book > span:last-child { width: 40px; height: 40px; }
+  .specialist-home-book img { width: 18px; height: 18px; }
   .specialist-intro { position: relative; inset: auto; }
   .specialist-intro > h3 { font-size: clamp(28px,6.5vw,44px); }
   .specialist-intro > div { margin-top: 16px; }
-  .specialist-primary { left: 20%; top: auto; bottom: -22%; width: 64%; height: auto; }
-  .specialist-secondary { left: 75%; top: 54%; bottom: auto; width: 44%; height: auto; }
-  .specialist-next-name { top: auto; bottom: 46%; left: 76%; width: 22%; font-size: 12px; }
+  .specialist-primary { --head-height: 23cqw; left: 43%; top: calc(100% - var(--portrait-area) + 10px); }
+  .specialist-secondary { --head-height: 19.55cqw; left: 82%; top: calc(100% - var(--portrait-area) * .68); }
   .specialist-tags span { font-size: 11px; padding: 3px 9px; }
   .specialist-tags span:nth-child(1) { left: 59%; top: 48%; }
   .specialist-tags span:nth-child(2) { left: 17%; top: 63%; }
   .specialist-tags span:nth-child(3) { left: 65%; top: 70%; }
   .specialist-video { left: 4%; bottom: 3%; width: 25%; }
-  .specialist-next { top: 73%; }
-  .specialists-stage .glass-arrow { scale: .68; }
+  .specialist-prev { left: 16px; }
+  .specialist-next { right: 16px; }
+  .specialist-prev, .specialist-next { top: auto; bottom: calc(var(--portrait-area) * .45); transform: none; }
+  .specialists-stage--home :is(.specialist-prev, .specialist-next) .glass-arrow,
+  .specialists-stage .glass-arrow { width: 48px; height: 48px; padding: 3px; }
+  .specialists-stage--home :is(.specialist-prev, .specialist-next) .glass-arrow img { width: 18px; height: 18px; }
 }
 
 .specialist-fade::after {
   content: ''; position: absolute; inset: 60% 0 0; backdrop-filter: blur(.8cqw);
   mask-image: linear-gradient(transparent, black 90%);
+}
+
+/* Catalogue artwork is drawn on a 1920 × 1080 canvas. */
+.specialist-catalogue { display: grid; gap: var(--page-gap); }
+.specialists-stage[data-profile-side] { margin-top: 0; }
+.catalogue-mist { display: contents; pointer-events: none; }
+.catalogue-mist-top { --mist-direction: to top; --mist-top: 0; }
+.catalogue-mist-bottom { --mist-direction: to bottom; --mist-bottom: 0; }
+/* Each pass samples the original backdrop. Isolating these in a stacking context hides the portrait from the filters. */
+.catalogue-mist i, .catalogue-mist::after {
+  position: absolute; inset-inline: 0; height: 38.24%;
+  top: var(--mist-top, auto); bottom: var(--mist-bottom, auto);
+}
+.catalogue-mist i {
+  -webkit-backdrop-filter: blur(var(--blur)); backdrop-filter: blur(var(--blur));
+  mask-image: linear-gradient(var(--mist-direction), transparent var(--start), black var(--end));
+}
+.catalogue-mist i:nth-child(1) { --blur: .26cqw; --start: 0%; --end: 30%; }
+.catalogue-mist i:nth-child(2) { --blur: .78cqw; --start: 20%; --end: 65%; }
+.catalogue-mist i:nth-child(3) { --blur: 1.88cqw; --start: 52%; --end: 98%; }
+.catalogue-mist::after { content: ''; background: linear-gradient(var(--mist-direction), transparent, #f0f1f3 92.368%); }
+[data-profile-side] .specialist-ribbons {
+  background: url('../assets/catalogue-ribbon-right.webp') no-repeat calc(var(--ribbon-x) - 6.92708cqw) 1.61458cqw / 65.78125cqw auto;
+}
+[data-profile-side="right"] .specialist-ribbons {
+  background-image: url('../assets/catalogue-ribbon-left.webp');
+  background-position-x: 0;
+  background-size: 65.83333cqw auto;
+}
+[data-profile-side] .specialist-ribbons::after { display: none; }
+[data-profile-side] .specialist-intro, [data-profile-side] .specialist-video { z-index: 2; }
+[data-profile-side] .specialist-intro > h3 { text-transform: none; letter-spacing: 0; }
+.catalogue-summary { width: fit-content; max-width: 100%; }
+.catalogue-rating, .catalogue-experience, .catalogue-rating > span:first-child, .catalogue-stars { display: flex; align-items: center; }
+.catalogue-rating, .catalogue-experience { justify-content: space-between; gap: 12px; }
+.catalogue-rating > span:first-child, .catalogue-experience > span:first-child { color: #1f1f1f99; }
+.catalogue-rating > span:first-child { gap: .41667cqw; }
+.catalogue-stars { gap: .20833cqw; }
+.catalogue-stars img { width: max(14px, 1.25cqw); height: auto; }
+.catalogue-experience { margin-block: .41667cqw .83333cqw; }
+@media (min-width: 768px) {
+  .specialists-stage[data-profile-side] .specialist-primary {
+    left: var(--catalogue-left); top: var(--catalogue-top); width: var(--catalogue-width);
+    transform: none; mask-image: none;
+  }
+  [data-profile-side] .specialist-intro, [data-profile-side] .specialist-video { left: 3.75%; }
+  [data-profile-side] .specialist-video { bottom: 4.4444%; width: 23.54167%; }
+  [data-profile-side] .specialist-video .glass-arrow { width: 4.16667cqw; height: 4.16667cqw; }
+  [data-profile-side] .specialist-intro > h3 { font: 400 2.5cqw/1.16667 'Gros Ventre', sans-serif; }
+  [data-profile-side] .specialist-intro > p, .catalogue-summary { font: 400 .9375cqw/1.44444 Geologica, sans-serif; }
+  [data-profile-side] .specialist-intro > p { margin-top: var(--caption-gap); color: #1f1f1f99; }
+  [data-profile-side] .specialist-intro > .catalogue-summary { margin-top: 2.5cqw; }
+  [data-profile-side="right"] .specialist-intro, [data-profile-side="right"] .specialist-video { left: auto; right: 3.75%; text-align: right; }
+  [data-profile-side="right"] .catalogue-summary { margin-left: auto; }
+  .catalogue-summary > .flex { gap: .41667cqw; }
+  .catalogue-summary > .flex > :is(button,a) {
+    justify-content: center; padding: 0; height: 2.91667cqw; width: 8.28125cqw;
+    font: 600 .83333cqw/1.25 Geologica, sans-serif; letter-spacing: .010417cqw;
+  }
+  .catalogue-summary > .flex > a { width: 10.625cqw; padding-inline: 1.66667cqw .10417cqw; padding-block: .10417cqw; justify-content: space-between; gap: 0; }
+  .catalogue-summary > .flex > a img { width: 1.25cqw; }
+  .catalogue-tags span:nth-child(n) { left: var(--tag-left); top: var(--tag-top); backdrop-filter: none; }
+}
+@media (max-width: 767px) {
+  [data-profile-side] .specialist-intro > h3 { font-size: clamp(28px,6.5vw,44px); }
+  [data-profile-side] .catalogue-summary { font-size: 14px; }
+  .catalogue-experience { margin: 4px 0 10px; }
+  .catalogue-rating > span:first-child, .catalogue-stars { gap: 4px; }
+  .catalogue-tags { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 12px; }
+  .catalogue-tags span:nth-child(n) { position: static; }
+  [data-profile-side] .specialist-primary { left: 58%; }
+}
+
+.interior-page > main > .specialist-showcase {
+  padding-bottom: var(--intro-gap);
+  background: url('../assets/showcase-loop.webp') left bottom / 39.166667% auto no-repeat,
+    url('../assets/showcase-ribbon.webp') right bottom / 54.53125% auto no-repeat,
+    url('../assets/showcase-wordmark.png') center top / 100% auto no-repeat;
+  margin-top: calc(-1 * var(--intro-gap));
+}
+.specialist-showcase .specialists-stage { aspect-ratio: 1920 / 952; }
+.specialist-showcase .specialist-primary { left: 66.5625%; top: 3.046%; --head-height: calc(735 / 1.81 / 19.2 * 1cqw); }
+.specialist-showcase .specialist-home-tags { font-size: .833333cqw; line-height: 1.5; }
+.specialist-showcase .specialist-home-book {
+  background: none;
+  padding: 0;
+  color: inherit;
+  font-size: inherit;
 }

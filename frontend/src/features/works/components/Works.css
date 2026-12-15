@@ -1,107 +1,39 @@
-/* The marquee, filters and footer keep their height; the photos use the remaining space. */
-.works:has(.works-gallery) {
-  display: grid;
-  block-size: 100svh;
-  min-block-size: min-content;
-  grid-template-rows: auto minmax(min-content, 1fr) auto;
+.works {
+  margin-block: 128px;
 }
 
 .works-gallery {
-  display: grid;
-  grid-template-rows: auto minmax(100px, 1fr);
+  padding-inline: clamp(16px, 2.083333vw, 40px);
 }
 
 .works-carousel-frame {
-  --works-card-width: min(900px, calc((100vw - 120px) / 2));
-  --works-perspective: min(1319px, calc(100vw * 1319 / 1920));
-  --works-fog-width: min(413px, calc(100vw * 413 / 1920));
-  container-type: size;
+  position: relative;
+}
+
+.works-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(8px, 0.625vw, 12px);
+  list-style: none;
+  margin: 0;
+  padding: 0;
 }
 
 .works-card {
-  width: var(--fitted-card-width);
+  min-width: 0;
 }
 
-.works-card:is([data-position='left'], [data-position='right']) figure {
-  filter: blur(clamp(1px, .2vw, 3px));
-}
-
-.works-card[data-position='left'] figure {
-  transform-origin: right center;
-  transform: perspective(var(--works-perspective)) rotateY(20deg) scale(1.04);
-}
-
-.works-card[data-position='right'] figure {
-  transform-origin: left center;
-  transform: perspective(var(--works-perspective)) rotateY(-20deg) scale(1.04);
-}
-
-.works-carousel {
-  gap: 24px;
-  --fitted-card-width: min(var(--works-card-width), calc(100cqh * .9 / .7));
-  padding-inline: calc((100% - var(--fitted-card-width)) / 2);
-  scrollbar-width: none;
-  overscroll-behavior-x: contain;
-}
-
-.works-carousel:has(.works-card) {
-  padding-block: calc((100cqh - var(--fitted-card-width) * .7) / 2);
-}
-
-.works-carousel-frame:has(.works-card[data-position='left'])::before,
-.works-carousel-frame:has(.works-card[data-position='right'])::after {
-  content: '';
-  position: absolute;
-  inset-block: 0;
-  z-index: 1;
-  width: var(--works-fog-width);
-  background: linear-gradient(var(--works-fog-direction), rgb(240 241 243 / 82%) 7.63%, rgb(240 241 243 / 0%));
-  pointer-events: none;
-}
-
-.works-carousel-frame::before {
-  --works-fog-direction: to right;
-  left: 0;
-}
-
-.works-carousel-frame::after {
-  --works-fog-direction: to left;
-  right: 0;
+.works-empty {
+  min-height: min(40vw, 420px);
 }
 
 .works-carousel-controls {
   z-index: 40;
+  padding-inline: clamp(12px, 2.083333vw, 40px);
 }
 
-.works-carousel::-webkit-scrollbar {
-  display: none;
-}
-
-@media (pointer: coarse) {
-  /* The photo can swipe the carousel. The comparison thumb keeps its own drag. */
-  .works-carousel .before-after-range {
-    appearance: none;
-    inset: 50% auto auto -22px;
-    width: calc(100% + 44px);
-    height: 56px;
-    transform: translateY(-50%);
-    touch-action: pan-y;
-    pointer-events: none;
-  }
-
-  .works-carousel .before-after-range::-webkit-slider-thumb {
-    appearance: none;
-    width: 44px;
-    height: 56px;
-    pointer-events: auto;
-  }
-
-  .works-carousel .before-after-range::-moz-range-thumb {
-    width: 44px;
-    height: 56px;
-    border: 0;
-    pointer-events: auto;
-  }
+.works-footer {
+  padding-inline: clamp(16px, 4.166667vw, 80px);
 }
 
 @media (max-width: 959px) {
@@ -110,25 +42,23 @@
     margin-block: 64px;
   }
 
-  .works-carousel-frame {
-    --works-card-width: calc(100vw - 64px);
-    --works-fog-width: min(32px, 10vw);
+  .works-carousel-controls .glass-arrow {
+    width: 48px;
+    height: 48px;
+    padding: 3px;
   }
-
-  .works-carousel {
-    gap: 12px;
-  }
-
-  .works-filters {
-    padding-inline: 16px;
-  }
-
-  .works-carousel-controls { inset-inline: 8px; }
 
   .works-footer {
     flex-wrap: wrap;
     gap: 24px;
     padding-inline: 16px;
+  }
+}
+
+@media (max-width: 767px) {
+  .works-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
   }
 }
 
@@ -141,19 +71,34 @@
     align-items: flex-start;
   }
 
-  .works-footer > div {
+  .works-footer a {
     width: 100%;
   }
-
-  .works-footer button,
-  .works-footer a {
-    min-width: 0;
-    flex: 1;
-  }
 }
 
-@media (max-height: 740px) {
-  .works, .works-gallery, .works-footer { gap: 12px; }
-  .works .section-marquee { padding-block: 12px; }
-  .works-filters [role='group'] { gap: 6px; }
+@media (min-width: 960px) {
+  .works-empty[data-loading="true"] { aspect-ratio: 1840 / 1080; }
+  .works-gallery { gap: 12px; }
+  .works-gallery .works-filters { margin-top: -54px; }
+  .works-filters > [role="group"] { flex-wrap: nowrap; overflow-x: auto; justify-content: safe center; }
 }
+
+.works[data-showcase=true] .works-gallery { padding: 0; }
+.works[data-showcase=true] .works-grid {
+  position: relative;
+  height: min(37.5vw, 720px);
+  perspective: min(68.697917vw, 1319px);
+  font-size: min(.052083333vw, 1px);
+}
+.works[data-showcase=true] .works-card {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 900em;
+  transform: translate(-50%, -50%);
+}
+.works[data-showcase=true] .works-empty { position: absolute; inset: 0; min-height: 0; aspect-ratio: auto; }
+.before-after[data-variant=showcase] { aspect-ratio: 10 / 7; font-size: 1rem; }
+.works[data-showcase=true] .works-carousel-controls { padding-inline: var(--page-gutter); }
+.before-after[data-variant=showcase] .before-after__labels { inset-inline: 7.1111%; top: 7.619%; text-transform: uppercase; }
+.before-after[data-variant=showcase] .before-after__watermark { bottom: -7.619%; }

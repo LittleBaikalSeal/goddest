@@ -4,16 +4,22 @@ import studio from '../assets/studio.svg'
 import './Footer.css'
 
 const navigation = [
-  { label: 'Услуги', href: '#services' },
-  { label: 'Специалисты', href: '#specialists' },
-  { label: 'Цены' },
-  { label: 'Акции', href: '#promotions' },
-  { label: 'О центре' },
-  { label: 'Отзывы', href: '#reviews' },
-  { label: 'Контакты', href: '#contacts' },
+  { label: 'Услуги', href: '/services' },
+  { label: 'Специалисты', href: '/specialists' },
+  { label: 'Цены', href: '/prices' },
+  { label: 'Акции', href: '/promotions' },
+  { label: 'О центре', href: '/about' },
+  { label: 'Отзывы', href: '/reviews' },
+  { label: 'Контакты', href: '/contacts' },
 ]
-const services = ['Трихология', 'Коррекция фигуры', 'Массаж', 'Лазерная эпиляция', 'Спа-программы']
-const information = ['Система лояльности', 'Вакансии', 'Статьи']
+const services = [
+  ['Трихология', '/services/trichology'],
+  ['Коррекция фигуры', '/services/body-contouring'],
+  ['Массаж', '/#services'],
+  ['Лазерная эпиляция', '/services/hair-removal'],
+  ['Спа-программы', '/services/spa'],
+]
+const information = [['Система лояльности', '/loyalty'], ['Вакансии', '/jobs'], ['Статьи', '/articles']]
 
 function UnavailableLink({ children }: { children: string }) {
   return <button type="button" disabled title="Раздел или ссылка пока не добавлены">{children}</button>
@@ -25,25 +31,25 @@ export function Footer() {
       <img src={wordmark} alt="" aria-hidden="true" className="footer-wordmark pointer-events-none absolute -z-10" />
       <div className="footer-main flex items-start justify-between">
         <div className="footer-brand flex shrink-0 flex-col items-start gap-8">
-          <a href="#home" aria-label="Богиня — на главную"><img src={logo} alt="Богиня" width="168" height="52" /></a>
-          <p className="text-base leading-6 text-[#1f1f1f]/60">Клиника косметологии<br />в Ульяновске</p>
+          <a href="/" aria-label="Богиня — на главную"><img src={logo} alt="Богиня" width="168" height="52" /></a>
+          <p className="text-base leading-6 uppercase text-[#1f1f1f]/60">Клиника косметологии<br />в Ульяновске</p>
         </div>
         <div className="footer-columns grid">
           <nav aria-labelledby="footer-navigation-heading">
             <h2 id="footer-navigation-heading">Навигация</h2>
             <ul>
               {navigation.map(({ label, href }) => <li key={label}>
-                {href ? <a href={href}>{label}</a> : <UnavailableLink>{label}</UnavailableLink>}
+                <a href={href}>{label}</a>
               </li>)}
             </ul>
           </nav>
           <nav aria-labelledby="footer-services-heading">
             <h2 id="footer-services-heading">Услуги</h2>
-            <ul>{services.map(label => <li key={label}><a href="#services">{label}</a></li>)}</ul>
+            <ul>{services.map(([label, href]) => <li key={label}><a href={href}>{label}</a></li>)}</ul>
           </nav>
           <div>
             <h2>Доп. информация</h2>
-            <ul>{information.map(label => <li key={label}>{label === 'Статьи' ? <a href="#articles">{label}</a> : <UnavailableLink>{label}</UnavailableLink>}</li>)}</ul>
+            <ul>{information.map(([label, href]) => <li key={label}><a href={href}>{label}</a></li>)}</ul>
           </div>
           <div>
             <h2>Контакты</h2>
@@ -60,10 +66,10 @@ export function Footer() {
       <div className="footer-bottom grid items-center gap-6">
         <p>Лицензия №Л041-01188-73/00755541 от 01.11.2023г.</p>
         <p className="footer-credit flex items-center justify-center gap-3">
-          <span>Made by</span>
+          <span>Создано в</span>
           <span className="flex items-center gap-1"><img src={studio} width="18" height="18" alt="" />ignatovich.studio</span>
         </p>
-        <div className="footer-legal"><UnavailableLink>Правовая информация</UnavailableLink></div>
+        <div className="footer-legal"><a href="/legal">Правовая информация</a></div>
       </div>
     </footer>
   )

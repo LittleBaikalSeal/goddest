@@ -1,12 +1,12 @@
-import { filterWidths } from '../data'
-
 type PortfolioFiltersProps = {
+  label?: string
   categories: string[]
   active: string
   onChange: (category: string) => void
 }
 
 export function PortfolioFilters({
+  label = 'Категории работ',
   categories,
   active,
   onChange,
@@ -14,8 +14,8 @@ export function PortfolioFilters({
   return (
     <div
       role="group"
-      aria-label="Категории работ"
-      className="flex w-full flex-wrap justify-center items-start gap-[12px]"
+      aria-label={label}
+      className="flex w-full flex-wrap items-start justify-center gap-2 sm:gap-3"
     >
       {categories.map((category) => {
         const isActive = active === category
@@ -24,15 +24,14 @@ export function PortfolioFilters({
           <button
             key={category}
             type="button"
-            style={{ width: filterWidths.get(category) }}
             aria-pressed={isActive}
             onClick={() => onChange(category)}
             className={`
-              inline-flex h-[42px] shrink-0
+              inline-flex min-h-[42px] max-w-full shrink-0 cursor-pointer
               items-center justify-center
-              rounded-full border ${filterWidths.has(category) ? 'px-3' : 'px-8'}
-              text-[14px] leading-[18px]
-              font-medium tracking-[0.2px]
+              rounded-full border px-5 py-2.5 sm:px-8
+              text-center text-[14px] leading-[18px] sm:text-[16px] sm:leading-[20px]
+              font-semibold tracking-[0.2px] uppercase
               transition-colors
               focus-visible:outline-2
               focus-visible:outline-offset-2

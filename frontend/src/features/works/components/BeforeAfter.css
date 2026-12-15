@@ -3,6 +3,25 @@
   container-type: inline-size;
 }
 
+.before-after[data-variant='grid'] {
+  aspect-ratio: 914 / 501;
+}
+
+.before-after[data-variant='grid'] .before-after__label {
+  font-family: Geologica, sans-serif;
+  font-size: clamp(12px, 1.75cqw, 16px);
+  font-weight: 600;
+  line-height: 20px;
+  letter-spacing: 0.2px;
+  text-transform: uppercase;
+}
+
+@media (max-width: 767px) {
+  .before-after[data-variant='grid'] {
+    aspect-ratio: 10 / 7;
+  }
+}
+
 /* Оба изображения занимают всю карточку */
 .before-after__image {
   position: absolute;
@@ -151,6 +170,15 @@
   }
 }
 
+.before-after[data-variant='grid'] .before-after__divider {
+  background: rgb(255 255 255 / 40%);
+}
+
+.before-after[data-variant='grid']:has(.before-after-range:focus-visible) {
+  outline: 3px solid white;
+  outline-offset: -4px;
+}
+
 .before-after__divider {
   --handle-half: 53px;
   background: linear-gradient(to bottom, #cccdcf calc(50% - var(--handle-half)),
@@ -160,4 +188,9 @@
 
 @container (max-width: 500px) {
   .before-after__divider { --handle-half: 28px; }
+}
+
+@media (min-width: 960px) {
+  .works .before-after[data-variant='grid'] { aspect-ratio: 914 / 534; }
+  .works-catalogue .before-after[data-variant='grid'] { aspect-ratio: 914 / 489; }
 }

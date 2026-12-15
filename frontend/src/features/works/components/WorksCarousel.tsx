@@ -1,148 +1,113 @@
-import { useLayoutEffect, useRef, useState } from 'react'
-import { flushSync } from 'react-dom'
+import { useRef, useState } from 'react'
+import { useCarouselDrag } from '../../../shared/hooks/useCarouselDrag'
+import { SectionActions } from '../../../shared/ui/SectionActions'
 import { GlassArrowButton } from '../../../shared/ui/glass/GlassArrowButton'
 import type { Work } from '../types'
 import { BeforeAfterSlider } from './BeforeAfterSlider'
 import { drawWorksBackdrop } from './drawWorksBackdrop'
 
-export function WorksCarousel({ items, loading }: { items: readonly Work[]; loading: boolean }) {
+const PAGE_SIZE = 4
+
+// Two offscreen positions let the side previews slide in and out with the centre card.
+const positions = [0, -1, 1, -2, 2]
+
+// Interpolate between the centre and side poses from Figma 4862:57923.
+function cardTransform(offset: number) {
+  const tilt = Math.max(-1, Math.min(1, offset))
+  const x = offset * (offset < 0 ? 1020.85 : 1022.15)
+  const scale = 1 + .142559 * Math.abs(tilt)
+  return `translate(-50%, -50%) translateX(${x}em) rotateY(${-20 * tilt}deg) scale(${scale})`
+}
+
+export function WorksCarousel({ items, loading, showDetails = false, showcase = false }: { showcase?: boolean; items: readonly Work[]; loading: boolean; showDetails?: boolean }) {
   const count = items.length
-  // Two copies at each end keep a neighbor visible while the track wraps.
-  const start = count > 1 ? 2 : 0
-  const end = start + count
-  const firstId = items[0]?.id
-  const [activeIndex, setActiveIndex] = useState(start)
-  const carousel = useRef<HTMLUListElement>(null)
-  const requestedIndex = useRef<number | null>(null)
-  const stride = useRef(0)
+  const totalPages = Math.max(1, showcase ? count : Math.ceil(count / PAGE_SIZE))
+  const [page, setPage] = useState(0)
   const [comparisons, setComparisons] = useState<Record<string, number>>({})
-  const active = start ? Math.min(activeIndex, end + start - 1) : 0
+  const { deck, position, align } = useCarouselDrag(showcase ? count : 0, () => -.2, {
+    wheelSmoothingMs: 52,
+    wheelIdleMs: 120,
+    duration: 420,
+  })
+  const active = showcase && count > 1 ? Math.round(position) : page
+  const grid = useRef<HTMLUListElement>(null)
 
-  function workIndex(index: number) {
-    return (index - start + count) % count
-  }
+  const wrap = (index: number) => ((index % totalPages) + totalPages) % totalPages
+  const currentPage = wrap(active)
+  const visibleItems = showcase && count > 1
+    ? positions.map(offset => items[wrap(active + offset)])
+    : items.slice(currentPage * PAGE_SIZE, currentPage * PAGE_SIZE + PAGE_SIZE)
 
-  useLayoutEffect(() => {
-    requestedIndex.current = null
-    const list = carousel.current
-    if (!list || !start) return
-
-    function measure() {
-      if (!list) return
-      stride.current = list.children[1].getBoundingClientRect().left - list.children[0].getBoundingClientRect().left
-    }
-    measure()
-    list.scrollTo({ left: start * stride.current, behavior: 'instant' })
-    const observer = new ResizeObserver(measure)
-    observer.observe(list)
-    observer.observe(list.children[0])
-
-    let timer: ReturnType<typeof setTimeout>
-    function settle() {
-      if (!list || !stride.current) return
-      const index = Math.round(list.scrollLeft / stride.current)
-      if (Math.abs(index * stride.current - list.scrollLeft) > 1) return
-      requestedIndex.current = null
-      if (index >= start && index < end) return
-      const original = start + (index - start + count) % count
-      // Update the card styling and scroll offset before the same paint.
-      flushSync(() => setActiveIndex(original))
-      list.scrollTo({ left: original * stride.current, behavior: 'instant' })
-    }
-    function scheduleSettle() {
-      clearTimeout(timer)
-      timer = setTimeout(settle, 150)
-    }
-    const nativeScrollEnd = 'onscrollend' in list
-    list.addEventListener(nativeScrollEnd ? 'scrollend' : 'scroll', nativeScrollEnd ? settle : scheduleSettle)
-    return () => {
-      observer.disconnect()
-      clearTimeout(timer)
-      list.removeEventListener(nativeScrollEnd ? 'scrollend' : 'scroll', nativeScrollEnd ? settle : scheduleSettle)
-    }
-  }, [count, end, firstId, start])
-
-  function move(direction: -1 | 1) {
-    const list = carousel.current
-    if (!list || !start) return
-
-    const index = requestedIndex.current ?? Math.round(list.scrollLeft / stride.current)
-    const target = Math.max(0, Math.min(list.children.length - 1, index + direction))
-    requestedIndex.current = target
-    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    list.scrollTo({ left: target * stride.current, behavior: reducedMotion ? 'instant' : 'smooth' })
+  function turn(direction: -1 | 1) {
+    if (totalPages <= 1) return
+    if (showcase) align(active + direction)
+    else setPage(prev => prev + direction)
   }
 
   return (
-    <div className="works-carousel-frame relative">
+    <div ref={deck} className="works-carousel-frame relative">
       <ul
-        ref={carousel}
+        ref={grid}
         id="works-carousel"
         aria-label="Фотографии до и после процедур"
-        className="works-carousel flex snap-x snap-mandatory overflow-x-auto overflow-y-hidden"
-        tabIndex={start ? 0 : undefined}
-        onScroll={(event) => {
-          if (stride.current) setActiveIndex(Math.round(event.currentTarget.scrollLeft / stride.current))
-        }}
-        onPointerDown={() => { requestedIndex.current = null }}
-        onWheel={() => { requestedIndex.current = null }}
+        className="works-grid"
+        tabIndex={totalPages > 1 ? 0 : undefined}
         onKeyDown={(event) => {
-          if (event.target !== event.currentTarget || !start) return
+          if (event.target !== event.currentTarget || totalPages <= 1) return
           if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
             event.preventDefault()
-            move(event.key === 'ArrowLeft' ? -1 : 1)
+            turn(event.key === 'ArrowLeft' ? -1 : 1)
           }
         }}
       >
-        {Array.from({ length: end + start }, (_, index) => {
-          const item = items[workIndex(index)]
-          const copy = index < start || index >= end
-          const position = index < active ? 'left' : index > active ? 'right' : 'center'
-
-          return (
-            <li
-              key={copy ? `copy-${index < start ? 'before' : 'after'}-${item.id}` : item.id}
-              className="works-card min-w-0 shrink-0 snap-center"
-              data-position={position}
-              inert={copy || position !== 'center'}
-              aria-current={!copy && position === 'center' ? 'true' : undefined}
-            >
-              <BeforeAfterSlider
-                before={item.before}
-                after={item.after}
-                title={item.service || item.title}
-                preview={copy}
-                lazy={Math.abs(index - active) > 1 && Math.abs(Math.abs(index - active) - count) > 1}
-                comparison={comparisons[item.id] ?? 50}
-                onComparisonChange={(value) => setComparisons(previous => ({ ...previous, [item.id]: value }))}
-                liveGlass={false}
-              />
-            </li>
-          )
-        })}
+        {visibleItems.map((item, index) => (
+          <li
+            key={showcase ? active + positions[index] : item.id}
+            className="works-card"
+            inert={showcase && index !== 0}
+            style={showcase && count > 1 ? { transform: cardTransform(active + positions[index] - position) } : undefined}
+          >
+            <BeforeAfterSlider
+              before={item.before}
+              after={item.after}
+              title={item.service || item.title}
+              lazy={false}
+              comparison={comparisons[item.id] ?? 50}
+              onComparisonChange={(value) => setComparisons((previous) => ({ ...previous, [item.id]: value }))}
+              liveGlass={false}
+              preview={showcase && index !== 0}
+              variant={showcase ? 'showcase' : 'grid'}
+            />
+            {showDetails && <div className="works-card-actions">
+              <SectionActions title={item.service || item.title} description={item.description || item.title} />
+            </div>}
+          </li>
+        ))}
       </ul>
       {count === 0 && (
-        <p role="status" className="absolute inset-0 flex items-center justify-center px-8 text-center text-[#1f1f1f]/60">
+        <p role="status" data-loading={loading} className="works-empty flex items-center justify-center px-8 text-center text-[#1f1f1f]/60">
           {loading ? 'Загружаем работы…' : 'Работы в этой категории скоро появятся.'}
         </p>
       )}
-      {start > 0 && (
+      {totalPages > 1 && (
         <>
-          <p aria-live="polite" className="sr-only">Работа {workIndex(active) + 1} из {count}</p>
-          <div className="works-carousel-controls pointer-events-none absolute inset-x-8 top-1/2 flex -translate-y-1/2 justify-between">
+          <p aria-live="polite" className="sr-only">
+            Страница {currentPage + 1} из {totalPages}
+          </p>
+          <div className="works-carousel-controls pointer-events-none absolute inset-x-0 top-1/2 flex -translate-y-1/2 justify-between">
             <GlassArrowButton
-              backgroundRef={carousel}
+              backgroundRef={grid}
               drawBackdrop={drawWorksBackdrop}
               direction="left"
-              onClick={() => move(-1)}
-              ariaLabel="Прокрутить работы назад"
+              onClick={() => turn(-1)}
+              ariaLabel="Предыдущие работы"
             />
             <GlassArrowButton
-              backgroundRef={carousel}
+              backgroundRef={grid}
               drawBackdrop={drawWorksBackdrop}
               direction="right"
-              onClick={() => move(1)}
-              ariaLabel="Прокрутить работы вперёд"
+              onClick={() => turn(1)}
+              ariaLabel="Следующие работы"
             />
           </div>
         </>

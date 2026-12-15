@@ -1,8 +1,9 @@
 import { useRef, type CSSProperties } from 'react'
 import { SectionMarquee } from '../../../shared/ui/SectionMarquee'
 import { GlassIconButton } from '../../../shared/ui/glass/GlassIconButton'
-import { promotions } from '../data'
+import { promotions as allOffers, type Offer } from '../data'
 import { useCarouselDrag } from '../../../shared/hooks/useCarouselDrag'
+import glow from '../assets/promo-glow.svg'
 import previous from '../../../shared/assets/arrow-left.svg'
 import next from '../../../shared/assets/arrow-right.svg'
 import darkArrow from '../assets/booking-dark.svg'
@@ -19,22 +20,25 @@ function interpolate(stops: number[], offset: number) {
   return stops[index] + (stops[index + 1] - stops[index]) * (offset + 2 - index)
 }
 
-const deadline = 'До 30 ноября 2026'
+const deadline = new Intl.DateTimeFormat('ru', {
+  day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC',
+})
 
-export function Promotions() {
+export function Promotions({ exclude, bare = false, bookingHref = "#booking" }: { exclude?: Offer; bare?: boolean; bookingHref?: string }) {
+  const promotions = allOffers.filter(item => item !== exclude)
   const { position, deck, gestures, align } = useCarouselDrag(promotions.length,
-    () => window.matchMedia('(max-width: 959px)').matches ? -1 : -0.265)
+    () => window.matchMedia('(max-width: 959px)').matches ? -1 : -0.265,
+    bare ? { wheelIdleMs: 55 } : undefined,
+  )
   const active = Math.round(position)
   const wrap = (index: number) => ((index % promotions.length) + promotions.length) % promotions.length
   const stage = useRef<HTMLDivElement>(null)
-  const dialog = useRef<HTMLDialogElement>(null)
-  const selected = promotions[wrap(active)]
   const turn = (direction: number) => align(active + direction)
 
   return (
-    <section id="promotions" aria-labelledby="promotions-heading" className="promotions overflow-hidden">
+    <section id="promotions" aria-labelledby="promotions-heading" className="promotions overflow-hidden" data-bare={bare}>
       <h2 id="promotions-heading" className="sr-only">Акции</h2>
-      <SectionMarquee title="Акции" subtitle="Протоколы" />
+      {!bare && <SectionMarquee title="Акции" subtitle="Протоколы" />}
       <div ref={stage} className="promo-stage" tabIndex={0} role="region" aria-label="Карусель акций" onKeyDown={event => {
         if (event.key === 'ArrowRight' || event.key === 'ArrowLeft') {
           event.preventDefault()
@@ -51,6 +55,7 @@ export function Promotions() {
             const style = {
               '--card-x': `${interpolate(centers, offset)}em`,
               '--card-angle': `${interpolate(angles, offset)}deg`,
+              '--card-distance': Math.min(1, distance),
               '--card-scale': 1 - .18 * Math.min(1, distance),
               '--mobile-x': `${offset * 104}%`,
               opacity: Math.min(1, Math.max(0, 3 - distance)),
@@ -59,17 +64,21 @@ export function Promotions() {
             return (
               <article key={index} className="promo-card" style={style}
                 data-position={center ? 'center' : offset < 0 ? 'left' : 'right'} inert={!center}>
+                {bare && <img className="promo-glow" src={glow} alt="" />}
                 <img className="promo-art" data-product={offer.id} src={offer.image} alt="" loading="lazy" />
+                {bare && <div className="promo-blur" aria-hidden="true">
+                  <img className="promo-art" data-product={offer.id} src={offer.image} alt="" />
+                </div>}
                 <div className="promo-copy">
-                  <time dateTime="2026-11-30">{deadline}</time>
+                  <time dateTime={offer.expires}>До {deadline.format(new Date(offer.expires)).replace(' г.', '')}</time>
                   <h3 aria-live={center ? 'polite' : undefined}>{offer.title}</h3>
                   <p>{offer.description}</p>
                 </div>
                 <div className="promo-footer">
                   <div className="promo-price">{offer.price} <del>{offer.oldPrice}</del></div>
                   <div className="promo-actions">
-                    <button type="button" onClick={() => dialog.current?.showModal()}>Условия</button>
-                    <a href="#booking">
+                    <a className="promo-terms" href={`/promotions/${offer.id}`}>Условия</a>
+                    <a href={bookingHref}>
                       Записаться <span><img src={center ? lightArrow : darkArrow} alt="" /></span>
                     </a>
                   </div>
@@ -83,12 +92,6 @@ export function Promotions() {
           <GlassIconButton backgroundRef={stage} drawBackdrop={drawPromotionBackdrop} ariaLabel="Следующая акция" onClick={() => turn(1)}><img src={next} alt="" /></GlassIconButton>
         </div>
       </div>
-      <dialog ref={dialog} aria-labelledby="promo-dialog-title" className="m-auto max-w-[min(32rem,90vw)] rounded-3xl p-8 backdrop:bg-black/50">
-        <h3 id="promo-dialog-title" className="text-2xl">{selected.title}</h3>
-        <p className="my-4">{selected.description}</p>
-        <p>{deadline} · {selected.price} <del>{selected.oldPrice}</del></p>
-        <form method="dialog"><button className="mt-6 cursor-pointer rounded-full border px-6 py-2">Закрыть</button></form>
-      </dialog>
     </section>
   )
 }

@@ -5,8 +5,9 @@ import { SectionMarquee } from '../../../shared/ui/SectionMarquee'
 import { GlassIconButton } from '../../../shared/ui/glass/GlassIconButton'
 import previous from '../../../shared/assets/arrow-left.svg'
 import next from '../../../shared/assets/arrow-right.svg'
-import searchIcon from '../assets/search.svg'
+import { SearchField } from '../../../shared/ui/SearchField'
 import { categories, consultations } from '../data'
+import { serviceDetails } from '../detailData'
 import { servicePose, serviceScroll, serviceScrollDistance, serviceProgress } from '../serviceMotion'
 import { drawServiceBackdrop } from './drawServiceBackdrop'
 import './Services.css'
@@ -15,7 +16,12 @@ export function Services() {
   const [category, setCategory] = useState(categories[0])
   const [query, setQuery] = useState('')
   const search = query.trim().toLocaleLowerCase('ru')
-  const cards = category === categories[0] ? consultations.filter(service =>
+  const catalog = search ? [
+    ...consultations,
+    ...Object.values(serviceDetails).filter(detail => !consultations.some(item => item.title === detail.title))
+      .map(detail => ({ ...detail, description: '' })),
+  ] : consultations
+  const cards = category === categories[0] ? catalog.filter(service =>
     [service.title, service.description, category].join(' ').toLocaleLowerCase('ru').includes(search)) : []
   return (
     <section id="services" aria-labelledby="services-heading" className="services pb-16 md:pb-32">
@@ -28,11 +34,7 @@ export function Services() {
               onClick={() => setCategory(label)}>{label}</button>
           ))}
         </div>
-        <label className="services-search">
-          <span><img src={searchIcon} alt="" /></span>
-          <input aria-label="Найти услугу" type="search" placeholder="Найти подходящее"
-            value={query} onChange={event => setQuery(event.target.value)} />
-        </label>
+        <SearchField label="Найти услугу" value={query} onChange={setQuery} />
       </div>
       {cards.length ? <ServiceCarousel key={category + query} cards={cards} /> : <p role="status" className="my-20 text-center">{query ? 'По вашему запросу услуг не найдено' : 'Карточки этой категории пока не добавлены'}</p>}
     </section>
@@ -53,6 +55,9 @@ function ServiceCarousel({ cards }: { cards: typeof consultations }) {
   const { deck, position, align, gestures } = useCarouselDrag(interactive ? count : 0, width => {
     const stride = (face.current?.offsetWidth || 1) * 548 / 532
     return -stride / width
+  }, {
+    duration: 480,
+    easing: t => t * t * (3 - 2 * t),
   })
   const center = Math.round(position)
   const wrap = (index: number) => ((index % count) + count) % count
@@ -75,23 +80,50 @@ function ServiceCarousel({ cards }: { cards: typeof consultations }) {
     const section = scrollSection.current
     if (!section) return
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)')
+    const sticky = section.firstElementChild as HTMLElement
     let frame = 0
-    function measure() {
-      frame = 0
-      if (!section) return
-      const sticky = section.firstElementChild as HTMLElement
+    let previousTime = 0
+    let needsMeasure = false
+
+    function readProgress() {
+      if (!section || reducedMotion.matches || count === 1) return 1
       const distance = section.offsetHeight - sticky.offsetHeight
       const pinTop = parseFloat(getComputedStyle(sticky).top) || 0
-      setProgress(reducedMotion.matches || count === 1 ? 1 : serviceProgress(section.getBoundingClientRect().top - pinTop, distance))
+      return serviceProgress(section.getBoundingClientRect().top - pinTop, distance)
     }
-    function schedule() { if (!frame) frame = requestAnimationFrame(measure) }
+
+    let current = readProgress()
+    let target = current
+    setProgress(current)
+
+    function animate(now: number) {
+      frame = 0
+      if (needsMeasure) {
+        target = readProgress()
+        needsMeasure = false
+      }
+      if (current === target) return
+      // Smooth wheel steps independently of the display refresh rate.
+      const elapsed = Math.max(0, now - previousTime)
+      previousTime = now
+      current += (target - current) * (1 - Math.exp(-elapsed / 65))
+      if (reducedMotion.matches || Math.abs(target - current) < 1 / serviceScrollDistance) current = target
+      setProgress(current)
+      if (current !== target) frame = requestAnimationFrame(animate)
+    }
+
+    function schedule() {
+      needsMeasure = true
+      if (frame) return
+      previousTime = performance.now()
+      frame = requestAnimationFrame(animate)
+    }
     const observer = new ResizeObserver(schedule)
     observer.observe(section)
     observer.observe(document.body)
     window.addEventListener('scroll', schedule, { passive: true })
     window.addEventListener('resize', schedule)
     reducedMotion.addEventListener('change', schedule)
-    measure()
     return () => {
       cancelAnimationFrame(frame)
       observer.disconnect()
@@ -147,7 +179,7 @@ function ServiceCarousel({ cards }: { cards: typeof consultations }) {
       </div>
     </div>
     <div className="services-actions flex justify-center" aria-live="polite">
-      <SectionActions title={selected.title} description={selected.description} />
+      <SectionActions title={selected.title} description={selected.description} detailsHref="/services" />
     </div></>
   )
 }

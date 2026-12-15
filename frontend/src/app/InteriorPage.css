@@ -1,0 +1,82 @@
+:is(.home-page, .interior-page) { --page-gutter: clamp(16px, 1.667vw, 32px); --page-gap: clamp(64px, 6.667vw, 128px); }
+.interior-page > .hero-header { margin: var(--page-gutter) var(--page-gutter) 0; }
+.interior-page > main { padding-top: var(--page-gap); }
+.interior-page > main:has(> :first-child > .catalogue-intro) { padding-top: calc(var(--page-gap) / 2); }
+/* The page owns section spacing, including around shared sections. */
+:is(.home-page, .interior-page) > main { display: flex; flex-direction: column; gap: var(--page-gap); }
+:is(.home-page, .interior-page) > main > * { margin-block: 0; min-width: 0; }
+:is(.home-page, .interior-page) > main > :is(.services, .specialists) { padding-bottom: 0; }
+:is(.home-page, .interior-page) > .site-footer { margin-top: var(--page-gap); }
+
+.page-heading {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: baseline;
+  gap: 0 clamp(12px, 1.25vw, 24px);
+  margin: 0 var(--page-gutter) var(--page-gap);
+  text-align: center;
+  font: 400 clamp(30px, 3.333vw, 64px)/1.125 'Gros Ventre', sans-serif;
+  text-transform: uppercase;
+  letter-spacing: -1px;
+}
+.page-heading span + span { color: #1f1f1f33; }
+.interior-content { margin-inline: var(--page-gutter); }
+.interior-section { margin-top: var(--page-gap); }
+
+.interior-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: clamp(42px, 2.917vw, 56px);
+  padding-inline: clamp(16px, 1.667vw, 32px);
+  border: 1px solid;
+  border-radius: 999px;
+  font: 600 clamp(14px, .8333vw, 16px)/1.25 Geologica, sans-serif;
+}
+.interior-button:hover { opacity: .8; }
+.interior-button-dark { background: #1f1f1f; color: white; border-color: #1f1f1f; }
+.catalogue-message { padding: 48px 16px; text-align: center; color: #1f1f1f99; }
+
+.catalogue-intro { padding-bottom: calc(var(--page-gap) / 2); border-bottom: 1px solid #cccdcf; }
+.catalogue-intro .page-heading { margin-bottom: clamp(8px, .8333vw, 16px); }
+.catalogue-intro .page-heading span + span { color: #1f1f1f66; }
+.catalogue-intro p { font-size: clamp(12px, .8333vw, 16px); opacity: .6; }
+@media (max-width: 959px) {
+  .catalogue-intro { padding-inline: 16px; }
+  .catalogue-intro .page-heading { margin-inline: 0; }
+}
+
+@media (min-width: 960px) {
+  .interior-page:has(.catalogue-intro) {
+    --catalogue-inset: min(2.083333vw, 40px);
+    --intro-gap: calc(var(--page-gap) / 2);
+  }
+  .interior-page:has(.catalogue-intro) > .hero-header { margin-inline: 0; }
+  .interior-page:has(main > .catalogue-intro:not([data-spacious="true"])) > .hero-header {
+    margin-inline: calc(2 * var(--catalogue-inset));
+  }
+  .interior-page > main:has(> .catalogue-intro) { padding-top: var(--intro-gap); }
+  .interior-page > main > .catalogue-intro { margin-bottom: calc(-1 * var(--intro-gap)); }
+  .catalogue-intro[data-spacious="true"] .page-heading { margin-bottom: min(1.25vw, 24px); }
+  .catalogue-intro + :is(.works-catalogue, .info-rows, .review-catalogue, .interior-content:has(.job-grid)),
+  .service-prices > .interior-content { margin-inline: var(--catalogue-inset); }
+  .interior-page:has(.catalogue-intro) .catalogue-toolbar { padding-inline: var(--catalogue-inset); gap: var(--catalogue-inset); }
+  .catalogue-toolbar > [role="group"] { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+  .catalogue-toolbar .site-search { gap: 12px; font: 400 16px/24px Geologica, sans-serif; letter-spacing: 0; }
+}
+
+.detail-inset { margin-inline: var(--catalogue-inset, var(--page-gutter)); }
+.detail-inset .info-row-copy > span, .detail-inset .info-row-details {
+  max-width: none;
+  color: #1f1f1f99;
+  font: 400 clamp(14px, .83333vw, 16px)/1.5 Geologica, sans-serif;
+}
+.detail-inset .info-row-copy { flex: 1; }
+@media (min-width: 960px) {
+  .detail-inset .info-row { border-radius: 64px; }
+  .detail-inset .info-row > summary { padding-inline: var(--catalogue-inset); }
+  .detail-inset .info-row[open] > summary { min-height: 0; padding-bottom: 48px; }
+  .detail-inset .info-row-details { padding: 0 var(--catalogue-inset) var(--catalogue-inset); line-height: 1.25; }
+}
+.detail-inset .info-row[open] .info-row-copy > span { display: none; }

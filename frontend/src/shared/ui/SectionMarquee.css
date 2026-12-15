@@ -1,7 +1,7 @@
 .section-marquee {
   --item-gap: 64px;
   overflow: hidden;
-  padding-block: 48px;
+  padding-block: 64px;
   border-block: 1px solid #cccdcf;
   font: 64px/72px 'Gros Ventre', sans-serif;
   letter-spacing: -1px;
@@ -29,9 +29,9 @@
 }
 
 /* Center the three groups of the reference frame before the track starts moving. */
-:is(.specialists, .services, .promotions) .section-marquee-track { position: relative; left: 50%; translate: -25% 0; }
-:is(.specialists, .services, .promotions) .section-marquee-set { min-width: 0; padding-inline-start: calc(var(--item-gap) / 2); }
-:is(.specialists, .services, .promotions) .section-marquee-group:last-child { padding-inline-end: calc(var(--item-gap) / 2); }
+:is(.works, .specialists, .services, .promotions) .section-marquee-track { position: relative; left: 50%; translate: -25% 0; }
+:is(.works, .specialists, .services, .promotions) .section-marquee-set { min-width: 0; padding-inline-start: calc(var(--item-gap) / 2); }
+:is(.works, .specialists, .services, .promotions) .section-marquee-group:last-child { padding-inline-end: calc(var(--item-gap) / 2); }
 .section-marquee-group span + span { color: #1f1f1f33; }
 .section-marquee:hover .section-marquee-track { animation-play-state: paused; }
 

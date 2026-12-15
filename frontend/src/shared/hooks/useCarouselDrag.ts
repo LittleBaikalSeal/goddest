@@ -1,21 +1,33 @@
 import { useEffect, useEffectEvent, useRef, useState, type HTMLAttributes } from 'react'
 
+type CarouselOptions = {
+  mouseDrag?: boolean
+  min?: number
+  max?: number
+  duration?: number
+  wheelIdleMs?: number
+  wheelSmoothingMs?: number
+  easing?: (progress: number) => number
+}
+
 /** Signed width of one step, as a fraction of the gesture surface. */
-export function useCarouselDrag(count: number, stepWidth: (width: number) => number, options?: { min: number; max: number }) {
+export function useCarouselDrag(count: number, stepWidth: (width: number) => number, options?: CarouselOptions) {
   const deck = useRef<HTMLDivElement>(null)
   const cursor = useRef(0)
   const frame = useRef(0)
+  const wheelTarget = useRef<number | null>(null)
   const idle = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
   const touch = useRef<{ id: number; x: number; y: number; dragging: boolean } | null>(null)
   const suppressClick = useRef(false)
   const [position, setPosition] = useState(0)
   function update(value: number) {
-    const next = options ? Math.max(options.min, Math.min(options.max, value)) : value
+    const next = options ? Math.max(options.min ?? -Infinity, Math.min(options.max ?? Infinity, value)) : value
     cursor.current = next
     setPosition(next)
   }
 
   function stop() {
+    wheelTarget.current = null
     clearTimeout(idle.current)
     cancelAnimationFrame(frame.current)
   }
@@ -29,8 +41,9 @@ export function useCarouselDrag(count: number, stepWidth: (width: number) => num
     }
     const start = performance.now()
     function animate(now: number) {
-      const t = Math.min(1, (now - start) / 280)
-      update(t === 1 ? target : from + (target - from) * (1 - (1 - t) ** 3))
+      const t = Math.max(0, Math.min(1, (now - start) / (options?.duration ?? 280)))
+      const eased = options?.easing?.(t) ?? (1 - (1 - t) ** 3)
+      update(t === 1 ? target : from + (target - from) * eased)
       if (t < 1) frame.current = requestAnimationFrame(animate)
     }
     frame.current = requestAnimationFrame(animate)
@@ -52,8 +65,30 @@ export function useCarouselDrag(count: number, stepWidth: (width: number) => num
     if (!width || event.ctrlKey || event.defaultPrevented || Math.abs(event.deltaX) <= Math.abs(event.deltaY)) return
     if (event.cancelable) event.preventDefault()
     const unit = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? width : 1
-    drag(-event.deltaX * unit, width)
-    idle.current = setTimeout(() => align(Math.round(cursor.current)), 140)
+    const pixels = -event.deltaX * unit
+    const smoothing = options?.wheelSmoothingMs
+    if (smoothing && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      // Accumulate the gesture independently of the display refresh rate.
+      if (wheelTarget.current === null) {
+        stop()
+        wheelTarget.current = cursor.current
+        let last = performance.now()
+        const follow = (now: number) => {
+          const target = wheelTarget.current
+          if (target === null) return
+          const fraction = 1 - Math.exp(-Math.max(0, now - last) / smoothing)
+          last = now
+          update(cursor.current + (target - cursor.current) * fraction)
+          frame.current = requestAnimationFrame(follow)
+        }
+        frame.current = requestAnimationFrame(follow)
+      }
+      wheelTarget.current += pixels / (width * stepWidth(width))
+    } else {
+      drag(pixels, width)
+    }
+    clearTimeout(idle.current)
+    idle.current = setTimeout(() => align(Math.round(wheelTarget.current ?? cursor.current)), options?.wheelIdleMs ?? 140)
   })
 
   useEffect(() => {
@@ -71,7 +106,7 @@ export function useCarouselDrag(count: number, stepWidth: (width: number) => num
   const gestures: HTMLAttributes<HTMLDivElement> = {
     onPointerDown: event => {
       suppressClick.current = false
-      if (count > 1 && event.pointerType === 'touch' && event.isPrimary) {
+      if (count > 1 && event.isPrimary && (event.pointerType === 'touch' || (options?.mouseDrag && event.button === 0))) {
         touch.current = { id: event.pointerId, x: event.clientX, y: event.clientY, dragging: false }
       }
     },

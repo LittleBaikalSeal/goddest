@@ -1,0 +1,32 @@
+.info-rows { display: grid; gap: 8px; }
+.info-row { background: #f8f8f8; border-radius: clamp(24px, 2.5vw, 48px); overflow: hidden; }
+.info-row > :is(summary, .info-row-static) {
+  display: flex;
+  align-items: center;
+  gap: clamp(12px, 1.667vw, 32px);
+  min-height: clamp(104px, 8.125vw, 156px);
+  padding: clamp(20px, 2.08333vw, 40px) clamp(20px, 2.5vw, 48px);
+  list-style: none;
+}
+.info-row summary { cursor: pointer; }
+.info-row summary::-webkit-details-marker { display: none; }
+.info-row-icon { flex: none; }
+.info-row-copy { display: grid; gap: 12px; min-width: 0; }
+.info-row-copy strong { font: 400 clamp(18px, 1.458vw, 28px)/calc(36 / 28) 'Gros Ventre', sans-serif; }
+.info-row-copy > span { color: #1f1f1f80; font: 400 clamp(14px, 1.145vw, 22px)/calc(28 / 22) 'Gros Ventre', sans-serif; }
+.info-row-indicator {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: clamp(40px, 2.917vw, 56px);
+  aspect-ratio: 1;
+  margin-left: auto;
+  border-radius: 50%;
+  background: #1f1f1f;
+}
+.info-row[open] > summary .info-row-indicator img { rotate: 180deg; }
+.info-row-details { padding: 0 clamp(20px, 2.5vw, 48px) clamp(20px, 2.5vw, 48px); }
+.info-row-details > p + p { margin-top: 16px; }
+
+.info-row:not([open]) > .info-row-details { display: none; }
+.info-row-copy > span { max-width: 750px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
