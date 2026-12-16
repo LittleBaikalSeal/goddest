@@ -1,0 +1,12 @@
+.interior-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: clamp(42px, 2.917vw, 56px);
+  padding-inline: clamp(16px, 1.667vw, 32px);
+  border: 1px solid;
+  border-radius: var(--radius-figma-max);
+  font: var(--font-weight-figma-semibold) clamp(14px, .8333vw, 16px)/1.25 var(--font-figma-base), sans-serif;
+}
+.interior-button:hover { opacity: .8; }
+.interior-button-dark { background: var(--color-primary-dark); color: var(--color-primary-white); border-color: var(--color-primary-dark); }

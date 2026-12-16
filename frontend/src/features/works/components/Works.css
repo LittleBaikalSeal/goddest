@@ -1,0 +1,101 @@
+.works-gallery {
+  padding-inline: clamp(16px, 2.083333vw, 40px);
+}
+
+.works-carousel-frame {
+  position: relative;
+}
+
+.works-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(8px, 0.625vw, 12px);
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.works-card {
+  min-width: 0;
+}
+
+.works-empty {
+  min-height: min(40vw, 420px);
+}
+
+.works-carousel-controls {
+  z-index: 40;
+  padding-inline: clamp(12px, 2.083333vw, 40px);
+}
+
+.works-footer {
+  padding-inline: clamp(16px, 4.166667vw, 80px);
+}
+
+@media (max-width: 959px) {
+  .works {
+    gap: 32px;
+  }
+
+  .works-carousel-controls .glass-arrow {
+    width: 48px;
+    height: 48px;
+    padding: 3px;
+  }
+
+  .works-footer {
+    flex-wrap: wrap;
+    gap: 24px;
+    padding-inline: 16px;
+  }
+}
+
+@media (max-width: 767px) {
+  .works-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+}
+
+@media (max-width: 480px) {
+  .works {
+    gap: 24px;
+  }
+
+  .works-footer {
+    align-items: flex-start;
+  }
+
+  .works-footer a {
+    width: 100%;
+  }
+}
+
+@media (min-width: 960px) {
+  .works-empty[data-loading="true"] { aspect-ratio: 1840 / 1080; }
+  .works-gallery { gap: 12px; }
+  .works-gallery .works-filters { margin-top: -54px; }
+  .works-filters > [role="group"] { flex-wrap: nowrap; overflow-x: auto; justify-content: safe center; }
+}
+
+.works[data-showcase=true] .works-gallery { padding: 0; }
+.works[data-showcase=true] .works-grid {
+  position: relative;
+  height: min(37.5vw, 720px);
+  perspective: min(68.697917vw, 1319px);
+  font-size: min(.052083333vw, 1px);
+}
+.works[data-showcase=true] .works-card {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 900em;
+  transform: translate(-50%, -50%);
+}
+.works[data-showcase=true] .works-empty { position: absolute; inset: 0; min-height: 0; aspect-ratio: auto; }
+.before-after[data-variant=showcase] { aspect-ratio: 10 / 7; font-size: 1rem; }
+.works[data-showcase=true] .works-carousel-controls {
+  padding-inline: calc(var(--page-gutter) + var(--spacing-figma-3xl));
+}
+.before-after[data-variant=showcase] .before-after__labels { inset-inline: 7.1111%; top: 7.619%; text-transform: uppercase; }
+.before-after[data-variant=showcase] .before-after__watermark { bottom: -7.619%; }

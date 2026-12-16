@@ -1,0 +1,5 @@
+export { ConsultationInfo } from './components/ConsultationInfo'
+export { ServiceDetail, ServiceQuestions } from './components/ServiceDetail'
+export { ServiceCatalogueHero } from './components/ServiceCatalogueHero'
+export { Services } from './components/Services'
+export { getService } from './detailData'

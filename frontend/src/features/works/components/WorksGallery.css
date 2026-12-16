@@ -1,0 +1,61 @@
+.works-catalogue-feature, .works-catalogue-grid { display: grid; gap: clamp(12px, 1.2vw, 23px); }
+.works-catalogue-feature[data-previews="1"] { grid-template-columns: 2fr 1fr; }
+.works-catalogue-feature[data-previews="2"] { grid-template-columns: minmax(0, 1200fr) repeat(2, minmax(0, 305fr)); }
+.works-catalogue-details {
+  display: grid;
+  grid-template-columns: minmax(0, 603fr) minmax(0, 597fr);
+  border-radius: min(5vw, 96px);
+  background: var(--color-secondary-surface);
+}
+.works-catalogue-details dl { align-self: center; display: grid; gap: clamp(12px, 1.67vw, 32px); padding: clamp(16px, 1.67vw, 32px); }
+.works-catalogue-details dt { margin-bottom: 12px; color: #1f1f1f66; font-size: 16px; }
+.works-catalogue-details dd { font-size: clamp(14px, .9375vw, 18px); overflow-wrap: anywhere; }
+.works-catalogue-preview {
+  position: relative;
+  min-height: 96px;
+  overflow: hidden;
+  border-radius: min(5vw, 96px);
+  background: var(--color-primary-brand);
+}
+.works-catalogue-preview img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.works-catalogue-preview img[data-work-rotation] { inset: auto; }
+.works-catalogue-preview::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 0;
+  height: 39.2%;
+  background: linear-gradient(transparent, #0006);
+}
+.works-catalogue-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); margin-top: clamp(12px, 1.2vw, 23px); }
+.works-catalogue .before-after { align-self: start; }
+.works-catalogue .before-after__caption { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+
+@media (max-width: 959px) {
+  .works-catalogue-details { grid-column: 1 / -1; }
+  .works-catalogue-feature[data-previews] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .works-catalogue-preview { aspect-ratio: 10 / 7; }
+  .works-catalogue-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (max-width: 540px) {
+  .works-catalogue-details, .works-catalogue-grid { grid-template-columns: minmax(0, 1fr); }
+}
+
+@media (min-width: 960px) {
+
+  .works-catalogue .works-card { position: relative; }
+  .works-card-actions {
+    position: absolute;
+    z-index: 31;
+    inset: auto 0 48px;
+    display: flex;
+    justify-content: center;
+    color: white;
+    opacity: 0;
+    pointer-events: none;
+  }
+  .works-card-actions dialog { color: #1f1f1f; }
+  .works-card:hover .works-card-actions > div, .works-card:focus-within .works-card-actions > div { pointer-events: auto; }
+  .works-card-actions button { background: #1f1f1f; color: white; }
+  .works-card:is(:hover, :focus-within) .works-card-actions { opacity: 1; }
+}

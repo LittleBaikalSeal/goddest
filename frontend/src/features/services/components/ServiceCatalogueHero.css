@@ -1,0 +1,45 @@
+.service-catalogue { overflow: clip; }
+.consultation-hero { font-size: min(.052083333vw, 1px); max-width: 1920px; margin: auto; }
+.consultation-art img, .consultation-portraits > div { position: absolute; max-width: none; }
+.consultation-wordmark { width: 100%; top: 1em; }
+.consultation-ribbon { opacity: .4; width: 795.2em; left: 138.5em; top: -151em; transform: rotate(-105deg) scaleY(-1); }
+.consultation-portraits { position: absolute; inset: 0; }
+.consultation-portraits > div { overflow: hidden; }
+.consultation-portraits img { width: 252.23%; }
+.consultation-doctor { top: -98em; left: 716em; width: 599em; height: 843em; filter: brightness(1.05); }
+.consultation-doctor img { left: -43.89%; }
+.consultation-client { top: -8em; left: 1111em; width: 509em; height: 783em; }
+.consultation-client img { left: -152.25%; }
+.consultation-art::after {
+  content: ''; position: absolute; inset: auto 0 0; height: 310em;
+  background: linear-gradient(transparent, #f0f1f3 92.368%);
+  backdrop-filter: blur(20px);
+  mask-image: linear-gradient(transparent, black 84%);
+}
+.consultation-copy { height: 775em; margin-left: 72em; width: 550em; text-align: right; padding-block: 64em; }
+.consultation-text h2, .consultation-price { font: 400 48em/1.166667 'Gros Ventre', sans-serif; }
+.consultation-text h2 { overflow-wrap: anywhere; }
+@media (min-width: 960px) { .consultation-text[data-detail=true] h2 { font-size: 32em; } }
+.consultation-text p, .consultation-text span { font-size: max(12px, 16em); line-height: 1.5; }
+.consultation-text p { margin-top: 2.5em; opacity: .6; }
+.consultation-text span { position: absolute; right: 3.75%; top: 8.258%; opacity: .4; }
+.consultation-copy a[href="#booking"] { margin-top: 2.5em; height: 3.5em; font-size: max(13px, 16em); gap: 1.5em; padding: 2px 2px 2px 2em; letter-spacing: .2px; }
+.consultation-controls { inset: 50% 72em auto; transform: translateY(-50%); }
+.consultation-controls .glass-arrow { width: max(44px, 80em); height: max(44px, 80em); }
+@media (prefers-reduced-motion: no-preference) {
+  .consultation-text { animation: consultation-enter .32s ease-out; }
+  @keyframes consultation-enter { from { opacity: 0; } }
+}
+@media (max-width: 959px) {
+  .consultation-hero { font-size: min(.095vw, .58px); padding-top: 800em; }
+  .consultation-art { height: 800em; top: 48em; clip-path: inset(-48em 0 0); }
+  .consultation-portraits { left: calc(50% - 1168em); }
+  .consultation-ribbon { left: -220em; }
+  .consultation-copy { text-align: center; width: auto; height: auto; padding: 0 16px; margin: 0 auto; gap: 20px; }
+  .consultation-copy > div { align-items: center; }
+  .consultation-text h2, .consultation-price { font-size: clamp(22px, 5vw, 32px); }
+  .consultation-text p, .consultation-text span { font-size: 13px; margin-top: 12px; }
+  .consultation-text span { position: static; display: block; }
+  .consultation-copy a[href="#booking"] { margin-top: 16px; font-size: 14px; }
+  .consultation-controls { inset: 400em 12px auto; }
+}
