@@ -1,6 +1,6 @@
 import articleCenter from './assets/article-center.png'
 import articleSide from './assets/article.png'
-import cover from './assets/cover.webp'
+import cover from '../../shared/assets/acne-treatment.webp'
 import portrait from '../../shared/assets/clinic.webp'
 
 const title = 'Закрытый разбор протоколов осени: сочетание капельниц Глутатиона и биоревитализации Revi Silk'

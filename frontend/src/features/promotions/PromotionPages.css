@@ -66,37 +66,6 @@
   .offer-hero--featured .offer-hero-art { width: 53.207%; height: 95.23%; left: 51.63%; top: 29.07%; mask-image: none; }
   .offer-hero-mask { width: 33.086%; height: 74.78%; left: 36.5%; top: 46.44%; mask-image: none; }
 }
-.promotions-catalogue .promo-glow {
-  position: absolute;
-  z-index: -3;
-  pointer-events: none;
-  width: 120.8%;
-  max-width: none;
-  left: 12.26%;
-  top: -13.1%;
-  transform-origin: 52.26% 51.93%;
-  transform: rotate(-30deg) scaleY(-1);
-  mix-blend-mode: plus-lighter;
-  opacity: calc(1 - var(--card-distance));
-}
-/* Keep the filtered image attached to its card throughout the 3D movement. */
-.promotions-catalogue .promo-blur {
-  position: absolute;
-  inset: 0;
-  z-index: -2;
-  pointer-events: none;
-  mask-image: linear-gradient(transparent 54%, black 94%);
-  opacity: calc(1 - var(--card-distance));
-}
-.promotions-catalogue .promo-blur img { filter: blur(12px); }
-@media (min-width: 960px) {
-  .promotions-catalogue .promo-card {
-    /* Scale the 658 × 538 layout to 526 × 450 without reflowing the copy. */
-    transform: translateX(-50%) translateX(var(--card-x)) rotateY(var(--card-angle))
-      scale(calc(1 - 132 / 658 * var(--card-distance)), calc(1 - 88 / 538 * var(--card-distance)));
-  }
-  .promotions-catalogue :is(.promo-actions, .promo-navigation) img { width: 24em; }
-}
 @media (max-width: 959px) {
   .promotions-catalogue .promo-stage { padding-block: 32px 0; grid-template-columns: minmax(0, 1fr); }
   .promotions-catalogue .promo-deck { grid-template-columns: minmax(0, 1fr); }

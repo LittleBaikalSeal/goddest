@@ -1,0 +1,195 @@
+.about-desktop {
+  /* The desktop composition is authored on a 1920 px artboard. */
+  font-size: min(.052083333vw, 1.2px);
+  --section-marquee-padding: var(--spacing-figma-4xl);
+}
+.about-desktop .catalogue-intro > p {
+  line-height: var(--leading-figma-body-medium);
+  font-variation-settings: 'CRSV' 0, 'SHRP' 0;
+}
+.about-frame { position: relative; width: min(1856em, 100%); margin-inline: auto; }
+.about-desktop-section { margin-top: var(--page-gap); }
+.about-desktop-section > .section-marquee + * { margin-top: var(--spacing-figma-4xl); }
+.about-artwork { position: absolute; overflow: hidden; pointer-events: none; }
+.about-artwork img { width: 100%; height: 100%; max-width: none; transform-origin: top left; }
+
+.about-desktop-team {
+  /* The team photo extends 44px above the 775px content frame in Figma. */
+  --team-overlap: 44em;
+  margin-top: calc(-1 * var(--team-overlap));
+  height: calc(775em + var(--team-overlap));
+  overflow: clip;
+  isolation: isolate;
+  background: url('../../shared/assets/catalogue-wordmark.svg') center calc(1em + var(--team-overlap)) / 1920em auto no-repeat;
+}
+.about-desktop-team::before, .about-desktop-team::after { content: ''; position: absolute; pointer-events: none; }
+.about-desktop-team::before {
+  inset: 0;
+  background: url('./assets/hero-ribbon.svg') center / 795.2em 1206.8em no-repeat;
+  width: 795.2em;
+  height: 1206.8em;
+  left: 106.5em;
+  top: calc(var(--team-overlap) - 150.9em);
+  transform: rotate(-105deg) scaleY(-1);
+}
+.about-desktop-team::after { inset: auto 0 0; height: 94em; background: linear-gradient(transparent, var(--color-secondary-background) 92.368%); }
+
+.about-carousel { position: relative; min-width: 0; isolation: isolate; }
+.about-carousel:focus-visible { outline: 2px solid var(--color-primary-dark); outline-offset: 6px; }
+.about-carousel-deck { position: relative; width: 100%; height: 100%; touch-action: pan-y pinch-zoom; }
+.about-carousel-slide { position: absolute; inset: 0; }
+.about-carousel-arrows {
+  position: absolute;
+  inset: 50% 0 auto;
+  display: flex;
+  justify-content: space-between;
+  translate: 0 -50%;
+  pointer-events: none;
+}
+.about-carousel-arrows .glass-arrow { width: 80em; height: 80em; padding: 4em; font-size: inherit; }
+.about-carousel-arrows .glass-arrow img { width: 24em; height: 24em; }
+
+.about-equipment { height: 705em; }
+.about-equipment-card { position: relative; isolation: isolate; height: 100%; }
+/* The artwork extends beyond the 1856 × 705 content frame on all sides. */
+.about-equipment-scene {
+  position: absolute;
+  left: -32em;
+  top: -48em;
+  width: 1920em;
+  max-width: none;
+  height: 874em;
+  pointer-events: none;
+}
+.about-equipment-copy {
+  position: absolute;
+  z-index: 2;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 40em;
+  text-align: right;
+  text-transform: uppercase;
+  pointer-events: none;
+}
+.about-equipment-copy > div { width: 655em; }
+.about-equipment-tags {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: calc(40 / 18 * 1em);
+  font: var(--font-weight-figma-regular) 18em/1.444444 var(--font-figma-base), sans-serif;
+  color: color-mix(in srgb, var(--color-primary-dark) var(--figma-Opacity-secondary), transparent);
+}
+.about-equipment-copy h3, .about-education-copy h2, .about-care h2 {
+  font: var(--font-weight-figma-regular) 48em/1.166667 var(--font-figma-header), sans-serif;
+}
+.about-equipment-copy p, .about-care-heading p {
+  width: 41em;
+  font: var(--font-weight-figma-regular) 16em/1.5 var(--font-figma-base), sans-serif;
+  color: color-mix(in srgb, var(--color-primary-dark) var(--figma-Opacity-secondary), transparent);
+}
+
+.about-education { display: grid; grid-template-columns: minmax(0, 775fr) minmax(0, 1069fr); gap: 12em; height: 793em; }
+.about-education-copy {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: space-between;
+  overflow: clip;
+  padding: 64em;
+  border-radius: 96em;
+  background: var(--color-secondary-surface);
+  text-transform: uppercase;
+}
+.about-education-copy::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  left: -287.72em;
+  top: -185.26em;
+  width: 794.89em;
+  height: 814.91em;
+  rotate: 180deg;
+  background: url('./assets/education-ribbon.svg') center / contain no-repeat;
+}
+.about-education-copy .about-artwork { z-index: -1; }
+.about-education-copy p {
+  margin-top: calc(40 / 22 * 1em);
+  font: var(--font-weight-figma-regular) 22em/1.272727 var(--font-figma-header), sans-serif;
+  opacity: var(--figma-Opacity-hint);
+}
+.about-education-copy .interior-button { letter-spacing: var(--tracking-figma-button-large); }
+.about-diplomas .about-carousel-deck { overflow: clip; border-radius: 96em; background: var(--color-secondary-surface); }
+.about-diplomas .about-carousel-slide > img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.about-diplomas .about-carousel-arrows { inset-inline: 40em; }
+
+.about-care { isolation: isolate; height: 1133em; text-transform: uppercase; }
+/* The ribbons extend through both 32px gutters to the artboard edges. */
+.about-care-ribbons {
+  position: absolute;
+  inset: 0 -32em;
+  overflow: clip;
+  pointer-events: none;
+}
+.about-care-ribbons::before, .about-care-ribbons::after { content: ''; position: absolute; }
+.about-care-ribbons::before {
+  left: 1130.5em;
+  top: 435em;
+  width: 908.1em;
+  height: 489.3em;
+  transform: rotate(-150deg) scaleY(-1);
+  background: url('./assets/care-ribbon-a.svg') center / contain no-repeat;
+}
+.about-care-ribbons::after {
+  left: 218em;
+  top: 104.5em;
+  width: 929.8em;
+  height: 1066em;
+  transform: rotate(-143.14deg) scaleY(-1);
+  background: url('./assets/care-ribbon-b.svg') center / contain no-repeat;
+}
+.about-care-product { position: absolute; height: auto; pointer-events: none; }
+.about-care-fade {
+  position: absolute;
+  inset: 849em 44em auto 79em;
+  height: 271em;
+  background: linear-gradient(transparent, var(--color-secondary-background) 92.368%);
+  pointer-events: none;
+}
+.about-care-heading { position: relative; display: flex; justify-content: space-between; align-items: flex-start; gap: 40em; padding: 40em; }
+.about-care-heading p { max-width: 100%; margin-top: .75em; }
+.about-shop, .about-care-price { border-radius: var(--radius-figma-max); color: var(--color-primary-white); background: var(--color-primary-dark); }
+.about-shop {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-figma-xl);
+  padding: var(--spacing-figma-x0) var(--spacing-figma-x0) var(--spacing-figma-x0) var(--spacing-figma-2xl);
+  font: var(--font-weight-figma-semibold) var(--text-figma-button-large)/var(--leading-figma-button-large) var(--font-figma-base), sans-serif;
+  letter-spacing: var(--tracking-figma-button-large);
+  text-transform: uppercase;
+}
+.about-shop span { display: grid; place-items: center; width: 52px; aspect-ratio: 1; border-radius: 50%; background: var(--color-primary-white); }
+.about-shop img { width: 24px; height: 24px; }
+.about-care-price { position: absolute; }
+.about-care-price span {
+  display: block;
+  padding: .5em 1em;
+  font: var(--font-weight-figma-semibold) 16em/1.25 var(--font-figma-base), sans-serif;
+  letter-spacing: var(--tracking-figma-button-large);
+}
+.about-care-arrow.glass-arrow {
+  position: absolute;
+  top: 1039.5em;
+  width: 80em;
+  height: 80em;
+  padding: 4em;
+  pointer-events: none;
+}
+.about-care-arrow img { width: 24em; height: 24em; rotate: 45deg; }
+
+.about-promotions {
+  --promo-stage-height: 862em;
+}

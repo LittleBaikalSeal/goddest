@@ -8,11 +8,11 @@
 }
 
 .before-after[data-variant='grid'] .before-after__label {
-  font-family: Geologica, sans-serif;
-  font-size: clamp(12px, 1.75cqw, 16px);
-  font-weight: 600;
-  line-height: 20px;
-  letter-spacing: 0.2px;
+  font-family: var(--font-figma-base), sans-serif;
+  font-size: clamp(12px, 1.75cqw, var(--text-figma-button-large));
+  font-weight: var(--font-weight-figma-semibold);
+  line-height: var(--leading-figma-button-large);
+  letter-spacing: var(--tracking-figma-button-large);
   text-transform: uppercase;
 }
 
@@ -192,7 +192,11 @@
 
 @media (min-width: 960px) {
   .works .before-after[data-variant='grid'] { aspect-ratio: 914 / 534; }
-  .works-catalogue .before-after[data-variant='grid'] { aspect-ratio: 914 / 489; }
+  .works-catalogue .before-after[data-variant='grid'] {
+    aspect-ratio: 914 / 444;
+    --comparison-label-top: 10.810811%;
+  }
+  .works-catalogue .before-after[data-variant='grid'] .before-after__divider { background: var(--color-secondary-gray); }
 }
 
 .before-after[data-variant='showcase'] .before-after__label {

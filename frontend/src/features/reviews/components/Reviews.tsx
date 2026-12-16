@@ -6,10 +6,13 @@ import { ReviewCard } from './ReviewCard'
 import { ReviewPhotoDialog } from './ReviewPhotoDialog'
 import './Reviews.css'
 
-export function Reviews() {
+export function Reviews({ homeDesktop = false }: { homeDesktop?: boolean }) {
   const { items: reviews, error, retry } = usePublishedReviews()
   const items = ribbonItems(reviews ?? [])
-  const reviewGroupHeight = items.reduce((height, review) => height + (review.variant === 'video' ? 377 : 256) + 16, 0)
+  const cardHeight = homeDesktop ? 288 : 256
+  const videoHeight = homeDesktop ? 409 : 377
+  const reviewGroupHeight = items.reduce((height, review) =>
+    height + (review.variant === 'video' ? videoHeight : cardHeight) + 16, 0)
   const stage = useRef<HTMLDivElement>(null)
   const dialog = useRef<HTMLDialogElement>(null)
   const photoDialog = useRef<HTMLDialogElement>(null)
@@ -40,7 +43,7 @@ export function Reviews() {
     <h2 id="reviews-heading" className="sr-only">Отзывы</h2>
     <SectionMarquee centered title="Отзывы" subtitle="Оценки" />
     {error && <p className="reviews-message" role="alert">Не удалось обновить отзывы. <button onClick={retry}>Повторить</button></p>}
-    <div ref={stage} className="reviews-stage relative" data-paused={paused || reading || !!photo || !visible}
+    <div ref={stage} className="reviews-stage relative" data-paused={(!homeDesktop && paused) || reading || !!photo || !visible}
       style={{ height: 1080 * scale, '--review-scale': scale, '--review-duration': `${Math.max(1, reviewGroupHeight / 32)}s` } as CSSProperties}>
       <div className="reviews-window absolute inset-0 overflow-hidden" aria-hidden="true">
         <div className="reviews-canvas">
@@ -56,10 +59,12 @@ export function Reviews() {
         </div>
       </div>
       {!reviews?.length && <p className="reviews-empty" role="status">{!reviews ? error ? 'Отзывы временно недоступны.' : 'Загружаем отзывы…' : 'Опубликованных отзывов пока нет.'}</p>}
-      {!!reviews?.length && <><button type="button" className="reviews-pause" onClick={() => setPaused(value => !value)} aria-pressed={paused}>
-        {paused ? 'Продолжить ленту' : 'Приостановить ленту'}
-      </button>
-      <button type="button" className="reviews-all" onClick={() => { setReading(true); dialog.current?.showModal() }}>Прочитать все отзывы</button></>}
+      {!!reviews?.length && <>
+        {!homeDesktop && <button type="button" className="reviews-pause" onClick={() => setPaused(value => !value)} aria-pressed={paused}>
+          {paused ? 'Продолжить ленту' : 'Приостановить ленту'}
+        </button>}
+        <button type="button" className="reviews-all" onClick={() => { setReading(true); dialog.current?.showModal() }}>Прочитать все отзывы</button>
+      </>}
     </div>
     <dialog ref={dialog} className="reviews-dialog" aria-labelledby="reviews-dialog-heading" onClose={() => { setReading(false); dialog.current?.querySelectorAll('video').forEach(video => video.pause()) }}>
       <div className="reviews-dialog-header"><h2 id="reviews-dialog-heading">Отзывы</h2><form method="dialog"><button type="submit">Закрыть</button></form></div>

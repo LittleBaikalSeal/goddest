@@ -1,5 +1,20 @@
 export type Price = readonly [title: string, value?: string, code?: string, oldPrice?: string]
 export const consultationCode = 'B01.008.003'
+const masks = { slug: 'masks', title: 'Все аппаратные и уходовые маски', price: '850 баллов' }
+export const bonusServices = [
+  masks,
+  { slug: 'laser-biorevitalization', title: 'Лазерная биоревитализация', price: '1 700 баллов' },
+  { slug: 'acne', title: 'Акне-терапия', price: '1 000 баллов' },
+  { slug: 'anesthesia', title: 'Анестезия', price: '700 баллов' },
+  masks,
+  { slug: 'pressotherapy', title: 'Прессотерапия тела', price: '1 000 баллов' },
+  { slug: 'laser-lipolysis', title: 'Лазерный липолиз', price: '1 500 баллов' },
+  { slug: 'spa-capsule', title: 'Спа-капсула', price: '1 500 баллов' },
+]
+
+export const bonusPrices: Price[] = bonusServices.map(({ title, price }) => [title, price])
+export const bonusLinks = new Map(bonusServices.map(({ title, slug }) => [title, '/loyalty/' + slug]))
+
 const consultationPrices: Record<string, Price> = {
   'integrative': ['Интегративная лечебная консультация Якубовской М.М.', '6 000 ₽'],
   'online-integrative': ['Онлайн-интегративная лечебная консультация Якубовской М.М.', '5 000 ₽'],

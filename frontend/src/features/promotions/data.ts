@@ -17,7 +17,7 @@ export const promotions = [
     price: '3 500 ₽', oldPrice: '5 000 ₽',
   },
   {
-    id: 'mask', expires, image: mask, title: 'Код молодости: Персиковый пилинг + Дермапен',
+    id: 'mask', expires, image: mask, title: 'Код молодости: Персиковый пилинг + Дермапен', cardTitle: 'Код молодости',
     description: 'Двухэтапное клеточное обновление, сужение пор и стимуляция неоколлагенеза без выпадения из светского графика.',
     price: '6 999 ₽', oldPrice: '7 800 ₽',
   },

@@ -60,7 +60,7 @@ export function ReviewsPage() {
     </ul></div>
 
   return <>
-    {desktop ? <CatalogueIntro title="Отзывы" subtitle="Оценки">{platforms}</CatalogueIntro> : <>{platforms}<PageHeading title="Отзывы" subtitle="Оценки" /></>}
+    {desktop ? <CatalogueIntro title="Отзывы" subtitle="Оценки" description="Ваши слова — наша лучшая награда">{platforms}</CatalogueIntro> : <>{platforms}<PageHeading title="Отзывы" subtitle="Оценки" /></>}
     <section className="catalogue-content review-catalogue" aria-label="Опубликованные отзывы">
       <CatalogueToolbar label="Найти отзыв" query={query} onChange={value => { setQuery(value); setPage(1) }}>
         <div className="review-filters">
@@ -88,7 +88,7 @@ export function ReviewsPage() {
         <button type="button" aria-label="Предыдущая страница" disabled={current === 1} onClick={() => setPage(current - 1)}><img src={prev} alt="" /></button>
         {pages.map((number, index) => <span key={number}>
           {index > 0 && number - pages[index - 1] > 1 && <span aria-hidden="true">…</span>}
-          <button type="button" aria-current={current === number ? 'page' : undefined} onClick={() => setPage(number)}>{String(number).padStart(2, '0')}</button>
+          <button type="button" aria-label={`Страница ${number}`} aria-current={current === number ? 'page' : undefined} onClick={() => setPage(number)}>{String(number).padStart(2, '0')}</button>
         </span>)}
         <button type="button" aria-label="Следующая страница" disabled={current === last} onClick={() => setPage(current + 1)}><img src={next} alt="" /></button>
       </nav>}

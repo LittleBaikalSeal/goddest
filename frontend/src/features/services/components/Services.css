@@ -1,13 +1,3 @@
-.services-tools, .services-categories { display: flex; align-items: center; gap: var(--spacing-figma-m); }
-.services-tools { justify-content: space-between; flex-wrap: nowrap; gap: clamp(16px, 2.083333vw, 40px); margin: clamp(24px, 3.333333vw, 64px) clamp(16px, 2.083333vw, 40px) 24px; }
-.services-categories { flex: 1 1 0; overflow-x: auto; min-width: 0; scrollbar-width: none; }
-.services-categories::-webkit-scrollbar { display: none; }
-.services-categories button {
-  border: 1px solid var(--color-primary-dark); border-radius: var(--radius-figma-max); height: 42px;
-  font: var(--font-weight-figma-semibold) clamp(14px, 0.833333vw, 16px)/1.25 var(--font-figma-base),sans-serif; letter-spacing: .2px; text-transform: uppercase;
-}
-.services-categories button { flex: none; padding-inline: clamp(14px,1.667vw,32px); cursor: pointer; }
-.services-categories button[aria-pressed=true] { color: var(--color-primary-white); background: var(--color-primary-dark); }
 .services-deck {
   /* One em is one design pixel at the frame's original width. */
   font-size: min(.052083333vw,1px); width: 100%; height: 1231em;
@@ -50,7 +40,7 @@
 }
 /* Unfold the original faces into their positions along the row. */
 .services-rotor {
-  position: absolute; left: 50%; top: 50%; width: 532em; height: 683em;
+  position: absolute; left: 50%; top: 50%; width: 532em; height: var(--services-card-height);
   transform-style: preserve-3d;
   transform: translate3d(calc(-50% + 97.38em * var(--fold)), calc(-50% + 137.3em * var(--fold)), 0);
   will-change: transform;
@@ -92,8 +82,6 @@
   .service-photo img { transition: filter .58s ease; }
 }
 @media (max-width: 767px) {
-  .services-tools { flex-wrap: wrap; margin: 24px 16px; gap: 12px; }
-  .services-categories { flex: 0 0 100%; }
   .services-deck { font-size: .15vw; height: 731em; }
 }
 
@@ -117,6 +105,7 @@
 
 .services-scroll {
   --services-unit: min(.052083333vw, 1px);
+  --services-card-height: calc(683 * var(--services-unit));
   --services-stage-height: calc(1231.926 * var(--services-unit));
   --services-pin-top: calc((100vh - var(--services-stage-height)) / 2);
   --services-pin-top: calc((100svh - var(--services-stage-height)) / 2);
@@ -136,8 +125,12 @@
 }
 
 @media (min-width: 960px) {
-  .services-tools { margin-block: max(0px, min(3.333333vw, 64px) - 54px) 12px; }
-  .services-actions { margin-top: 48px; }
+  .services-scroll {
+    margin-top: clamp(24px, 3.333333vw, 64px);
+    /* The expanded row stays centered in the taller sticky stage. */
+    margin-bottom: calc((var(--services-card-height) - var(--services-stage-height)) / 2);
+  }
+  .services-actions { position: relative; margin-top: var(--spacing-figma-4xl); }
   .services-actions a[href="#booking"] {
   gap: var(--spacing-figma-xl);
   line-height: 20px;

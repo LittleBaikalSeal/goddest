@@ -2,56 +2,85 @@ import { useState } from 'react'
 import { CatalogueIntro } from '../../../shared/ui/PageHeading'
 import { GlassArrows } from '../../../shared/ui/glass/GlassArrowButton'
 import { ArrowLink } from '../../../shared/ui/ArrowLink'
-import { consultations, consultationSlugs, consultationCode } from '../../prices'
+import { useDesktop } from '../../../shared/hooks/useDesktop'
+import wordmark from '../../../shared/assets/catalogue-wordmark.svg'
+import { catalogueSlides, type CatalogueSlide } from '../catalogueSlides'
 import pair from '../assets/consultation-pair.webp'
 import ribbon from '../assets/catalogue-ribbon.svg'
-import wordmark from '../../../shared/assets/catalogue-wordmark.svg'
 import './ServiceCatalogueHero.css'
 
-export function ServiceCatalogueHero({ selected }: { selected?: number }) {
-  const [slide, setIndex] = useState(0)
-  const index = selected ?? slide
-  const heading = index === 0 ? 'Интегративная консультация' : consultations[index][0]
-  const [, price, code = consultationCode] = consultations[index]
-  const move = (step: number) => setIndex(current => (current + step + consultations.length) % consultations.length)
+function CatalogueCard({ slide, compactTitle, linkTitle }: {
+  slide: CatalogueSlide
+  compactTitle: boolean
+  linkTitle: boolean
+}) {
+  const { title, description = 'Индивидуальный подход к красоте и здоровью.', price, code, href, artwork } = slide
 
-  return <section className="service-catalogue" aria-label="Услуги">
-    {selected === undefined ? <CatalogueIntro title="Услуги" />
-      : <CatalogueIntro title="Услуга" subtitle="Цены" description="Современные решения для вашей красоты" />}
-    <div className="consultation-hero relative isolate" role="region" aria-label="Консультации"
-      onKeyDown={event => {
-        if (selected !== undefined) return
-        if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
-          event.preventDefault()
-          move(event.key === 'ArrowLeft' ? -1 : 1)
-        }
-      }}>
-      <div className="consultation-art pointer-events-none absolute inset-0 -z-10" aria-hidden="true">
-        <img className="consultation-wordmark" src={wordmark} alt="" />
-        <img className="consultation-ribbon" src={ribbon} alt="" />
-        <div className="consultation-portraits">
+  return <div className="consultation-card relative">
+    <div className="consultation-art pointer-events-none absolute inset-0 -z-10" aria-hidden="true">
+      <img className="consultation-wordmark" src={wordmark} alt="" />
+      <img className="consultation-ribbon" src={ribbon} alt="" />
+      <div className="consultation-portraits">
+        {artwork ? artwork.map(({ image, frame: [x, y, width, height], crop, mirror }, index) =>
+          <div className="consultation-illustration" key={index} style={{
+            left: `${x}em`, top: `${y}em`, width: `${width}em`, height: `${height}em`,
+            scale: mirror ? '-1 1' : undefined,
+          }}>
+            <img src={image} alt="" style={crop ? {
+              left: `${crop[0]}%`, top: `${crop[1]}%`, width: `${crop[2]}%`, height: `${crop[3]}%`,
+            } : undefined} />
+          </div>
+        ) : <>
           <div className="consultation-doctor"><img src={pair} alt="" fetchPriority="high" /></div>
           <div className="consultation-client"><img src={pair} alt="" /></div>
-        </div>
+          <div className="consultation-client consultation-client-blur">
+            <div className="consultation-client-crop"><img src={pair} alt="" /></div>
+          </div>
+        </>}
       </div>
-      <div className="consultation-copy flex flex-col justify-between uppercase" aria-live="polite">
-        <div key={index} className="consultation-text" data-detail={index !== 0}>
-          <h2>{selected === undefined
-            ? <a className="hover:underline" href={`/services/${consultationSlugs[index]}`}>{heading}</a>
-            : heading}</h2>
-          <p>Индивидуальный подход к красоте и здоровью.</p>
-          <span>{code}</span>
-        </div>
-        <div className="flex flex-col items-end">
-          {price && <p className="consultation-price">{price}</p>}
-          <ArrowLink className="hover:opacity-80" href="#booking">Записаться</ArrowLink>
-        </div>
+    </div>
+    <div className="consultation-copy flex flex-col justify-between uppercase">
+      <div className="consultation-text" data-compact={compactTitle}>
+        <h2>{linkTitle && href ? <a className="hover:underline" href={href}>{title}</a> : title}</h2>
+        {code && <span className="consultation-code">{code}</span>}
+        <p>{description}</p>
       </div>
-      {selected === undefined && <div className="consultation-controls pointer-events-none absolute flex justify-between">
-        <GlassArrows plain
-          previousLabel="Предыдущая консультация" nextLabel="Следующая консультация"
-          onMove={move}
-        />
+      <div className="flex flex-col items-end">
+        {price && <p className="consultation-price">{price}</p>}
+        <ArrowLink className="hover:opacity-80" href="#booking">Записаться</ArrowLink>
+      </div>
+    </div>
+  </div>
+}
+
+type Props = { mobileSlides: readonly CatalogueSlide[]; detail?: never; compactTitle?: never } |
+  { mobileSlides?: never; detail: CatalogueSlide; compactTitle: boolean }
+
+export function ServiceCatalogueHero({ detail, mobileSlides, compactTitle }: Props) {
+  const desktop = useDesktop()
+  const [slide, setSlide] = useState(0)
+  const slides = desktop ? catalogueSlides : mobileSlides ?? catalogueSlides
+  const index = slide % slides.length
+  const active = detail ?? slides[index]
+  const move = (step: number) => setSlide(current => (current % slides.length + step + slides.length) % slides.length)
+
+  return <section className="service-catalogue" data-catalogue={!detail} aria-label="Услуги">
+    {!detail && !desktop ? <CatalogueIntro title="Услуги" /> :
+      <CatalogueIntro title={detail ? 'Услуга' : 'Услуги'} subtitle="Цены" description="Современные решения для вашей красоты" />}
+    <div className="consultation-hero relative isolate" role="region" aria-label={detail ? 'Консультация' : 'Карусель услуг'}
+      tabIndex={detail ? undefined : 0}
+      onKeyDown={event => {
+        if (detail || (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight')) return
+        event.preventDefault()
+        move(event.key === 'ArrowLeft' ? -1 : 1)
+      }}>
+      {!detail && <span className="sr-only" aria-live="polite">
+        {index + 1} из {slides.length}. {active.title}
+      </span>}
+      <CatalogueCard key={detail ? active.title : index} slide={active} linkTitle={!detail}
+        compactTitle={compactTitle ?? (!desktop && index !== 0)} />
+      {!detail && <div className="consultation-controls pointer-events-none absolute flex justify-between">
+        <GlassArrows plain previousLabel="Предыдущий слайд" nextLabel="Следующий слайд" onMove={move} />
       </div>}
     </div>
   </section>

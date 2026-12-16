@@ -65,7 +65,18 @@
   .clinic-hours dd { line-height: 44px; text-transform: uppercase; }
   .clinic-directions h2 { white-space: pre-line; }
   .clinic-map, .clinic-directions { min-height: min(33.4375vw, 642px); }
-  .clinic-map { border: none; border-radius: min(4.583333vw, 88px); }
+  .clinic-map { border-radius: min(4.583333vw, 88px); }
+  .clinic-map::after {
+    content: '';
+    position: absolute;
+    inset: -6px;
+    pointer-events: none;
+    background: var(--color-secondary-background);
+    /* Figma 4901:61905. Keep the widget's attribution strip clear. */
+    mask-image: url('./assets/map-edge.svg'), linear-gradient(to top, transparent 40px, black 96px);
+    mask-size: 100% 100%;
+    mask-composite: intersect;
+  }
   .clinic-directions {
     position: relative;
     isolation: isolate;

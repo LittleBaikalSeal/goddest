@@ -66,3 +66,64 @@
   .service-prices .price-table { margin-top: 0; }
 }
 .service-prices .section-marquee + .catalogue-content { margin-top: calc(var(--page-gap) / 2); }
+
+@media (min-width: 960px) {
+  .service-prices[data-paginated] .price-table {
+    margin: 0 var(--catalogue-inset);
+    grid-auto-flow: column;
+    grid-template-rows: repeat(var(--price-rows), min(6.510417vw, 125px));
+    grid-auto-columns: minmax(0, 1fr);
+  }
+  .service-prices[data-paginated] .price-table:empty { display: none; }
+  .service-prices[data-paginated] .price-table li > img { width: min(4.635417vw, 89px); }
+  .service-prices[data-paginated] .price-table :is(.price-table-label p, .price-table-value, .price-new) {
+    font-size: clamp(12px, .833333vw, var(--text-figma-body-medium));
+    line-height: var(--leading-figma-body-medium);
+  }
+  .service-prices[data-paginated] .price-table-label small {
+    color: rgb(31 31 31 / var(--figma-Opacity-hint));
+    font: var(--font-weight-figma-medium) var(--text-figma-caption-regular)/var(--leading-figma-caption-regular) var(--font-figma-base), sans-serif;
+    letter-spacing: var(--tracking-figma-caption-regular);
+  }
+  .service-prices[data-paginated] .price-new { font-weight: var(--font-weight-figma-regular); }
+  .service-prices[data-paginated] .price-table .interior-button { margin-left: 0; }
+  .service-prices[data-paginated] .price-table-label + .interior-button { margin-left: auto; }
+  .service-prices[data-paginated] .catalogue-toolbar button {
+    height: 42px;
+    font: var(--font-weight-figma-semibold) var(--text-figma-button-large)/var(--leading-figma-button-large) var(--font-figma-base), sans-serif;
+  }
+  .price-pagination, .price-pagination > div { display: flex; justify-content: center; gap: var(--spacing-figma-s); }
+  .price-pagination { margin-top: var(--spacing-figma-4xl); gap: var(--spacing-figma-3xl); }
+  .price-pagination button {
+    display: grid;
+    place-items: center;
+    height: 42px;
+    min-width: 80px;
+    border: 1px solid var(--color-primary-dark);
+    border-radius: var(--radius-figma-max);
+    cursor: pointer;
+    font: var(--font-weight-figma-medium) var(--text-figma-button-medium)/var(--leading-figma-button-medium) var(--font-figma-base), sans-serif;
+  }
+  .price-pagination > button { min-width: 42px; }
+  .price-pagination > button::before {
+    content: '';
+    width: 8px;
+    height: 8px;
+    border-block-start: 2px solid;
+    border-inline-end: 2px solid;
+    rotate: 45deg;
+  }
+  .price-pagination > button:first-child::before { rotate: -135deg; }
+  .price-pagination button[aria-current] { background: var(--color-primary-dark); color: var(--color-primary-white); }
+  .price-pagination button:disabled { opacity: var(--figma-Opacity-hint); cursor: default; }
+}
+
+@media (min-width: 960px) {
+  .service-prices[data-bonus] .catalogue-content { margin-inline: var(--page-gutter); }
+  .service-prices[data-bonus] .price-table { margin-inline: 0; }
+  .service-prices[data-bonus] .price-table li { position: relative; border-bottom: 1px solid var(--color-secondary-gray); }
+  .service-prices[data-bonus] .price-table-value { color: black; }
+  .service-prices[data-bonus] .price-table-label a::after { content: ''; position: absolute; inset: 0; }
+  .service-prices[data-bonus] .interior-button { position: relative; letter-spacing: var(--tracking-figma-button-large); }
+  .service-prices[data-bonus] .price-pagination button:disabled { opacity: 1; }
+}

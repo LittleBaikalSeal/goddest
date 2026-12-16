@@ -1,7 +1,7 @@
 import { useDesktop } from '../shared/hooks/useDesktop'
-import { Prices, consultations, acnePrices } from '../features/prices'
+import { Prices, consultations, consultationCode, consultationSlugs, acnePrices } from '../features/prices'
 import { Articles } from '../features/articles'
-import { Promotions } from '../features/promotions'
+import { BonusIntro, LoyaltyPage, Promotions } from '../features/promotions'
 import { Header } from './layout/Header'
 import { Works } from '../features/works/site'
 import { Reviews } from '../features/reviews/site'
@@ -11,11 +11,28 @@ import { Hero } from '../features/home'
 import { Booking } from '../features/booking'
 import { Footer } from '../features/footer'
 
+const consultationSlides = consultations.map(([name, price, code = consultationCode], index) => ({
+  title: index === 0 ? 'Интегративная консультация' : name,
+  price,
+  code,
+  href: `/services/${consultationSlugs[index]}`,
+}))
+
+export function LoyaltySitePage() {
+  const desktop = useDesktop()
+  if (!desktop) return <LoyaltyPage />
+  return <>
+    <BonusIntro />
+    <Prices catalogue related paginated bonus />
+    <Promotions services />
+  </>
+}
+
 export function ServicesPage() {
   return <>
-    <ServiceCatalogueHero />
-    <Prices catalogue />
-    <Promotions />
+    <ServiceCatalogueHero mobileSlides={consultationSlides} />
+    <Prices catalogue paginated />
+    <Promotions services />
   </>
 }
 
@@ -28,10 +45,10 @@ export function PricesPage() {
 
 export function ConsultationPage({ index }: { index: number }) {
   return <>
-    <ServiceCatalogueHero selected={index} />
+    <ServiceCatalogueHero detail={consultationSlides[index]} compactTitle={index !== 0} />
     <ConsultationInfo title={consultations[index][0]} />
-    <Prices catalogue related entries={consultations.filter((_, i) => i !== index)} />
     <Works showcase />
+    <Prices catalogue related entries={consultations.filter((_, i) => i !== index)} />
     <Promotions />
   </>
 }
@@ -57,8 +74,8 @@ export function HomePage() {
         <Works showcase={desktop} />
         <Specialists />
         <Services />
-        <Reviews />
-        <Promotions />
+        <Reviews homeDesktop={desktop} />
+        <Promotions homeDesktop={desktop} />
         <Articles />
         <Booking decorated />
       </main>

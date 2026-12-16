@@ -18,10 +18,16 @@ export type PortraitSettings = Record<string, Partial<Record<PortraitRole, Place
 
 function portraitStyle(profile: SpecialistProfile, role: PortraitRole, settings: PortraitSettings) {
   const placement = settings[profile.surname]?.[role]
+  const frame = profile.homePortrait?.role === role ? profile.homePortrait : undefined
+  const scale = (placement?.scale ?? 100) / 100
   const design = role === 'catalogue' ? catalogue[profile.surname]?.portrait : undefined
   return {
-    '--portrait-width': profile.portraitWidth * (placement?.scale ?? 100) / 100,
-    '--catalogue-width': design && `${design.width * (placement?.scale ?? 100) / 100 / 19.2}cqw`,
+    '--portrait-width': profile.portraitWidth * scale,
+    '--home-left': frame && `${frame.x / 19.2}cqw`,
+    '--home-top': frame && `${frame.y / 19.2}cqw`,
+    '--home-width': frame && `${frame.width * scale / 19.2}cqw`,
+    '--home-height': frame && `${frame.height * scale / 19.2}cqw`,
+    '--catalogue-width': design && `${design.width * scale / 19.2}cqw`,
     '--catalogue-left': design && `${design.x / 19.2}%`,
     '--catalogue-top': design && `${design.y / 10.8}%`,
     '--face-offset': `-${profile.faceCenter}%`,
@@ -36,9 +42,9 @@ function Portraits({ profile, next, settings, entering, finish }: {
 }) {
   const motion = finish ? 'portrait-exit' : entering ? 'portrait-enter' : ''
   return <>
-    {next && <img className={`specialist-secondary ${motion}`} style={portraitStyle(next, 'secondary', settings)}
+    {next && <img className={`specialist-secondary ${motion}`} data-framed={next.homePortrait?.role === 'secondary'} style={portraitStyle(next, 'secondary', settings)}
       src={next.photo} alt="" loading={motion ? 'eager' : 'lazy'} />}
-    <img className={`specialist-primary ${motion}`} style={portraitStyle(profile, 'primary', settings)}
+    <img className={`specialist-primary ${motion}`} data-framed={profile.homePortrait?.role === 'primary'} style={portraitStyle(profile, 'primary', settings)}
       src={profile.photo} alt={finish ? '' : profile.surname + ' ' + profile.given}
       loading={motion ? 'eager' : 'lazy'} onAnimationEnd={finish} />
   </>

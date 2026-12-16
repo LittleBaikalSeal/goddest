@@ -30,13 +30,13 @@ export function WorksGallery() {
 
   return (
     <>
-      {desktop ? <CatalogueIntro spacious title="Работы" subtitle="До - после" /> : <PageHeading title="Работы" subtitle="До — после" />}
+      {desktop ? <CatalogueIntro spacious title="Работы" subtitle="До - после" description="Реальные результаты наших пациентов" /> : <PageHeading title="Работы" subtitle="До — после" />}
       <section className="catalogue-content works-catalogue" aria-label="Фотографии работ">
         <CatalogueToolbar label="Найти работу" query={query} onChange={setQuery}>
           <CategoryFilters label="Категории работ" getLabel={workCategoryLabel} categories={categories} active={category} onChange={setCategory} />
         </CatalogueToolbar>
         {error && <CatalogueMessage>Не удалось обновить работы. Повторим загрузку автоматически.</CatalogueMessage>}
-        {featured && desktop && <WorksCarousel key={category + term} items={visible} loading={false} showDetails />}
+        {featured && desktop && <WorksCarousel key={category + term} items={visible} loading={false} catalogue />}
         {featured && !desktop && (
           <>
             <div className="works-catalogue-feature" data-previews={Math.min(previews.length, 2)}>

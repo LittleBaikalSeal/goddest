@@ -3,6 +3,7 @@ import { SectionMarquee } from '../../../shared/ui/SectionMarquee'
 import { GlassArrows } from '../../../shared/ui/glass/GlassArrowButton'
 import { promotions as allOffers, type Offer } from '../data'
 import { useCarouselDrag } from '../../../shared/hooks/useCarouselDrag'
+import { useDesktop } from '../../../shared/hooks/useDesktop'
 import glow from '../assets/promo-glow.svg'
 import darkArrow from '../assets/booking-dark.svg'
 import lightArrow from '../assets/booking-light.svg'
@@ -22,7 +23,9 @@ const deadline = new Intl.DateTimeFormat('ru', {
   day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC',
 })
 
-export function Promotions({ exclude, bare = false, bookingHref = "#booking" }: { exclude?: Offer; bare?: boolean; bookingHref?: string }) {
+export function Promotions({ homeDesktop = false, services = false, exclude, bare = false, fullTitle = false, bookingHref = "#booking" }: { homeDesktop?: boolean; services?: boolean; exclude?: Offer; bare?: boolean; fullTitle?: boolean; bookingHref?: string }) {
+  const desktop = useDesktop()
+  const showEffects = bare || homeDesktop || (services && desktop)
   const promotions = allOffers.filter(item => item !== exclude)
   const { position, deck, gestures, align } = useCarouselDrag(promotions.length,
     () => window.matchMedia('(max-width: 959px)').matches ? -1 : -0.265,
@@ -34,7 +37,7 @@ export function Promotions({ exclude, bare = false, bookingHref = "#booking" }: 
   const turn = (direction: number) => align(active + direction)
 
   return (
-    <section id="promotions" aria-labelledby="promotions-heading" className="promotions overflow-hidden" data-bare={bare}>
+    <section id="promotions" aria-labelledby="promotions-heading" className="promotions overflow-hidden" data-bare={bare} data-services={services}>
       <h2 id="promotions-heading" className="sr-only">Акции</h2>
       {!bare && <SectionMarquee centered title="Акции" subtitle="Протоколы" />}
       <div ref={stage} className="promo-stage" tabIndex={0} role="region" aria-label="Карусель акций" onKeyDown={event => {
@@ -62,20 +65,22 @@ export function Promotions({ exclude, bare = false, bookingHref = "#booking" }: 
             return (
               <article key={index} className="promo-card" style={style}
                 data-position={center ? 'center' : offset < 0 ? 'left' : 'right'} inert={!center}>
-                {bare && <img className="promo-glow" src={glow} alt="" />}
+                {showEffects && <img className="promo-glow" src={glow} alt="" />}
                 <img className="promo-art" data-product={offer.id} src={offer.image} alt="" loading="lazy" />
-                {bare && <div className="promo-blur" aria-hidden="true">
-                  <img className="promo-art" data-product={offer.id} src={offer.image} alt="" />
+                {showEffects && <div className="promo-blur" aria-hidden="true">
+                  <img className="promo-art" data-product={offer.id} src={offer.image} alt="" loading="lazy" />
                 </div>}
                 <div className="promo-copy">
-                  <time dateTime={offer.expires}>До {deadline.format(new Date(offer.expires)).replace(' г.', '')}</time>
-                  <h3 aria-live={center ? 'polite' : undefined}>{offer.title}</h3>
+                  <time dateTime={offer.expires}>До {desktop
+                    ? offer.expires.split('-').reverse().join('.')
+                    : deadline.format(new Date(offer.expires)).replace(' г.', '')}</time>
+                  <h3 aria-live={center ? 'polite' : undefined}>{desktop && !fullTitle ? offer.cardTitle ?? offer.title : offer.title}</h3>
                   <p>{offer.description}</p>
                 </div>
                 <div className="promo-footer">
                   <div className="promo-price">{offer.price} <del>{offer.oldPrice}</del></div>
                   <div className="promo-actions">
-                    <a className="promo-terms" href={`/promotions/${offer.id}`}>Условия</a>
+                    <a className="promo-terms" href={`/promotions/${offer.id}`}>{desktop ? 'Подробнее' : 'Условия'}</a>
                     <a href={bookingHref}>
                       Записаться <span><img src={center ? lightArrow : darkArrow} alt="" /></span>
                     </a>

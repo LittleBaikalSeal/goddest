@@ -189,6 +189,28 @@
 @media (min-width: 960px) {
   .article-pinned-ribbon--right { left: 462.42em; top: 256.92em; width: 1418em; height: auto; transform: none; }
   .article-pinned-portrait { left: -40em; top: 21em; width: 1382em; transform: none; }
+  /* Figma clips the ribbon at the page edge, 40 design pixels beyond the card. */
+  .home-page .article-pinned {
+    overflow: visible;
+    clip-path: inset(0 -40em 0 0 round 96em 0 0 96em);
+  }
+  .home-page .article-pinned-art {
+    right: -40em;
+    background: var(--color-secondary-background);
+  }
+  .home-page .article-pinned-ribbon--right {
+    /* Both desktop exports have opaque backgrounds. Composite the ribbon above the photo. */
+    z-index: 1;
+    mix-blend-mode: darken;
+    left: 462.418em;
+    top: 256.992em;
+    width: 1417.582em;
+    height: 597.148em;
+  }
+  :is(.home-page, .article-banner--list) .article-pinned-label span { font-size: 16em; line-height: 1.5; }
+  :is(.home-page, .article-banner--list) .article-pinned-video-still { left: 0; top: -19em; width: 340em; height: 453em; }
+  .home-page .article-navigation { inset-inline: 72em; }
+  :is(.home-page, .article-banner--list) :is(.article-pinned-copy, .article-card-copy) p { opacity: var(--figma-Opacity-secondary); }
   .article-pinned-side { width: 836em; text-transform: uppercase; }
   .article-card-copy { width: 616em; text-transform: uppercase; }
   .article-card-copy p { font: 400 16em/1.5 Geologica, sans-serif; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }

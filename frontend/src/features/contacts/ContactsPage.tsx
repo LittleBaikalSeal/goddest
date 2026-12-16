@@ -12,7 +12,8 @@ import reception from './assets/reception.webp'
 import treatment from './assets/treatment-room.webp'
 import light from './assets/light-room.webp'
 import purple from './assets/purple-room.webp'
-import mapDetail from './assets/city.webp'
+import { YandexMap } from '../../shared/ui/YandexMap'
+import { clinicMapUrl } from './mapConfig'
 import city from './assets/ulyanovsk.webp'
 import plus from './assets/plus.svg'
 import minus from './assets/minus.svg'
@@ -80,14 +81,18 @@ export function ContactsPage() {
           </div>}
         </article>
         <div className="clinic-map">
-          <img className="clinic-map-art" src={desktop ? mapDetail : city} alt="Ульяновск на карте" style={{ scale: zoom }} />
-          <div className="clinic-map-controls">
-            <div>
-              <button type="button" onClick={() => setZoom(value => Math.min(2, value + .25))} disabled={zoom === 2} aria-label="Увеличить карту"><img src={plus} alt="" /></button>
-              <button type="button" onClick={() => setZoom(value => Math.max(1, value - .25))} disabled={zoom === 1} aria-label="Уменьшить карту"><img src={minus} alt="" /></button>
+          {desktop ? (
+            <YandexMap src={clinicMapUrl(active)} title={`Яндекс Карты — Ульяновск, ${active.address}`} />
+          ) : <>
+            <img className="clinic-map-art" src={city} alt="Ульяновск на карте" style={{ scale: zoom }} />
+            <div className="clinic-map-controls">
+              <div>
+                <button type="button" onClick={() => setZoom(value => Math.min(2, value + .25))} disabled={zoom === 2} aria-label="Увеличить карту"><img src={plus} alt="" /></button>
+                <button type="button" onClick={() => setZoom(value => Math.max(1, value - .25))} disabled={zoom === 1} aria-label="Уменьшить карту"><img src={minus} alt="" /></button>
+              </div>
+              <a href={active.mapUrl} target="_blank" rel="noreferrer" aria-label="Проложить маршрут" title="Проложить маршрут"><img src={location} alt="" /></a>
             </div>
-            <a href={active.mapUrl} target="_blank" rel="noreferrer" aria-label="Проложить маршрут" title="Проложить маршрут"><img src={location} alt="" /></a>
-          </div>
+          </>}
         </div>
       </div>
     </section>

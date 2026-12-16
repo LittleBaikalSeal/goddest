@@ -95,4 +95,17 @@
   .footer-wordmark { top: 0; width: 100%; height: 100%; }
   .footer-bottom { padding-top: 41px; text-transform: uppercase; }
   .footer-bottom::before { inset-inline: calc(-40px - var(--page-gutter)); }
+  .home-page .footer-bottom {
+    grid-template-columns: 341px auto 328px;
+    justify-content: space-between;
+  }
+  .home-page .footer-credit-preposition { display: none; }
+  .home-page .footer-credit > span:last-child { gap: var(--spacing-figma-s); }
+  .interior-page[data-layout="services"] .footer-main { padding-bottom: var(--spacing-figma-3xl); }
+  .interior-page[data-layout="services"] .footer-bottom {
+    grid-template-columns: auto auto 328px;
+    justify-content: space-between;
+  }
+  .interior-page[data-layout="services"] .footer-credit-preposition { display: none; }
+  .interior-page[data-layout="services"] .footer-credit > span:last-child { gap: var(--spacing-figma-s); }
 }

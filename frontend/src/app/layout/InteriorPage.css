@@ -20,6 +20,25 @@
   .interior-page:has(main > .catalogue-intro:not([data-spacious="true"])) > .hero-header {
     margin-inline: calc(2 * var(--catalogue-inset));
   }
+  .interior-page:is([data-layout="services"], [data-layout="promotions"], [data-layout="reviews"], [data-layout="articles"], [data-layout="jobs"], [data-layout="legal"], [data-layout="loyalty"]) > .hero-header { margin-inline: var(--catalogue-inset); }
+  .interior-page:is([data-layout="promotions"], [data-layout="reviews"], [data-layout="articles"], [data-layout="loyalty"]) {
+    --booking-panel-min-height: 825em;
+    --booking-form-width: 704em;
+    --booking-form-padding: 64em;
+    --booking-intro-copy-width: 954em;
+  }
+  .interior-page[data-layout="about"] {
+    --booking-panel-width: 1856em;
+    --booking-body-gap: var(--spacing-figma-4xl);
+    --section-marquee-padding: var(--spacing-figma-4xl);
+  }
+  .interior-page[data-layout="about"] > .hero-header { margin-inline: var(--page-gutter); }
   .interior-page > main:has(> .catalogue-intro) { padding-top: var(--intro-gap); }
   .interior-page > main > .catalogue-intro { margin-bottom: calc(-1 * var(--intro-gap)); }
+}
+
+@media (min-width: 1600px) {
+  .interior-page:is([data-layout="about"], [data-layout="loyalty"]) .hero-navigation { flex-basis: 848px; }
+  .interior-page:is([data-layout="services"], [data-layout="articles"], [data-layout="jobs"], [data-layout="legal"]) .hero-navigation { flex: 0 0 auto; }
+  .interior-page:is([data-layout="services"], [data-layout="articles"], [data-layout="jobs"], [data-layout="legal"]) .hero-navigation ul { gap: var(--spacing-figma-4xl); }
 }

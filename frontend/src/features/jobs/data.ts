@@ -1,6 +1,6 @@
 const terms = {
   available: true, salary: '50.000', employment: 'Официальное по ТК РФ',
-  schedule: 'По согласованию', format: 'По согласованию',
+  schedule: 'По согласованию', format: 'По согласованию', category: 'Консультации',
 }
 
 export type Job = typeof terms & { slug: string; title: string; intro: string; description: string }
@@ -11,8 +11,7 @@ export const jobs: Job[] = [
   { ...terms, slug: 'massage-therapist', intro: 'Станьте массажистом клиники «Богиня»', title: 'Массажист', description: 'Клиника «Богиня» приглашает в команду опытного массажиста, владеющего различными техниками массажа. Мы ценим профессионализм, ответственное отношение к работе и заботу о клиентах.' },
 ]
 
-// Keep the existing filter labels until vacancies have their own categories.
 export const jobCategories = [
-  'Консультации', 'Контурная пластика', 'Биоревитализанты',
+  terms.category, 'Контурная пластика', 'Биоревитализанты',
   'Плазмотерапия', 'Коллагенотерапия', 'Нити', 'Эпигенетика',
 ]

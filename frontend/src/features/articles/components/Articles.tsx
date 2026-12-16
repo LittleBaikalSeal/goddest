@@ -8,7 +8,7 @@ import { GlassArrows } from '../../../shared/ui/glass/GlassArrowButton'
 import { useCarouselDrag } from '../../../shared/hooks/useCarouselDrag'
 import { articles } from '../data'
 import { articlePosition } from '../carousel'
-import { drawArticleBackdrop } from './drawArticleBackdrop'
+import { drawArticleBackdrop, drawVideoBackdrop } from './drawArticleBackdrop'
 import pin from '../assets/pin.svg'
 import pinnedPortrait from '../assets/pinned-portrait.png'
 import pinnedVideoPreview from '../assets/pinned-video-preview.webp'
@@ -29,7 +29,7 @@ export function Articles() {
       <h2 id="articles-heading" className="sr-only">Статьи и новости</h2>
       <SectionMarquee centered title="Статьи" subtitle="Новости" />
       <div className="articles-body">
-        <PinnedArticle />
+        <PinnedArticle home />
 
         <div ref={stage} className="article-stage" role="region" aria-label="Карусель статей" tabIndex={0} onKeyDown={event => {
           if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
@@ -71,18 +71,20 @@ export function Articles() {
           <span className="sr-only" role="status">Публикация {wrap(active) + 1} из {articles.length}</span>
         </div>
 
-        <div className="article-actions">
+        {!desktop && <div className="article-actions">
           <a className="article-all" href="/articles">Все статьи</a>
           <a href="#booking">Записаться <span><img src={bookingArrow} alt="" /></span></a>
-        </div>
+        </div>}
       </div>
     </section>
   )
 }
 
-export function PinnedArticle() {
+export function PinnedArticle({ home = false }: { home?: boolean }) {
   const desktop = useDesktop()
   const pinned = useRef<HTMLElement>(null)
+  const preview = useRef<HTMLImageElement>(null)
+  const usePreview = home && desktop
   const [playing, setPlaying] = useState(false)
   const first = articles.find(item => item.pinned)
   if (!first) return null
@@ -119,11 +121,11 @@ export function PinnedArticle() {
                 preload="none"
               />
             )}
-            <img className="article-pinned-video-still" hidden={playing} src={pinnedVideoPreview} alt="" loading="lazy" />
+            <img ref={preview} className="article-pinned-video-still" hidden={playing} src={pinnedVideoPreview} alt="" loading="lazy" />
             <div className="article-play" hidden={playing}>
               <GlassIconButton
-                backgroundRef={pinned}
-                drawBackdrop={drawArticleBackdrop}
+                backgroundRef={usePreview ? preview : pinned}
+                drawBackdrop={usePreview ? drawVideoBackdrop : drawArticleBackdrop}
                 ariaLabel={first.video ? 'Смотреть видео публикации' : 'Видео публикации пока недоступно'}
                 disabled={!first.video}
                 onClick={() => setPlaying(true)}

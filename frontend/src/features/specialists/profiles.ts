@@ -15,10 +15,21 @@ import maryam from './assets/yakubovskaya-full.webp'
 import victoria from './assets/tegerlina.webp'
 
 // Portrait width in head heights, and horizontal face center as a percentage of the photo.
-export type SpecialistProfile = { surname: string; given: string; photo: string; portraitWidth: number; faceCenter: number; description?: string; tags?: string[]; video?: boolean }
+export type SpecialistProfile = {
+  surname: string
+  given: string
+  photo: string
+  portraitWidth: number
+  faceCenter: number
+  // Coordinates within the 1920 × 814 stage, for the role shown in Figma.
+  homePortrait?: { role: 'primary' | 'secondary'; x: number; y: number; width: number; height: number }
+  description?: string
+  tags?: string[]
+  video?: boolean
+}
 export const specialistProfiles: SpecialistProfile[] = [
-  { surname: 'Якубовская', given: 'Марьям Маратовна', photo: maryam, portraitWidth: 1.81, faceCenter: 49, description: 'Врач-косметолог, дерматолог, терапевт.', tags: ['Дерматолог', 'Врач-косметолог', 'Терапевт'], video: true },
-  { surname: 'Тегерлина', given: 'Виктория Витальевна', photo: victoria, portraitWidth: 2.23, faceCenter: 48, video: true },
+  { surname: 'Якубовская', given: 'Марьям Маратовна', photo: maryam, homePortrait: { role: 'primary', x: 759, y: 19, width: 668, height: 1189 }, portraitWidth: 1.81, faceCenter: 49, description: 'Врач-косметолог, дерматолог, терапевт.', tags: ['Дерматолог', 'Врач-косметолог', 'Терапевт'], video: true },
+  { surname: 'Тегерлина', given: 'Виктория Витальевна', photo: victoria, homePortrait: { role: 'secondary', x: 1208, y: 109, width: 629, height: 855 }, portraitWidth: 2.23, faceCenter: 48, video: true },
   { surname: 'Красноярская', given: 'Юлия Сергеевна', photo: portrait1807, portraitWidth: 2.65, faceCenter: 44, tags: ['Дерматолог', 'Врач-косметолог'], video: true },
   { surname: 'Курова', given: 'Оксана Валерьевна', photo: portrait1850, portraitWidth: 2.82, faceCenter: 36, tags: ['Дерматолог', 'Косметолог'], video: true },
   { surname: 'Благовская', given: 'Юлия Викторовна', photo: portrait1893, portraitWidth: 2.22, faceCenter: 49, tags: ['Дерматолог', 'Врач-косметолог'], video: true },

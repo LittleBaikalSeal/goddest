@@ -4,7 +4,7 @@
   gap: var(--spacing-figma-xl);
   width: min(19.375vw, 372px);
   height: 42px;
-  padding: var(--spacing-figma-x0) var(--spacing-figma-l) var(--spacing-figma-x0) var(--spacing-figma-x0);
+  padding: var(--spacing-figma-x0) var(--search-padding-end, var(--spacing-figma-l)) var(--spacing-figma-x0) var(--spacing-figma-x0);
   border: 1px solid var(--color-primary-dark);
   border-radius: var(--radius-figma-max);
   font: var(--font-weight-figma-medium) 14px/18px var(--font-figma-base), sans-serif;
@@ -14,8 +14,8 @@
   display: grid;
   place-items: center;
   flex: none;
-  width: 36px;
-  height: 36px;
+  width: var(--search-icon-size, 36px);
+  height: var(--search-icon-size, 36px);
   border-radius: 50%;
   color: var(--color-primary-white);
   background: var(--color-primary-dark);
@@ -33,7 +33,7 @@
 }
 @media (min-width: 960px) {
   :where(.catalogue-toolbar) .site-search {
-    gap: var(--spacing-figma-m);
+    gap: var(--catalogue-search-gap, var(--spacing-figma-m));
     font: var(--font-weight-figma-regular) var(--text-figma-body-medium)/var(--leading-figma-body-medium) var(--font-figma-base), sans-serif;
     letter-spacing: 0;
   }

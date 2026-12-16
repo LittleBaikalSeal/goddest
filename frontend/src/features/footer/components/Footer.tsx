@@ -66,7 +66,7 @@ export function Footer() {
       <div className="footer-bottom grid items-center gap-6">
         <p>Лицензия №Л041-01188-73/00755541 от 01.11.2023г.</p>
         <p className="footer-credit flex items-center justify-center gap-3">
-          <span>Создано в</span>
+          <span>Создано<span className="footer-credit-preposition"> в</span></span>
           <span className="flex items-center gap-1"><img src={studio} width="18" height="18" alt="" />ignatovich.studio</span>
         </p>
         <div className="footer-legal"><a href="/legal">Правовая информация</a></div>

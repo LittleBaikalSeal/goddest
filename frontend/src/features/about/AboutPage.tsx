@@ -24,6 +24,7 @@ import zap from './assets/zap.svg'
 import director from './assets/director.webp'
 import directorStar from './assets/director-star.svg'
 import file from './assets/director-file.svg'
+import { AboutDesktop } from './AboutDesktop'
 import './AboutPage.css'
 
 const values = [
@@ -63,7 +64,10 @@ function AboutRows({ items }: { items: ReadonlyArray<readonly [string, string, s
   </div>
 }
 
-export function AboutPage() {
+export function AboutPage({ promotions }: { promotions: ReactNode }) {
+  const desktop = useDesktop()
+  if (desktop) return <AboutDesktop promotions={promotions} />
+
   return <>
     <h1 className="sr-only">О центре</h1>
     <div className="about-team" aria-label="Команда клиники">
@@ -134,3 +138,5 @@ export function AboutPage() {
     <ClinicGallery />
   </>
 }
+import type { ReactNode } from 'react'
+import { useDesktop } from '../../shared/hooks/useDesktop'

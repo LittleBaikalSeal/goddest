@@ -1,6 +1,5 @@
 import { useRef, useState } from 'react'
 import { useCarouselDrag } from '../../../shared/hooks/useCarouselDrag'
-import { SectionActions } from '../../../shared/ui/SectionActions'
 import { GlassArrows } from '../../../shared/ui/glass/GlassArrowButton'
 import type { Work } from '../types'
 import { BeforeAfterSlider } from './BeforeAfterSlider'
@@ -19,7 +18,7 @@ function cardTransform(offset: number) {
   return `translate(-50%, -50%) translateX(${x}em) rotateY(${-20 * tilt}deg) scale(${scale})`
 }
 
-export function WorksCarousel({ items, loading, showDetails = false, showcase = false }: { showcase?: boolean; items: readonly Work[]; loading: boolean; showDetails?: boolean }) {
+export function WorksCarousel({ items, loading, catalogue = false, showcase = false }: { showcase?: boolean; items: readonly Work[]; loading: boolean; catalogue?: boolean }) {
   const count = items.length
   const totalPages = Math.max(1, showcase ? count : Math.ceil(count / PAGE_SIZE))
   const [page, setPage] = useState(0)
@@ -78,9 +77,6 @@ export function WorksCarousel({ items, loading, showDetails = false, showcase = 
               preview={showcase && index !== 0}
               variant={showcase ? 'showcase' : 'grid'}
             />
-            {showDetails && <div className="works-card-actions">
-              <SectionActions title={item.service || item.title} description={item.description || item.title} />
-            </div>}
           </li>
         ))}
       </ul>
@@ -94,13 +90,25 @@ export function WorksCarousel({ items, loading, showDetails = false, showcase = 
           <p aria-live="polite" className="sr-only">
             Страница {currentPage + 1} из {totalPages}
           </p>
-          <div className="works-carousel-controls pointer-events-none absolute inset-x-0 top-1/2 flex -translate-y-1/2 justify-between">
+          {catalogue ? <nav className="works-pagination" aria-label="Страницы галереи">
+            <button type="button" className="works-pagination-arrow" aria-label="Предыдущие работы" onClick={() => turn(-1)}>
+              <span className="-rotate-90" aria-hidden="true" />
+            </button>
+            <div className="works-pagination-pages">
+              {Array.from({ length: totalPages }, (_, index) => <button key={index} type="button"
+                aria-label={`Страница ${index + 1}`} aria-current={index === currentPage ? 'page' : undefined}
+                onClick={() => setPage(index)}>{index + 1}</button>)}
+            </div>
+            <button type="button" className="works-pagination-arrow" aria-label="Следующие работы" onClick={() => turn(1)}>
+              <span className="rotate-90" aria-hidden="true" />
+            </button>
+          </nav> : <div className="works-carousel-controls pointer-events-none absolute inset-x-0 top-1/2 flex -translate-y-1/2 justify-between">
             <GlassArrows
               backgroundRef={grid} drawBackdrop={drawWorksBackdrop}
               previousLabel="Предыдущие работы" nextLabel="Следующие работы"
               onMove={turn}
             />
-          </div>
+          </div>}
         </>
       )}
     </div>

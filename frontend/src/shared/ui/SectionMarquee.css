@@ -1,7 +1,7 @@
 .section-marquee {
   --item-gap: var(--spacing-figma-5xl);
   overflow: hidden;
-  padding-block: var(--spacing-figma-5xl);
+  padding-block: var(--section-marquee-padding, var(--spacing-figma-5xl));
   border-block: 1px solid var(--color-secondary-gray);
   font: var(--text-figma-heder-h1)/var(--leading-figma-heder-h1) var(--font-figma-header), sans-serif;
   letter-spacing: var(--tracking-figma-heder-h1);

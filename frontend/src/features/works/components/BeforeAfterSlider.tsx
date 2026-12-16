@@ -101,7 +101,7 @@ export function BeforeAfterSlider({
       <div
         aria-hidden="true"
         className={isGrid
-          ? 'before-after__labels pointer-events-none absolute inset-x-[7%] top-[9.58%] z-20 flex items-start justify-between'
+          ? 'before-after__labels pointer-events-none absolute inset-x-[7%] top-[var(--comparison-label-top,9.58%)] z-20 flex items-start justify-between'
           : 'pointer-events-none absolute bottom-[7.62%] left-[7.11%] right-[7.11%] z-20 flex items-end justify-between'}
       >
         <span className="before-after__label">{liveGlass && <GlassSurface source={figure} variant="label" />}<span>После</span></span>

@@ -42,20 +42,53 @@
 }
 
 @media (min-width: 960px) {
-
-  .works-catalogue .works-card { position: relative; }
-  .works-card-actions {
-    position: absolute;
-    z-index: 31;
-    inset: auto 0 48px;
-    display: flex;
-    justify-content: center;
-    color: white;
-    opacity: 0;
-    pointer-events: none;
+  .catalogue-intro:has(+ .works-catalogue) > p,
+  .works-catalogue :is(.catalogue-toolbar, .before-after__label) {
+    font-variation-settings: 'CRSV' 0, 'SHRP' 0;
   }
-  .works-card-actions dialog { color: #1f1f1f; }
-  .works-card:hover .works-card-actions > div, .works-card:focus-within .works-card-actions > div { pointer-events: auto; }
-  .works-card-actions button { background: #1f1f1f; color: white; }
-  .works-card:is(:hover, :focus-within) .works-card-actions { opacity: 1; }
+
+  .works-catalogue .catalogue-toolbar {
+    align-items: center;
+    --search-padding-end: var(--spacing-figma-2xl);
+    --search-icon-size: 38px;
+  }
+
+  .works-pagination {
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+    gap: var(--spacing-figma-3xl);
+    margin-top: var(--spacing-figma-4xl);
+  }
+  .works-pagination-pages {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: var(--spacing-figma-s);
+  }
+  .works-pagination button {
+    display: grid;
+    place-items: center;
+    height: 42px;
+    border: 1px solid var(--color-primary-dark);
+    border-radius: var(--radius-figma-max);
+    cursor: pointer;
+  }
+  .works-pagination-pages button {
+    min-width: 80px;
+    padding-inline: var(--spacing-figma-xl);
+    font: var(--font-weight-figma-semibold) var(--text-figma-button-large)/var(--leading-figma-button-large) var(--font-figma-base), sans-serif;
+    letter-spacing: var(--tracking-figma-button-large);
+  }
+  .works-pagination button[aria-current='page'] {
+    color: var(--color-primary-white);
+    background: var(--color-primary-dark);
+  }
+  .works-pagination-arrow { width: 42px; flex: none; }
+  .works-pagination-arrow > span {
+    width: 24px;
+    height: 24px;
+    background: currentColor;
+    mask: url('../../../shared/assets/chevron-up.svg') center / contain no-repeat;
+  }
 }
