@@ -1,10 +1,9 @@
 import type { Review } from '../data'
 import '../../../shared/ui/glass/GlassArrowButton.css'
-import star from '../assets/star.svg'
+import star from '../../../shared/assets/rating-star.svg'
 import outline from '../assets/star-outline.svg'
 import yandex from '../assets/yandex.svg'
 import gisBase from '../assets/gis-base.svg'
-import gisFill from '../assets/gis-fill.svg'
 import gisMask from '../assets/gis-mask.svg'
 import gisDetail from '../assets/gis-detail.svg'
 import gisWordmark from '../assets/gis-wordmark.svg'
@@ -15,7 +14,7 @@ export function ReviewSource({ source }: { source: Review['source'] }) {
   return <span className="review-source" aria-label={source === '2gis' ? '2ГИС' : 'Яндекс'}>
     {source === 'yandex' ? <img src={yandex} alt="" className="review-yandex" /> : <span className="review-gis">
       <img className="review-gis-base" src={gisBase} alt="" />
-      <img className="review-gis-fill" src={gisFill} alt="" />
+      <img className="review-gis-fill" src={gisBase} alt="" />
       <span className="review-gis-detail" style={{ maskImage: `url(${gisMask})` }}><img src={gisDetail} alt="" /></span>
       <img className="review-gis-wordmark" src={gisWordmark} alt="" />
     </span>}
@@ -35,7 +34,7 @@ export function ReviewStars({ rating, onChange }: { rating: number; onChange?: (
   </span>
 }
 
-export function ReviewCard({ review, full = false, onOpenPhoto }: { review: Review; full?: boolean; onOpenPhoto?: (url: string, alt: string) => void }) {
+export function ReviewCard({ review, full = false, ribbon = false, onOpenPhoto }: { review: Review; full?: boolean; ribbon?: boolean; onOpenPhoto?: (url: string, alt: string) => void }) {
   return <article className={`review-card review-card--${review.variant}${full ? ' review-card--full' : ''}`}>
     <header className="review-author">
       <span className="review-avatar">{review.avatar ? <img src={review.avatar} alt="" loading="lazy" referrerPolicy="no-referrer" onError={event => { event.currentTarget.hidden = true }} /> : review.author.slice(0, 1)}</span>
@@ -57,7 +56,8 @@ export function ReviewCard({ review, full = false, onOpenPhoto }: { review: Revi
         {review.video && (full || !review.photos?.length) && (full ? <video data-review-video src={review.video.url} controls playsInline preload="none" onPlay={event => {
           document.querySelectorAll<HTMLVideoElement>('video[data-review-video]').forEach(video => { if (video !== event.currentTarget) video.pause() })
         }} /> : <span className="review-video" aria-label="Видеоотзыв">
-          <video src={`${review.video.url}#t=0.1`} muted playsInline preload="metadata" tabIndex={-1} />
+          {ribbon ? <canvas key={review.video.url} data-preview={review.video.url} /> :
+            <video src={`${review.video.url}#t=0.1`} muted playsInline preload="metadata" tabIndex={-1} />}
           <span className="review-play glass-arrow"><img src={play} alt="" /></span>
         </span>)}
 

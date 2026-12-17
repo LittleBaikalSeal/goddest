@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { createRequestId } from '../../../shared/api/createRequestId'
 import type { Contact } from '../../../../../shared/contacts.mjs'
 import type { StoredReview } from '../../../../../shared/reviews'
 import type { ReviewLimits, ReviewMedia } from '../../../../../shared/review-media'
@@ -35,6 +36,15 @@ export function ReviewsAdmin({ goHome, registerBack }: Props) {
     return () => controller.abort()
   }, [attempt])
 
+  function add() {
+    const id = createRequestId()
+    if (!id) {
+      setError('Не удалось создать отзыв. Откройте панель в обновлённом браузере.')
+      return
+    }
+    setEditing({ id, revision: null, contactId: '', source: 'manual', rating: 0, text: '', photos: [] })
+  }
+
   async function act(review: StoredReview, remove = false) {
     if (busy) return
     setBusy(true); setError('')
@@ -63,7 +73,7 @@ export function ReviewsAdmin({ goHome, registerBack }: Props) {
     {error && <p className="work-error" role="alert">{error} <button className="work-button" onClick={() => setAttempt(value => value + 1)}>Обновить список</button></p>}
     {!rows && !error && <p role="status">Загружаем отзывы…</p>}
     {rows && <button className="work-button" disabled={busy} onClick={() => { setRows(undefined); setAttempt(value => value + 1) }}>Обновить список</button>}
-    {rows && limits && <button className="work-button admin-action" disabled={busy || !contacts.length} onClick={() => setEditing({ id: crypto.randomUUID(), revision: null, contactId: '', source: 'manual', rating: 0, text: '', photos: [] })}>Добавить отзыв</button>}
+    {rows && limits && <button className="work-button admin-action" disabled={busy || !contacts.length} onClick={add}>Добавить отзыв</button>}
     {rows && !contacts.length && <p>Сначала добавьте филиал в разделе «Контакты».</p>}
     {rows?.length === 0 && <p className="admin-muted">Отзывов пока нет.</p>}
     {rows?.map(review => <article key={review.id} className="space-y-3 border-t border-[var(--admin-border)] pt-4">

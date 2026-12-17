@@ -1,7 +1,7 @@
 import { SectionMarquee } from '../../shared/ui/SectionMarquee'
 import chevron from '../../shared/assets/chevron-up.svg'
 import { InfoRow } from '../../shared/ui/InfoRows'
-import { ClinicGallery } from '../contacts'
+import { ClinicGallery } from '../contacts/site'
 import team1 from './assets/team-1.webp'
 import team2 from './assets/team-2.webp'
 import team3 from './assets/team-3.webp'
@@ -14,7 +14,7 @@ import training20 from './assets/training-20.webp'
 import drop from './assets/drop.svg'
 import user from './assets/userround.svg'
 import wand from './assets/wandsparkles.svg'
-import scroll from './assets/scrolltext.svg'
+import scroll from '../../shared/assets/scroll-text.svg'
 import shield from './assets/shieldcheck.svg'
 import link from './assets/link.svg'
 import languages from './assets/languages.svg'
@@ -22,7 +22,6 @@ import star from './assets/star.svg'
 import target from './assets/target.svg'
 import zap from './assets/zap.svg'
 import director from './assets/director.webp'
-import directorStar from './assets/director-star.svg'
 import file from './assets/director-file.svg'
 import { AboutDesktop } from './AboutDesktop'
 import './AboutPage.css'
@@ -125,7 +124,7 @@ export function AboutPage({ promotions }: { promotions: ReactNode }) {
     </section>
     <section className="about-director interior-content interior-section" aria-label="Обращение директора клиники">
       <div>
-        <p className="about-director-badge"><img src={directorStar} alt="" />Обращение директора клиники</p>
+        <p className="about-director-badge"><img src={star} alt="" />Обращение директора клиники</p>
         <h2>Мы улучшаем жизни пациентов — это и есть наша главная ценность</h2>
         <p>Мы используем цифровые технологии, качественные материалы и инструменты. Как хирург знаю: хороший инструмент — это быстрый, качественный и менее травматичный результат. Это аксиома.</p>
         <div className="info-rows">

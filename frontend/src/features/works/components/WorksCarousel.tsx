@@ -4,6 +4,7 @@ import { GlassArrows } from '../../../shared/ui/glass/GlassArrowButton'
 import type { Work } from '../types'
 import { BeforeAfterSlider } from './BeforeAfterSlider'
 import { drawWorksBackdrop } from './drawWorksBackdrop'
+import './WorksCarousel.css'
 
 const PAGE_SIZE = 4
 
@@ -44,7 +45,7 @@ export function WorksCarousel({ items, loading, catalogue = false, showcase = fa
   }
 
   return (
-    <div ref={deck} className="works-carousel-frame relative">
+    <div ref={deck} className="works-carousel-frame relative" data-showcase={showcase}>
       <ul
         ref={grid}
         id="works-carousel"

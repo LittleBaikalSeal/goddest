@@ -72,6 +72,8 @@ export const careArtwork: readonly Artwork[] = [
   { src: care2, frame: [565, 260, 279, 860] },
 ]
 
+const previews = import.meta.glob<string>('./assets/diplomas/*.webp', { eager: true, import: 'default' })
+
 export const diplomas = [
   { src: diploma1, width: 1970, height: 1385 },
   { src: diploma2, width: 2000, height: 1414 },
@@ -80,4 +82,11 @@ export const diplomas = [
   { src: diploma5, width: 2000, height: 1414 },
   { src: diploma6, width: 2000, height: 1414 },
   { src: diploma7, width: 1840, height: 1414 },
-]
+].map(({ src, width, height }, index) => {
+  const base = './assets/diplomas/diploma-' + (index + 1)
+  return {
+    original: src, width, height, src: previews[base + '-full.webp'],
+    srcSet: [previews[base + '-900.webp'] + ' 900w', previews[base + '-1350.webp'] + ' 1350w',
+      previews[base + '-full.webp'] + ' ' + width + 'w'].join(', '),
+  }
+})

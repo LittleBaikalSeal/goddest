@@ -1,3 +1,5 @@
+import { isRecord, isText } from '../../shared/api/validation'
+
 type BookingRequest = {
   requestId: string
   name: string
@@ -14,8 +16,10 @@ export async function sendBooking(payload: BookingRequest): Promise<void> {
     signal: AbortSignal.timeout(30_000),
     body: JSON.stringify(payload),
   })
-  const result: { error?: { message?: string } } | undefined = await response.json().catch(() => undefined)
-  if (!response.ok) {
-    throw new Error(result?.error?.message || 'Не удалось отправить заявку. Попробуйте позже или позвоните нам.')
+  const result: unknown = await response.json().catch(() => undefined)
+  if (response.status === 200 && isRecord(result) && result.ok === true && !('error' in result)) return
+  if (isRecord(result) && isRecord(result.error) && isText(result.error.message)) {
+    throw new Error(result.error.message)
   }
+  throw new Error('Отправка заявки не подтверждена. Попробуйте ещё раз или позвоните нам.')
 }

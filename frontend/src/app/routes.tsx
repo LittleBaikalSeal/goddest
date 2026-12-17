@@ -1,34 +1,68 @@
-import { AboutPage } from '../features/about'
-import { ContactsPage } from '../features/contacts'
-import { JobsPage, jobs } from '../features/jobs'
-import { LegalPage } from '../features/legal'
-import { bonusServices, consultations, consultationSlugs } from '../features/prices'
-import { ArticleDetail, ArticleList, articles } from '../features/articles'
-import { Promotions, PromotionsPage, getOffer } from '../features/promotions'
 import type { InteriorPageProps } from './layout/InteriorPage'
-import { WorksGallery } from '../features/works/site'
-import { ReviewsPage } from '../features/reviews/site'
-import { BonusServiceDetail, getService } from '../features/services/site'
-import { SpecialistsPage } from '../features/specialists/site'
-import { ConsultationPage, LoyaltySitePage, NotFoundPage, PricesPage, ServicePage, ServicesPage } from './pages'
 
-const pages: Record<string, InteriorPageProps> = {
-  '/services': { title: 'Услуги', active: 'Услуги', booking: 'decorated', layout: 'services', children: <ServicesPage /> },
-  '/works': { title: 'Работы — до и после', active: 'Услуги', booking: 'decorated', children: <WorksGallery /> },
-  '/specialists': { title: 'Специалисты', active: 'Специалисты', booking: 'desktop-decorated', children: <SpecialistsPage /> },
-  '/prices': { title: 'Цены', active: 'Цены', booking: 'decorated', children: <PricesPage /> },
-  '/promotions': { title: 'Акции', active: 'Акции', booking: 'decorated', layout: 'promotions', children: <PromotionsPage /> },
-  '/about': { title: 'О центре', active: 'О центре', booking: 'decorated', layout: 'about', children: <AboutPage promotions={<Promotions bare fullTitle />} /> },
-  '/reviews': { title: 'Отзывы', active: 'Отзывы', booking: 'desktop-decorated', layout: 'reviews', children: <ReviewsPage /> },
-  '/contacts': { title: 'Контакты', active: 'Контакты', booking: 'mobile-only', children: <ContactsPage /> },
-  '/articles': { title: 'Статьи', layout: 'articles', booking: 'desktop-only-decorated', children: <ArticleList /> },
-  '/jobs': { title: 'Вакансии', layout: 'jobs', children: <JobsPage /> },
-  '/loyalty': { title: 'Система лояльности', layout: 'loyalty', booking: 'desktop-only-decorated', children: <LoyaltySitePage /> },
-  '/legal': { title: 'Правовая информация', layout: 'legal', children: <LegalPage /> },
+const pages: Record<string, () => Promise<InteriorPageProps>> = {
+  '/services': async () => {
+    const { ServicesPage } = await import('./pages')
+    return { title: 'Услуги', active: 'Услуги', booking: 'decorated', layout: 'services', children: <ServicesPage /> }
+  },
+  '/works': async () => {
+    const { WorksGallery } = await import('../features/works/site')
+    return { title: 'Работы — до и после', active: 'Услуги', booking: 'decorated', children: <WorksGallery /> }
+  },
+  '/specialists': async () => {
+    const { SpecialistsPage } = await import('../features/specialists/site')
+    return { title: 'Специалисты', active: 'Специалисты', booking: 'desktop-decorated', children: <SpecialistsPage /> }
+  },
+  '/prices': async () => {
+    const [{ Prices }, { Promotions }] = await Promise.all([
+      import('../features/prices'), import('../features/promotions/showcase'),
+    ])
+    return {
+      title: 'Цены', active: 'Цены', booking: 'decorated',
+      children: <><Prices /><div className="interior-section"><Promotions /></div></>,
+    }
+  },
+  '/promotions': async () => {
+    const { PromotionsPage } = await import('../features/promotions')
+    return { title: 'Акции', active: 'Акции', booking: 'decorated', layout: 'promotions', children: <PromotionsPage /> }
+  },
+  '/about': async () => {
+    const [{ AboutPage }, { Promotions }] = await Promise.all([
+      import('../features/about'), import('../features/promotions/showcase'),
+    ])
+    return { title: 'О центре', active: 'О центре', booking: 'decorated', layout: 'about', children: <AboutPage promotions={<Promotions mode="about" />} /> }
+  },
+  '/reviews': async () => {
+    const { ReviewsPage } = await import('../features/reviews/site')
+    return { title: 'Отзывы', active: 'Отзывы', booking: 'desktop-decorated', layout: 'reviews', children: <ReviewsPage /> }
+  },
+  '/contacts': async () => {
+    const { ContactsPage } = await import('../features/contacts/site')
+    return { title: 'Контакты', active: 'Контакты', booking: 'mobile-only', children: <ContactsPage /> }
+  },
+  '/articles': async () => {
+    const { ArticleList } = await import('../features/articles')
+    return { title: 'Статьи', layout: 'articles', booking: 'desktop-only-decorated', children: <ArticleList /> }
+  },
+  '/jobs': async () => {
+    const { JobsPage } = await import('../features/jobs')
+    return { title: 'Вакансии', layout: 'jobs', children: <JobsPage /> }
+  },
+  '/loyalty': async () => {
+    const { LoyaltySitePage } = await import('./LoyaltySitePage')
+    return { title: 'Система лояльности', layout: 'loyalty', booking: 'desktop-only-decorated', children: <LoyaltySitePage /> }
+  },
+  '/legal': async () => {
+    const { LegalPage } = await import('../features/legal')
+    return { title: 'Правовая информация', layout: 'legal', children: <LegalPage /> }
+  },
 }
 
-function resolveDetail(group: string, slug: string): InteriorPageProps | undefined {
+async function resolveDetail(group: string, slug: string): Promise<InteriorPageProps | undefined> {
   if (group === 'loyalty') {
+    const [{ bonusServices }, { BonusServiceDetail }] = await Promise.all([
+      import('../features/prices/catalogue'), import('../features/services/bonus'),
+    ])
     const service = bonusServices.find(item => item.slug === slug)
     if (service) return {
       title: service.title + ' за баллы', booking: 'detail',
@@ -36,18 +70,28 @@ function resolveDetail(group: string, slug: string): InteriorPageProps | undefin
     }
   }
   if (group === 'services') {
+    const [{ consultations, consultationSlugs }, { getService }] = await Promise.all([
+      import('../features/prices/catalogue'), import('../features/services'),
+    ])
     const index = consultationSlugs.indexOf(slug)
-    if (index >= 0) return {
-      title: consultations[index][0], active: 'Услуги', booking: 'detail',
-      children: <ConsultationPage index={index} />,
+    if (index >= 0) {
+      const { ConsultationPage } = await import('./pages')
+      return {
+        title: consultations[index][0], active: 'Услуги', booking: 'detail',
+        children: <ConsultationPage index={index} />,
+      }
     }
     const service = getService(slug)
-    if (service) return {
-      title: service.title, active: 'Услуги', booking: 'inline',
-      children: <ServicePage slug={slug} service={service} />,
+    if (service) {
+      const { ServicePage } = await import('./ServicePage')
+      return {
+        title: service.title, active: 'Услуги', booking: 'inline',
+        children: <ServicePage slug={slug} service={service} />,
+      }
     }
   }
   if (group === 'promotions') {
+    const { getOffer, PromotionsPage } = await import('../features/promotions')
     const offer = getOffer(slug)
     if (offer) return {
       title: offer.title, active: 'Акции', booking: 'detail',
@@ -55,25 +99,32 @@ function resolveDetail(group: string, slug: string): InteriorPageProps | undefin
     }
   }
   if (group === 'jobs') {
+    const { jobs, JobsPage } = await import('../features/jobs')
     const job = jobs.find(item => item.slug === slug)
     if (job) return { title: job.title, layout: 'jobs', children: <JobsPage job={job} /> }
   }
   if (group === 'articles') {
+    const { articles, ArticleDetail } = await import('../features/articles')
     const article = articles.find(item => item.id === slug)
     if (article) return { title: article.title, children: <ArticleDetail article={article} /> }
   }
 }
 
-// The homepage has its own layout with the header inside Hero.
-export function resolveRoute(pathname: string): InteriorPageProps | null {
-  const path = pathname.replace(/\/$/, '')
-  if (!path) return null
-  if (Object.hasOwn(pages, path)) return pages[path]
+export async function resolveRoute(path: string): Promise<InteriorPageProps> {
+  if (Object.hasOwn(pages, path)) return pages[path]()
 
   const parts = path.split('/')
   if (parts.length === 3 && parts[0] === '' && parts[2]) {
-    const page = resolveDetail(parts[1], parts[2])
+    const page = await resolveDetail(parts[1], parts[2])
     if (page) return page
   }
-  return { title: 'Страница не найдена', children: <NotFoundPage /> }
+  return {
+    title: 'Страница не найдена',
+    children: (
+      <section className="interior-content text-center">
+        <h1 className="text-3xl">Страница не найдена</h1>
+        <a className="mt-8 inline-block underline" href="/">Вернуться на главную</a>
+      </section>
+    ),
+  }
 }

@@ -1,5 +1,5 @@
 // Figma 4260:2301 and I4260:2301;4132:1218; optical units need visual calibration.
-export const arrowGlass = {
+const arrowGlass = {
   refraction: .8,
   depth: 100,
   frost: 4,

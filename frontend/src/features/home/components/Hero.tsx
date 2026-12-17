@@ -1,6 +1,6 @@
 import type { CSSProperties, ReactNode } from 'react'
 import { useDesktop } from '../../../shared/hooks/useDesktop'
-import bookingDark from '../../../shared/assets/booking-dark.svg'
+import bookingDark from '../../../shared/assets/booking-arrow.svg'
 import bookingLight from '../../../shared/assets/booking-light.svg'
 import glowLeft from '../assets/glow-left.svg'
 import glowRight from '../assets/glow-right.svg'

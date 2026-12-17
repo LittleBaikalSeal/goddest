@@ -1,10 +1,12 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { lazy, useCallback, useEffect, useRef, useState } from 'react'
 import { telegram } from './telegram'
 import { useAdminSession } from './useAdminSession'
 import { ContactsAdmin } from './contacts/ContactsAdmin'
-import { WorksAdmin } from './works/WorksAdmin'
+import { ChunkBoundary } from '../../shared/ui/ChunkBoundary'
 import './admin.css'
-import { ReviewsAdmin } from './reviews/ReviewsAdmin'
+
+const WorksAdmin = lazy(() => import('./works/WorksAdmin').then(module => ({ default: module.WorksAdmin })))
+const ReviewsAdmin = lazy(() => import('./reviews/ReviewsAdmin').then(module => ({ default: module.ReviewsAdmin })))
 
 const sections = [
   { id: 'reviews', title: 'Отзывы', detail: 'Публикации пациентов и медиа' },
@@ -90,7 +92,13 @@ export function AdminApp() {
               {access.session.mode === 'development' && (
                 <p className="admin-muted mb-3 text-xs">Локальный режим</p>
               )}
-              {section?.id === 'reviews' ? <ReviewsAdmin goHome={goHome} registerBack={registerBack} /> : section?.id === 'works' ? <WorksAdmin goHome={goHome} registerBack={registerBack} /> : section?.id === 'contacts' ? <ContactsAdmin goHome={goHome} /> : section ? (
+              {section?.id === 'reviews' || section?.id === 'works' ? (
+                <ChunkBoundary key={section.id} className="admin-card space-y-4 rounded-3xl p-4">
+                  {section.id === 'reviews'
+                    ? <ReviewsAdmin goHome={goHome} registerBack={registerBack} />
+                    : <WorksAdmin goHome={goHome} registerBack={registerBack} />}
+                </ChunkBoundary>
+              ) : section?.id === 'contacts' ? <ContactsAdmin goHome={goHome} /> : section ? (
                 <section className="admin-card rounded-3xl p-5 sm:p-6">
                   <button
                     className="admin-action min-h-11 rounded-full px-5 text-sm"

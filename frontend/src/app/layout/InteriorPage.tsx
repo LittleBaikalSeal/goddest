@@ -32,7 +32,7 @@ export function InteriorPage({ title, active, booking, layout, children }: Inter
             detail={booking === 'detail'} catalogue={layout === 'services'} />
         )}
       </main>
-      <Footer />
+      <Footer variant={layout === 'services' ? 'services' : 'default'} />
     </div>
   )
 }

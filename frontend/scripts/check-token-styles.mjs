@@ -20,7 +20,7 @@ const fixtures = {
     before: '/before.png', after: '/after.png',
   })),
   '/api/reviews': Array.from({ length: 5 }, (_, i) => ({
-    id: String(i), author: 'Анна', source: 'manual', rating: 5, text: 'Спасибо!',
+    id: String(i), externalId: String(i), sourceUrl: '', author: 'Анна', source: 'manual', rating: 5, text: 'Спасибо!',
     branch: 'Ульяновск', date: '2026-01-01',
   })),
 }

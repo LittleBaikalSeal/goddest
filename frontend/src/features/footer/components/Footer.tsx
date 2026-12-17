@@ -25,9 +25,9 @@ function UnavailableLink({ children }: { children: string }) {
   return <button type="button" disabled title="Раздел или ссылка пока не добавлены">{children}</button>
 }
 
-export function Footer() {
+export function Footer({ variant = 'default' }: { variant?: 'default' | 'home' | 'services' }) {
   return (
-    <footer className="site-footer relative isolate overflow-hidden" aria-label="Подвал сайта">
+    <footer data-variant={variant} className="site-footer relative isolate overflow-hidden" aria-label="Подвал сайта">
       <img src={wordmark} alt="" aria-hidden="true" className="footer-wordmark pointer-events-none absolute -z-10" />
       <div className="footer-main flex items-start justify-between">
         <div className="footer-brand flex shrink-0 flex-col items-start gap-8">
@@ -67,7 +67,7 @@ export function Footer() {
         <p>Лицензия №Л041-01188-73/00755541 от 01.11.2023г.</p>
         <p className="footer-credit flex items-center justify-center gap-3">
           <span>Создано<span className="footer-credit-preposition"> в</span></span>
-          <span className="flex items-center gap-1"><img src={studio} width="18" height="18" alt="" />ignatovich.studio</span>
+          <span className="footer-studio flex items-center gap-1"><img src={studio} width="18" height="18" alt="" />ignatovich.studio</span>
         </p>
         <div className="footer-legal"><a href="/legal">Правовая информация</a></div>
       </div>

@@ -1,13 +1,14 @@
 import { useDesktop } from '../../shared/hooks/useDesktop'
 import { useState } from 'react'
 import { CategoryFilters } from '../../shared/ui/CategoryFilters'
+import { Pagination } from '../../shared/ui/Pagination'
 import { CatalogueMessage, CatalogueToolbar } from '../../shared/ui/CatalogueToolbar'
 import { CatalogueIntro, PageHeading } from '../../shared/ui/PageHeading'
 import doctor from './assets/doctor.png'
 import team from './assets/clinic-team.webp'
 import available from '../../shared/assets/available.svg'
-import coin from './assets/coin.svg'
-import check from './assets/check.svg'
+import coin from '../../shared/assets/coin.svg'
+import check from '../../shared/assets/check.svg'
 import zap from './assets/zap.svg'
 import star from './assets/star.svg'
 import portrait from './assets/portrait.webp'
@@ -58,19 +59,8 @@ function JobCatalogue({ excluded, desktop }: { excluded?: Job; desktop: boolean 
         {visible.map(job => <JobCard key={job.slug} job={job} desktop={desktop} />)}
       </ul>
       {!matching.length && <CatalogueMessage>Вакансии не найдены.</CatalogueMessage>}
-      {desktop && pageCount > 1 && <nav className="job-pagination" aria-label="Страницы вакансий">
-        <button type="button" className="job-page-arrow" aria-label="Предыдущая страница"
-          disabled={currentPage === 1} onClick={() => setPage(currentPage - 1)}><img src={chevron} alt="" className="-rotate-90" /></button>
-        <div>
-          {Array.from({ length: pageCount }, (_, index) => {
-            const number = index + 1
-            return <button key={number} type="button" aria-label={`Страница ${number}`} aria-current={currentPage === number ? 'page' : undefined}
-              onClick={() => setPage(number)}>{String(number).padStart(2, '0')}</button>
-          })}
-        </div>
-        <button type="button" className="job-page-arrow" aria-label="Следующая страница"
-          disabled={currentPage === pageCount} onClick={() => setPage(currentPage + 1)}><img src={chevron} alt="" className="rotate-90" /></button>
-      </nav>}
+      {desktop && <Pagination label="Страницы вакансий"
+        page={currentPage} pageCount={pageCount} onChange={setPage} />}
     </section>
   )
 }

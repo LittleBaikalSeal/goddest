@@ -117,23 +117,4 @@
     font: var(--font-weight-figma-semibold) var(--text-figma-button-large)/var(--leading-figma-button-large) var(--font-figma-base), sans-serif;
     letter-spacing: var(--tracking-figma-button-large);
   }
-
-  .job-pagination, .job-pagination > div { display: flex; justify-content: center; gap: var(--spacing-figma-s); }
-  .job-pagination { margin-top: var(--spacing-figma-4xl); gap: var(--spacing-figma-3xl); }
-  .job-pagination > div { flex-wrap: wrap; }
-  .job-pagination button {
-    display: grid;
-    place-items: center;
-    height: 42px;
-    min-width: 80px;
-    border: 1px solid var(--color-primary-dark);
-    border-radius: var(--radius-figma-max);
-    font: var(--font-weight-figma-semibold) var(--text-figma-button-large)/var(--leading-figma-button-large) var(--font-figma-base), sans-serif;
-    letter-spacing: var(--tracking-figma-button-large);
-    cursor: pointer;
-  }
-  .job-pagination .job-page-arrow { min-width: 42px; }
-  .job-page-arrow img { width: 20px; filter: invert(1); }
-  .job-pagination button[aria-current='page'] { background: var(--color-primary-dark); color: var(--color-primary-white); }
-  .job-pagination button:disabled { opacity: var(--figma-Opacity-hint); cursor: default; }
 }

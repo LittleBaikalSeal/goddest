@@ -1,4 +1,3 @@
-import { useLayoutEffect } from 'react'
 import { DetailHero } from '../../../shared/ui/DetailHero'
 import { InteriorLink } from '../../../shared/ui/InteriorLink'
 import masks from '../assets/aesthetics.webp'
@@ -17,10 +16,6 @@ const images: Record<string, string> = {
 type BonusService = { slug: string; title: string; price: string }
 
 export function BonusServiceDetail({ service }: { service: BonusService }) {
-  useLayoutEffect(() => {
-    if (window.location.hash === '#booking') document.getElementById('booking')?.scrollIntoView()
-  }, [])
-
   return <section className="service-detail interior-content" aria-label="Услуга за бонусные баллы">
     <DetailHero title={service.title} className="service-detail-hero"
       media={<img src={images[service.slug]} alt="" />}

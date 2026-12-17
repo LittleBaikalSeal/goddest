@@ -1,4 +1,5 @@
 import { useRef, useState, type FormEvent } from 'react'
+import { createRequestId } from '../../shared/api/createRequestId'
 import { sendBooking } from './api'
 
 export function useBookingForm(vacancy?: string) {
@@ -32,8 +33,9 @@ export function useBookingForm(vacancy?: string) {
     setBusy(true)
     setFailed(false)
     setMessage('')
-    requestId.current ??= crypto.randomUUID()
     try {
+      requestId.current ??= createRequestId()
+      if (!requestId.current) throw new Error('Не удалось создать номер заявки. Обновите страницу или откройте сайт в другом браузере.')
       await sendBooking({
         requestId: requestId.current,
         name: String(data.get('name') ?? '').trim(),

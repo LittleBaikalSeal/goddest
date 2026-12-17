@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { createRequestId } from '../../../shared/api/createRequestId'
 import { telegram } from '../telegram'
 import { listWorks, removeWork, saveWork, useWorkMedia, type Draft, type SavedWork } from './api'
 import { WorkEditor } from './WorkEditor'
@@ -11,10 +12,28 @@ type Dialog =
 
 const dateFormat = new Intl.DateTimeFormat('ru-RU', { dateStyle: 'medium' })
 
+function createThumbnailObserver() {
+  const listeners = new Map<Element, (nearby: boolean) => void>()
+  const observer = new IntersectionObserver(entries => {
+    for (const entry of entries) listeners.get(entry.target)?.(entry.isIntersecting)
+  }, { rootMargin: '400px 0px' })
+
+  return (card: Element, notify: (nearby: boolean) => void) => {
+    listeners.set(card, notify)
+    observer.observe(card)
+    return () => {
+      listeners.delete(card)
+      observer.unobserve(card)
+      if (!listeners.size) observer.disconnect()
+    }
+  }
+}
+
 export function WorksAdmin({ goHome, registerBack }: {
   goHome: () => void
   registerBack: (action: () => void) => () => void
 }) {
+  const [observeCard] = useState(createThumbnailObserver)
   const [works, setWorks] = useState<SavedWork[]>()
   const [reload, setReload] = useState(0)
   const [draft, setDraft] = useState<Draft>()
@@ -91,8 +110,13 @@ export function WorksAdmin({ goHome, registerBack }: {
   }
 
   function add() {
+    const id = createRequestId()
+    if (!id) {
+      setError('Не удалось создать работу. Откройте панель в обновлённом браузере.')
+      return
+    }
     edit({
-      id: crypto.randomUUID(), title: '', service: '', category: '',
+      id, title: '', service: '', category: '',
       description: '', status: 'draft', position: 0, revision: null,
     })
   }
@@ -163,7 +187,7 @@ export function WorksAdmin({ goHome, registerBack }: {
           {works && works.length > 0 && (
             <ul className="grid gap-3">
               {works.map((work) => (
-                <WorkCard key={work.id} work={work} busy={busy} onEdit={() => edit(work)}
+                <WorkCard key={work.id} observeCard={observeCard} work={work} busy={busy} onEdit={() => edit(work)}
                   onDelete={() => setDialog({ kind: 'delete', work })}
                   onUnpublish={() => setDialog({ kind: 'unpublish', work })}
                   onPreview={(publish) => setDialog({ kind: 'preview', work, publish })} />
@@ -209,24 +233,20 @@ export function WorksAdmin({ goHome, registerBack }: {
   )
 }
 
-function WorkCard({ work, busy, onEdit, onDelete, onUnpublish, onPreview }: {
+function WorkCard({ observeCard, work, busy, onEdit, onDelete, onUnpublish, onPreview }: {
+  observeCard: ReturnType<typeof createThumbnailObserver>
   work: SavedWork; busy: boolean; onEdit: () => void; onDelete: () => void;
   onUnpublish: () => void; onPreview: (publish: boolean) => void
 }) {
-  const before = useWorkMedia(work.id, work.before.asset.id, 'thumb')
-  const after = useWorkMedia(work.id, work.after.asset.id, 'thumb')
-  const images = [{ title: 'До', media: before }, { title: 'После', media: after }]
+  const [nearby, setNearby] = useState(false)
+  const attach = useCallback((card: HTMLLIElement | null) => {
+    if (card) return observeCard(card, setNearby)
+  }, [observeCard])
 
   return (
-    <li className="work-input space-y-3">
-      <div className="grid grid-cols-2 gap-2">
-        {images.map(({ title, media }) => (
-          <figure key={title} className="relative grid h-23 place-items-center overflow-hidden rounded-xl bg-[var(--admin-bg)]">
-            {media?.src && <img className="size-full object-cover" src={media.src} alt={title} />}
-            {media?.error && <span className="text-xs">Фото недоступно</span>}
-            <figcaption className="absolute bottom-1 left-1 rounded-full bg-black/70 px-2 py-1 text-[0.65rem] text-white">{title}</figcaption>
-          </figure>
-        ))}
+    <li ref={attach} className="work-input space-y-3">
+      <div className="grid h-23 grid-cols-2 gap-2">
+        {nearby && <WorkThumbnails work={work} />}
       </div>
       <div>
         <h2 className="text-lg font-medium">{work.title}</h2>
@@ -243,4 +263,18 @@ function WorkCard({ work, busy, onEdit, onDelete, onUnpublish, onPreview }: {
       </div>
     </li>
   )
+}
+
+function WorkThumbnails({ work }: { work: SavedWork }) {
+  const before = useWorkMedia(work.id, work.before.asset.id, 'thumb')
+  const after = useWorkMedia(work.id, work.after.asset.id, 'thumb')
+  const images = [{ title: 'До', media: before }, { title: 'После', media: after }]
+
+  return images.map(({ title, media }) => (
+    <figure key={title} className="relative grid h-23 place-items-center overflow-hidden rounded-xl bg-[var(--admin-bg)]">
+      {media?.src && <img className="size-full object-cover" src={media.src} alt={title} />}
+      {media?.error && <span className="text-xs">Фото недоступно</span>}
+      <figcaption className="absolute bottom-1 left-1 rounded-full bg-black/70 px-2 py-1 text-[0.65rem] text-white">{title}</figcaption>
+    </figure>
+  ))
 }

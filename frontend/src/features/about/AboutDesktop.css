@@ -123,7 +123,9 @@
 }
 .about-education-copy .interior-button { letter-spacing: var(--tracking-figma-button-large); }
 .about-diplomas .about-carousel-deck { overflow: clip; border-radius: 96em; background: var(--color-secondary-surface); }
-.about-diplomas .about-carousel-slide > img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.about-diplomas .about-carousel-slide a, .about-diplomas .about-carousel-slide img { display: block; width: 100%; height: 100%; }
+.about-diplomas .about-carousel-slide img { object-fit: cover; }
+.about-diplomas .about-carousel-slide a:focus-visible { outline: 2px solid currentColor; outline-offset: -6px; }
 .about-diplomas .about-carousel-arrows { inset-inline: 40em; }
 
 .about-care { isolation: isolate; height: 1133em; text-transform: uppercase; }

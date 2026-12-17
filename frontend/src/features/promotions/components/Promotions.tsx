@@ -5,8 +5,8 @@ import { promotions as allOffers, type Offer } from '../data'
 import { useCarouselDrag } from '../../../shared/hooks/useCarouselDrag'
 import { useDesktop } from '../../../shared/hooks/useDesktop'
 import glow from '../assets/promo-glow.svg'
-import darkArrow from '../assets/booking-dark.svg'
-import lightArrow from '../assets/booking-light.svg'
+import darkArrow from '../../../shared/assets/booking-arrow.svg'
+import lightArrow from '../../../shared/assets/booking-light.svg'
 import { drawPromotionBackdrop } from './drawPromotionBackdrop'
 import './Promotions.css'
 
@@ -23,32 +23,42 @@ const deadline = new Intl.DateTimeFormat('ru', {
   day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC',
 })
 
-export function Promotions({ homeDesktop = false, services = false, exclude, bare = false, fullTitle = false, bookingHref = "#booking" }: { homeDesktop?: boolean; services?: boolean; exclude?: Offer; bare?: boolean; fullTitle?: boolean; bookingHref?: string }) {
+type PromotionsProps =
+  | { mode?: 'default' | 'home' | 'services' | 'catalogue' | 'about' | 'loyalty'; exclude?: never }
+  | { mode: 'related'; exclude: Offer }
+
+export function Promotions({ mode = 'default', exclude }: PromotionsProps) {
   const desktop = useDesktop()
-  const showEffects = bare || homeDesktop || (services && desktop)
+  const bare = mode === 'catalogue' || mode === 'about'
+  const services = mode === 'services'
+  const showEffects = bare || (desktop && (mode === 'home' || services))
+  const bookingHref = mode === 'loyalty' ? '/#booking' : '#booking'
   const promotions = allOffers.filter(item => item !== exclude)
-  const { position, deck, gestures, align } = useCarouselDrag(promotions.length,
+  const { position: dragPosition, deck, gestures, align } = useCarouselDrag(promotions.length,
     () => window.matchMedia('(max-width: 959px)').matches ? -1 : -0.265,
     bare ? { wheelIdleMs: 55 } : undefined,
   )
+  const stage = useRef<HTMLDivElement>(null)
+  if (!promotions.length) return null
+  const multiple = promotions.length > 1
+  const position = multiple ? dragPosition : 0
   const active = Math.round(position)
   const wrap = (index: number) => ((index % promotions.length) + promotions.length) % promotions.length
-  const stage = useRef<HTMLDivElement>(null)
   const turn = (direction: number) => align(active + direction)
 
   return (
     <section id="promotions" aria-labelledby="promotions-heading" className="promotions overflow-hidden" data-bare={bare} data-services={services}>
       <h2 id="promotions-heading" className="sr-only">Акции</h2>
       {!bare && <SectionMarquee centered title="Акции" subtitle="Протоколы" />}
-      <div ref={stage} className="promo-stage" tabIndex={0} role="region" aria-label="Карусель акций" onKeyDown={event => {
+      <div ref={stage} className="promo-stage" tabIndex={multiple ? 0 : undefined} role="region" aria-label="Карусель акций" onKeyDown={!multiple ? undefined : event => {
         if (event.key === 'ArrowRight' || event.key === 'ArrowLeft') {
           event.preventDefault()
           turn(event.key === 'ArrowRight' ? 1 : -1)
         }
       }}>
         <div ref={deck} className="promo-deck" {...gestures}>
-          {Array.from({ length: 6 }, (_, slot) => {
-            const index = Math.floor(position) - 2 + slot
+          {Array.from({ length: multiple ? 6 : 1 }, (_, slot) => {
+            const index = multiple ? Math.floor(position) - 2 + slot : 0
             const offset = index - position
             const distance = Math.abs(offset)
             const center = index === active
@@ -74,7 +84,7 @@ export function Promotions({ homeDesktop = false, services = false, exclude, bar
                   <time dateTime={offer.expires}>До {desktop
                     ? offer.expires.split('-').reverse().join('.')
                     : deadline.format(new Date(offer.expires)).replace(' г.', '')}</time>
-                  <h3 aria-live={center ? 'polite' : undefined}>{desktop && !fullTitle ? offer.cardTitle ?? offer.title : offer.title}</h3>
+                  <h3 aria-live={center ? 'polite' : undefined}>{desktop && mode !== 'about' ? offer.cardTitle ?? offer.title : offer.title}</h3>
                   <p>{offer.description}</p>
                 </div>
                 <div className="promo-footer">
@@ -90,13 +100,13 @@ export function Promotions({ homeDesktop = false, services = false, exclude, bar
             )
           })}
         </div>
-        <div className="promo-navigation">
+        {multiple && <div className="promo-navigation">
           <GlassArrows plain
             backgroundRef={stage} drawBackdrop={drawPromotionBackdrop}
             previousLabel="Предыдущая акция" nextLabel="Следующая акция"
             onMove={turn}
           />
-        </div>
+        </div>}
       </div>
     </section>
   )

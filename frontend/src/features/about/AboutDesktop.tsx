@@ -26,20 +26,23 @@ function AboutArtwork({ artwork, eager = false }: { artwork: Artwork; eager?: bo
 function AboutCarousel<T>({ items, label, className, renderSlide, stacked = false }: {
   stacked?: boolean; items: readonly T[]; label: string; className: string; renderSlide: (item: T, index: number) => ReactNode
 }) {
-  const { position, deck, gestures, align } = useCarouselDrag(items.length, () => -1, { mouseDrag: true })
+  const { position: dragPosition, deck, gestures, align } = useCarouselDrag(items.length, () => -1, { mouseDrag: true })
+  if (!items.length) return null
+  const multiple = items.length > 1
+  const position = multiple ? dragPosition : 0
   const active = Math.round(position)
   const base = Math.floor(position)
-  const first = base - 1
+  const first = multiple ? base - 1 : 0
   const wrap = (index: number) => ((index % items.length) + items.length) % items.length
   const turn = (direction: -1 | 1) => align(active + direction)
 
-  return <div className={`about-carousel ${className}`} role="region" aria-label={label} tabIndex={0} onKeyDown={event => {
+  return <div className={`about-carousel ${className}`} role="region" aria-label={label} tabIndex={multiple ? 0 : undefined} onKeyDown={!multiple ? undefined : event => {
     if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return
     event.preventDefault()
     turn(event.key === 'ArrowLeft' ? -1 : 1)
   }}>
     <div ref={deck} className="about-carousel-deck" {...gestures}>
-      {Array.from({ length: 4 }, (_, offset) => {
+      {Array.from({ length: multiple ? 4 : 1 }, (_, offset) => {
         const slide = first + offset
         const index = wrap(slide)
         return <div className="about-carousel-slide" key={slide} inert={slide !== active}
@@ -50,9 +53,9 @@ function AboutCarousel<T>({ items, label, className, renderSlide, stacked = fals
         </div>
       })}
     </div>
-    <div className="about-carousel-arrows">
+    {multiple && <div className="about-carousel-arrows">
       <GlassArrows plain previousLabel={`Предыдущий слайд: ${label}`} nextLabel={`Следующий слайд: ${label}`} onMove={turn} />
-    </div>
+    </div>}
     <span className="sr-only" role="status">Слайд {wrap(active) + 1} из {items.length}</span>
   </div>
 }
@@ -82,7 +85,12 @@ function Education() {
       <InteriorLink href="#booking">Консультация</InteriorLink>
     </div>
     <AboutCarousel items={diplomas} label="Дипломы специалистов" className="about-diplomas"
-      renderSlide={(item, index) => <img src={item.src} draggable={false} alt={`Диплом ${index + 1}`} width={item.width} height={item.height} loading="lazy" decoding="async" />} />
+      renderSlide={(item, index) => <a href={item.original} target="_blank" rel="noreferrer" draggable={false}
+        aria-label={`Диплом ${index + 1} в полном разрешении`}>
+        {/* With object-fit: cover, 793em of height needs up to 1128em of source width. */}
+        <img src={item.src} srcSet={item.srcSet} sizes="min(59vw, 1360px)" draggable={false}
+          alt={`Диплом ${index + 1}`} width={item.width} height={item.height} loading="lazy" decoding="async" />
+      </a>} />
   </div>
 }
 

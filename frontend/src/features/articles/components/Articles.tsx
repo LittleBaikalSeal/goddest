@@ -12,16 +12,19 @@ import { drawArticleBackdrop, drawVideoBackdrop } from './drawArticleBackdrop'
 import pin from '../assets/pin.svg'
 import pinnedPortrait from '../assets/pinned-portrait.png'
 import pinnedVideoPreview from '../assets/pinned-video-preview.webp'
-import play from '../assets/play.svg'
+import play from '../../../shared/assets/play-large.svg'
 import ribbonLeft from '../assets/ribbon-left.svg'
 import ribbonRight from '../assets/ribbon-right.svg'
-import bookingArrow from '../assets/booking-arrow.svg'
+import bookingArrow from '../../../shared/assets/booking-arrow.svg'
 import './Articles.css'
 
 export function Articles() {
   const desktop = useDesktop()
-  const { position, deck, gestures, align } = useCarouselDrag(articles.length, () => -.3)
+  const { position: dragPosition, deck, gestures, align } = useCarouselDrag(articles.length, () => -.3)
   const stage = useRef<HTMLDivElement>(null)
+  if (!articles.length) return null
+  const multiple = articles.length > 1
+  const position = multiple ? dragPosition : 0
   const active = Math.round(position)
   const wrap = (index: number) => ((index % articles.length) + articles.length) % articles.length
   return (
@@ -29,17 +32,17 @@ export function Articles() {
       <h2 id="articles-heading" className="sr-only">Статьи и новости</h2>
       <SectionMarquee centered title="Статьи" subtitle="Новости" />
       <div className="articles-body">
-        <PinnedArticle home />
+        {multiple && <PinnedArticle home />}
 
-        <div ref={stage} className="article-stage" role="region" aria-label="Карусель статей" tabIndex={0} onKeyDown={event => {
+        <div ref={stage} className="article-stage" role="region" aria-label="Карусель статей" tabIndex={multiple ? 0 : undefined} onKeyDown={!multiple ? undefined : event => {
           if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
             event.preventDefault()
             align(active + (event.key === 'ArrowRight' ? 1 : -1))
           }
         }}>
           <div ref={deck} className="article-deck" {...gestures}>
-            {Array.from({ length: 6 }, (_, slot) => {
-              const index = Math.floor(position) - 2 + slot
+            {Array.from({ length: multiple ? 6 : 1 }, (_, slot) => {
+              const index = multiple ? Math.floor(position) - 2 + slot : 0
               const offset = index - position
               const layout = articlePosition(offset, desktop)
               const center = index === active
@@ -61,13 +64,13 @@ export function Articles() {
               )
             })}
           </div>
-          <div className="article-navigation">
+          {multiple && <div className="article-navigation">
             <GlassArrows
               backgroundRef={stage} drawBackdrop={drawArticleBackdrop}
               previousLabel="Предыдущая статья" nextLabel="Следующая статья"
               onMove={step => align(active + step)}
             />
-          </div>
+          </div>}
           <span className="sr-only" role="status">Публикация {wrap(active) + 1} из {articles.length}</span>
         </div>
 

@@ -1,18 +1,17 @@
-import { useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { SectionMarquee } from '../../../shared/ui/SectionMarquee'
 import { usePublishedReviews } from '../usePublishedReviews'
-import { reviewColumns, ribbonItems } from '../reviewRibbon'
+import { reviewColumns, ribbonDuration, ribbonItems } from '../reviewRibbon'
 import { ReviewCard } from './ReviewCard'
 import { ReviewPhotoDialog } from './ReviewPhotoDialog'
 import './Reviews.css'
 
 export function Reviews({ homeDesktop = false }: { homeDesktop?: boolean }) {
   const { items: reviews, error, retry } = usePublishedReviews()
-  const items = ribbonItems(reviews ?? [])
-  const cardHeight = homeDesktop ? 288 : 256
-  const videoHeight = homeDesktop ? 409 : 377
-  const reviewGroupHeight = items.reduce((height, review) =>
-    height + (review.variant === 'video' ? videoHeight : cardHeight) + 16, 0)
+  const { items, duration } = useMemo(() => {
+    const items = ribbonItems(reviews ?? [])
+    return { items, duration: ribbonDuration(items, reviews ?? [], homeDesktop) }
+  }, [reviews, homeDesktop])
   const stage = useRef<HTMLDivElement>(null)
   const dialog = useRef<HTMLDialogElement>(null)
   const photoDialog = useRef<HTMLDialogElement>(null)
@@ -34,6 +33,56 @@ export function Reviews({ homeDesktop = false }: { homeDesktop?: boolean }) {
     return () => { resize.disconnect(); observer.disconnect() }
   }, [])
 
+  useEffect(() => {
+    const element = stage.current
+    if (!element || !reviews?.length) return
+    const groups = new Map<string, HTMLCanvasElement[]>()
+    element.querySelectorAll<HTMLCanvasElement>('canvas[data-preview]').forEach(frame => {
+      const url = frame.dataset.preview
+      if (url) groups.set(url, [...(groups.get(url) ?? []), frame])
+    })
+    if (!groups.size) return
+    const releases = new Set<() => void>()
+
+    const observer = new IntersectionObserver(([entry]) => {
+      if (!entry.isIntersecting) return
+      observer.disconnect()
+      for (const [url, copies] of groups) {
+        const video = document.createElement('video')
+        const release = () => {
+          releases.delete(release)
+          video.onloadeddata = video.onerror = null
+          video.removeAttribute('src')
+          video.load()
+        }
+        releases.add(release)
+        video.muted = true
+        video.playsInline = true
+        video.preload = 'metadata'
+        video.onloadeddata = () => {
+          // Decode once per source. Repeated slots display the same still, including cross-origin media.
+          for (const frame of copies) {
+            const density = Math.min(devicePixelRatio, 2)
+            frame.width = Math.round(frame.clientWidth * density)
+            frame.height = Math.round(frame.clientHeight * density)
+            const scale = Math.max(frame.width / video.videoWidth, frame.height / video.videoHeight)
+            const width = video.videoWidth * scale
+            const height = video.videoHeight * scale
+            frame.getContext('2d')?.drawImage(video, (frame.width - width) / 2, (frame.height - height) / 2, width, height)
+          }
+          release()
+        }
+        video.onerror = release
+        video.src = url + '#t=0.1'
+      }
+    }, { rootMargin: '400px' })
+    observer.observe(element)
+    return () => {
+      observer.disconnect()
+      releases.forEach(release => release())
+    }
+  }, [reviews])
+
   function openPhoto(url: string, alt: string) {
     setPhoto({ url, alt })
     photoDialog.current?.showModal()
@@ -44,14 +93,14 @@ export function Reviews({ homeDesktop = false }: { homeDesktop?: boolean }) {
     <SectionMarquee centered title="Отзывы" subtitle="Оценки" />
     {error && <p className="reviews-message" role="alert">Не удалось обновить отзывы. <button onClick={retry}>Повторить</button></p>}
     <div ref={stage} className="reviews-stage relative" data-paused={(!homeDesktop && paused) || reading || !!photo || !visible}
-      style={{ height: 1080 * scale, '--review-scale': scale, '--review-duration': `${Math.max(1, reviewGroupHeight / 32)}s` } as CSSProperties}>
+      style={{ height: 1080 * scale, '--review-scale': scale, '--review-duration': `${Math.max(1, duration)}s` } as CSSProperties}>
       <div className="reviews-window absolute inset-0 overflow-hidden" aria-hidden="true">
         <div className="reviews-canvas">
           {reviewColumns.map((column, index) => <div key={index} className="reviews-column" data-column={index} style={{ left: column.left }}>
             <div className="review-track" style={{ animationDirection: column.direction, animationDelay: `${column.delay}s` }}>
               {[0, 1].map(copy => <div key={copy} className="review-group">
                 {items.map((review, slot) => <div key={`${review.id}-${slot}`} className="review-slot">
-                  <ReviewCard review={review} onOpenPhoto={openPhoto} />
+                  <ReviewCard review={review} ribbon onOpenPhoto={openPhoto} />
                 </div>)}
               </div>)}
             </div>

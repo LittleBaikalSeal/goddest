@@ -1,8 +1,29 @@
-import { resolveRoute } from './routes'
+import { lazy, useLayoutEffect } from 'react'
+import { ChunkBoundary } from '../shared/ui/ChunkBoundary'
 import { InteriorPage } from './layout/InteriorPage'
-import { HomePage } from './pages'
+import { resolveRoute } from './routes'
+
+const Page = lazy(async () => {
+  const path = window.location.pathname.replace(/\/$/, '')
+  if (!path) return import('./HomePage')
+
+  const page = await resolveRoute(path)
+  return { default: () => <InteriorPage {...page} /> }
+})
+
+function CurrentPage() {
+  useLayoutEffect(() => {
+    // The browser may have tried to follow the fragment before the chunk arrived.
+    const hash = window.location.hash.slice(1)
+    if (hash) document.getElementById(hash)?.scrollIntoView()
+  }, [])
+  return <Page />
+}
 
 export default function App() {
-  const page = resolveRoute(window.location.pathname)
-  return page ? <InteriorPage {...page} /> : <HomePage />
+  return (
+    <ChunkBoundary className="grid min-h-dvh place-content-center gap-6 text-center">
+      <CurrentPage />
+    </ChunkBoundary>
+  )
 }

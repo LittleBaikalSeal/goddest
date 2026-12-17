@@ -5,7 +5,7 @@ import { adminRequest } from '../api'
 export type Side = 'before' | 'after'
 export const sideTitle = { before: 'До', after: 'После' }
 type Asset = ImageSize & { id: string }
-export type Photo = { asset: Asset; transform: ImageTransform }
+type Photo = { asset: Asset; transform: ImageTransform }
 export type Draft = {
   id: string
   title: string

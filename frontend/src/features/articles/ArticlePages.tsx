@@ -1,12 +1,13 @@
 import { useState } from 'react'
 import { useDesktop } from '../../shared/hooks/useDesktop'
 import { CatalogueIntro } from '../../shared/ui/PageHeading'
+import { Pagination } from '../../shared/ui/Pagination'
 import { CatalogueMessage, CatalogueToolbar } from '../../shared/ui/CatalogueToolbar'
 import chevron from '../../shared/assets/chevron-up.svg'
 import { PinnedArticle } from './components/Articles'
 import { articles, type Article } from './data'
 import dateIcon from '../../shared/assets/available.svg'
-import arrow from './assets/section.svg'
+import arrow from '../../shared/assets/booking-arrow.svg'
 import left from './assets/ribbon-left.svg'
 import right from './assets/ribbon-desktop.webp'
 import './ArticlePages.css'
@@ -67,19 +68,8 @@ export function ArticleList() {
         </a>)}
       </div>
       {!results.length && <CatalogueMessage>Статьи не найдены.</CatalogueMessage>}
-      {desktop && pageCount > 1 && <nav className="article-pagination" aria-label="Страницы статей">
-        <button type="button" className="article-page-arrow" aria-label="Предыдущая страница"
-          disabled={currentPage === 1} onClick={() => setPage(currentPage - 1)}><img src={chevron} alt="" className="-rotate-90" /></button>
-        <div>
-          {Array.from({ length: pageCount }, (_, index) => {
-            const number = index + 1
-            return <button key={number} type="button" aria-label={`Страница ${number}`} aria-current={currentPage === number ? 'page' : undefined}
-              onClick={() => setPage(number)}>{String(number).padStart(2, '0')}</button>
-          })}
-        </div>
-        <button type="button" className="article-page-arrow" aria-label="Следующая страница"
-          disabled={currentPage === pageCount} onClick={() => setPage(currentPage + 1)}><img src={chevron} alt="" className="rotate-90" /></button>
-      </nav>}
+      {desktop && <Pagination label="Страницы статей"
+        page={currentPage} pageCount={pageCount} onChange={setPage} />}
     </section>
   </>
 }

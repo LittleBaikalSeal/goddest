@@ -1,12 +1,10 @@
 import { useState } from 'react'
-import { filterWidths, workCategoryLabel } from '../data'
+import { designCategories, workCategoryLabel } from '../data'
 import { usePublishedWorks } from '../usePublishedWorks'
 import { SectionMarquee } from '../../../shared/ui/SectionMarquee'
 import { CategoryFilters } from '../../../shared/ui/CategoryFilters'
 import { WorksCarousel } from './WorksCarousel'
 import './Works.css'
-
-const designCategories = [...filterWidths.keys()]
 
 export function Works({ showcase = false }: { showcase?: boolean }) {
   const { items, error } = usePublishedWorks()

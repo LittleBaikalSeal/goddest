@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import logo from './assets/logo-header.svg'
 import interiorLogo from './assets/logo-header-interior.svg'
-import bookingDark from '../../shared/assets/booking-dark.svg'
+import bookingDark from '../../shared/assets/booking-arrow.svg'
 import bookingLight from '../../shared/assets/booking-light.svg'
 import './Header.css'
 

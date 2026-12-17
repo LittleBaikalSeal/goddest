@@ -2,7 +2,8 @@
 .article-banner .articles-body { margin-top: 0; }
 .article-list .catalogue-toolbar { align-items: end; }
 .article-list .catalogue-toolbar button { width: min(25.703125vw, 493.5px); height: 52px; padding-inline: 32px 12px; }
-.article-list button img { filter: invert(1); }
+.article-list { --pagination-align: flex-start; }
+.article-list .catalogue-toolbar button img { filter: invert(1); }
 .article-list button[aria-pressed=false] { opacity: .6; }
 .article-list .site-search { width: min(24.27vw, 466px); height: 52px; }
 .article-list .site-search span { width: 48px; height: 48px; }
@@ -78,27 +79,4 @@
   }
   .article-list .publication > img { height: 340.09%; object-fit: cover; }
   .article-list .publication-date { padding-inline: .5em 1.125em; gap: .5em; }
-  .article-pagination, .article-pagination > div {
-    display: flex;
-    align-items: flex-start;
-    justify-content: center;
-    gap: var(--spacing-figma-s);
-  }
-  .article-pagination { margin-top: var(--spacing-figma-4xl); gap: var(--spacing-figma-3xl); }
-  .article-pagination > div { flex-wrap: wrap; }
-  .article-pagination button {
-    display: grid;
-    place-items: center;
-    height: 42px;
-    min-width: 80px;
-    border: 1px solid var(--color-primary-dark);
-    border-radius: var(--radius-figma-max);
-    font: var(--font-weight-figma-semibold) var(--text-figma-button-large)/var(--leading-figma-button-large) var(--font-figma-base), sans-serif;
-    letter-spacing: var(--tracking-figma-button-large);
-    cursor: pointer;
-  }
-  .article-pagination .article-page-arrow { min-width: 42px; }
-  .article-pagination .article-page-arrow img { width: 20px; }
-  .article-pagination button[aria-current='page'] { background: var(--color-primary-dark); color: var(--color-primary-white); }
-  .article-pagination button:disabled { opacity: var(--figma-Opacity-hint); cursor: default; }
 }

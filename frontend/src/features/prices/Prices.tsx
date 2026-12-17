@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { useDesktop } from '../../shared/hooks/useDesktop'
 import { CategoryFilters } from '../../shared/ui/CategoryFilters'
+import { Pagination } from '../../shared/ui/Pagination'
 import { CatalogueMessage, CatalogueToolbar } from '../../shared/ui/CatalogueToolbar'
 import { PageHeading } from '../../shared/ui/PageHeading'
 import { SectionMarquee } from '../../shared/ui/SectionMarquee'
@@ -19,12 +20,20 @@ const servicesCatalogueEntries = [
 ]
 const pageSize = 8
 
-export function Prices({ entries, related = false, section = false, catalogue = false, paginated = false, bonus = false }: { bonus?: boolean; related?: boolean; entries?: readonly Price[]; section?: boolean; catalogue?: boolean; paginated?: boolean }) {
+type PricesProps =
+  | { mode?: 'page' | 'catalogue' | 'bonus'; entries?: never }
+  | { mode: 'related' | 'section'; entries: readonly Price[] }
+
+export function Prices({ mode = 'page', entries }: PricesProps) {
+  const bonus = mode === 'bonus'
+  const section = mode === 'section'
+  const related = mode === 'related' || bonus
+  const catalogue = mode === 'catalogue' || related
   const [category, setCategory] = useState(priceCategories[0])
   const [query, setQuery] = useState('')
   const [page, setPage] = useState(1)
   const desktop = useDesktop()
-  const paginate = desktop && paginated
+  const paginate = desktop && (mode === 'catalogue' || bonus)
   const content = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
@@ -73,19 +82,8 @@ export function Prices({ entries, related = false, section = false, catalogue = 
           </li>)}
         </ul>
         {!matching.length && <CatalogueMessage>Услуги не найдены.</CatalogueMessage>}
-        {paginate && (bonus || pageCount > 1) && <nav className="price-pagination" aria-label="Страницы каталога">
-          <button type="button" aria-label="Предыдущая страница" disabled={currentPage === 1} onClick={() => setPage(currentPage - 1)} />
-          <div>
-            {Array.from({ length: bonus ? Math.max(2, pageCount) : pageCount }, (_, index) => {
-              const number = index + 1
-              return <button key={number} type="button" aria-label={`Страница ${number}`}
-                disabled={number > pageCount} aria-current={currentPage === number ? 'page' : undefined} onClick={() => setPage(number)}>
-                {String(number).padStart(2, '0')}
-              </button>
-            })}
-          </div>
-          <button type="button" aria-label="Следующая страница" disabled={currentPage === pageCount} onClick={() => setPage(currentPage + 1)} />
-        </nav>}
+        {paginate && <Pagination label="Страницы каталога" variant="compact"
+          page={currentPage} pageCount={pageCount} onChange={setPage} />}
         {section && <InteriorLink dark className="ml-auto w-fit" href="/prices">Посмотреть все цены</InteriorLink>}
       </div>
     </section>

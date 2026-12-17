@@ -1,10 +1,10 @@
 import { CatalogueIntro, PageHeading } from '../../shared/ui/PageHeading'
 import { InfoRow } from '../../shared/ui/InfoRows'
 import arrow from '../../shared/assets/booking-arrow.svg'
-import lightArrow from './assets/booking-light.svg'
+import lightArrow from '../../shared/assets/booking-light.svg'
 import mask from './assets/mask.webp'
 import machine from './assets/machine.webp'
-import check from './assets/check.svg'
+import check from '../../shared/assets/check.svg'
 import chevron from '../../shared/assets/chevron-up.svg'
 import { Promotions } from './components/Promotions'
 import { loyaltyOffer, type Offer } from './data'
@@ -43,14 +43,14 @@ export function PromotionsPage({ offer }: { offer?: Offer }) {
   if (!offer) return (
     <div className="promotions-catalogue">
       <CatalogueIntro title="Акции" />
-      <Promotions bare />
+      <Promotions mode="catalogue" />
     </div>
   )
 
   return <>
     <CatalogueIntro title="Акция" subtitle="Скидки" description="Больше возможностей для вашей красоты" />
     <div className="detail-inset"><OfferHero variant="featured" offer={offer} /></div>
-    <Promotions exclude={offer} />
+    <Promotions mode="related" exclude={offer} />
   </>
 }
 
@@ -65,6 +65,6 @@ export function LoyaltyPage() {
         </InfoRow>
       </section>
     </div>
-    <div className="interior-section"><Promotions bookingHref="/#booking" /></div>
+    <div className="interior-section"><Promotions mode="loyalty" /></div>
   </>
 }
