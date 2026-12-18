@@ -13,7 +13,7 @@ const sections = [
   { id: 'works', title: 'Работы', detail: 'Фотографии до и после' },
   { id: 'specialists', title: 'Специалисты', detail: 'Карточки команды' },
   { id: 'services', title: 'Услуги', detail: 'Каталог и цены' },
-  { id: 'contacts', title: 'Контакты', detail: 'Информация на главной странице' },
+  { id: 'contacts', title: 'Контакты', detail: 'Филиалы, график и фотографии' },
 ] as const
 
 type Section = (typeof sections)[number]
@@ -98,7 +98,7 @@ export function AdminApp() {
                     ? <ReviewsAdmin goHome={goHome} registerBack={registerBack} />
                     : <WorksAdmin goHome={goHome} registerBack={registerBack} />}
                 </ChunkBoundary>
-              ) : section?.id === 'contacts' ? <ContactsAdmin goHome={goHome} /> : section ? (
+              ) : section?.id === 'contacts' ? <ContactsAdmin goHome={goHome} registerBack={registerBack} /> : section ? (
                 <section className="admin-card rounded-3xl p-5 sm:p-6">
                   <button
                     className="admin-action min-h-11 rounded-full px-5 text-sm"

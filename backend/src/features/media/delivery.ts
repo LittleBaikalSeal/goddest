@@ -1,0 +1,102 @@
+import { pipeline } from 'node:stream/promises'
+import type { Request, Response } from 'express'
+import { recordChange } from '../../db/audit.js'
+import { transaction } from '../../db/pool.js'
+import type { Media } from './files.js'
+import { missing, type Actor } from './uploads.js'
+
+type FileInfo = { object_key: string; mime: string; bytes: string; sha256: Buffer }
+
+async function send(media: Media, req: Request, res: Response, file: FileInfo) {
+  const size = Number(file.bytes)
+  const etag = '"' + file.sha256.toString('hex') + '"'
+  res.set({ 'Content-Type': file.mime, 'Accept-Ranges': 'bytes', ETag: etag,
+    'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'no-referrer' })
+  if (req.fresh) { res.status(304).end(); return }
+  let start = 0
+  let length = size
+  if (req.get('Range') && (!req.get('If-Range') || req.get('If-Range') === etag)) {
+    const ranges = req.range(size)
+    if (!Array.isArray(ranges) || ranges.type !== 'bytes' || ranges.length !== 1) {
+      res.status(416).set('Content-Range', 'bytes */' + size).end()
+      return
+    }
+    const range = ranges[0]
+    start = range.start
+    length = range.end - start + 1
+    res.status(206).set('Content-Range', `bytes ${start}-${range.end}/${size}`)
+  }
+  res.set('Content-Length', String(length))
+  if (req.method === 'HEAD') { res.end(); return }
+  const stream = await media.storage.getPartialObject(media.bucket, file.object_key, start, length)
+  if (res.destroyed) { stream.destroy(); return }
+  await pipeline(stream, res)
+}
+
+export async function privateFile(media: Media, req: Request, res: Response, actor: Actor) {
+  const id = String(req.params.id)
+  const profile = String(req.params.profile)
+  const original = profile === 'original'
+  const result = await media.pool.query<FileInfo>(original
+    ? `SELECT object_key,mime,bytes,sha256 FROM media_assets
+       WHERE id=$1 AND uploader_id IS NOT DISTINCT FROM $2 AND state='ready'`
+    : `SELECT v.object_key,v.mime,v.bytes,v.sha256 FROM media_assets a JOIN media_variants v ON a.id=v.asset_id
+       WHERE a.id=$1 AND a.state='ready' AND v.profile=$3 AND v.recipe=1
+         AND (a.uploader_id IS NOT DISTINCT FROM $2 OR
+           (v.profile='image' AND EXISTS (SELECT FROM branch_media WHERE asset_id=a.id)))`,
+  original ? [id, actor.telegramId] : [id, actor.telegramId, profile])
+  if (!result.rowCount) throw missing()
+  if (original) {
+    await transaction(media.pool, client => recordChange(client, {
+      ...actor, action: 'media.original', entity: 'media', entityId: id, fields: [],
+    }))
+    res.set('Content-Disposition', 'attachment')
+  }
+  await send(media, req, res, result.rows[0])
+}
+
+// Only static SQL fragments may enter this map. All IDs and profile names are parameters.
+const visible = new Map([
+  ['branches', `SELECT FROM branches b JOIN branch_media m ON m.branch_id=b.id
+    WHERE b.id=$4 AND b.status='published' AND m.asset_id=v.asset_id AND v.profile='image'`],
+  ['reviews', `SELECT FROM reviews r WHERE r.id=$4 AND r.status='published' AND r.deleted_at IS NULL
+    AND ((r.avatar_id=v.asset_id AND v.profile='image') OR EXISTS
+      (SELECT FROM review_media m WHERE m.review_id=r.id AND m.asset_id=v.asset_id
+        AND v.profile=CASE m.kind WHEN 'photo' THEN 'work-preview' ELSE 'playback' END))`],
+  ['works', `SELECT FROM works w JOIN work_photos p ON p.work_id=w.id
+    WHERE w.id=$4 AND w.status='published' AND w.category_id IN (SELECT id FROM categories)
+    AND p.asset_id=v.asset_id AND v.profile=p.preview_profile AND v.recipe=p.preview_recipe
+    AND EXISTS (SELECT FROM work_services ws JOIN services s ON s.id=ws.service_id
+      WHERE ws.work_id=w.id AND s.status='published' AND s.category_id IN (SELECT id FROM categories))`],
+  ['specialists', `SELECT FROM specialists WHERE id=$4 AND status='published' AND portrait_id=v.asset_id AND v.profile='portrait'`],
+  ['services', `SELECT FROM services WHERE id=$4 AND status='published' AND category_id IN (SELECT id FROM categories)
+    AND v.asset_id IN (card_image_id,hero_image_id) AND v.profile='image'`],
+  ['promotions', `SELECT FROM promotions WHERE id=$4 AND status='published' AND starts_at<=now() AND (ends_at IS NULL OR ends_at>now())
+    AND v.asset_id IN (image_id,hero_image_id) AND v.profile='image'`],
+  ['loyalty', `SELECT FROM loyalty_program WHERE id=$4 AND status='published' AND image_id=v.asset_id AND v.profile='image'`],
+  ['offers', `SELECT FROM loyalty_offers WHERE id=$4 AND status='published' AND image_id=v.asset_id AND v.profile='image'
+    AND EXISTS (SELECT FROM loyalty_program WHERE status='published')`],
+  ['articles', `SELECT FROM articles a WHERE a.id=$4 AND a.status='published' AND a.published_at<=now()
+    AND ((v.profile='image' AND (v.asset_id IN (a.image_id,a.cover_id) OR EXISTS
+      (SELECT FROM article_blocks b WHERE b.article_id=a.id AND b.image_id=v.asset_id)))
+      OR (v.profile='portrait' AND a.author_portrait_id=v.asset_id))`],
+  ['videos', `SELECT FROM videos WHERE id=$4 AND status='published'
+    AND ((asset_id=v.asset_id AND v.profile='playback') OR (cover_id=v.asset_id AND v.profile='image'))`],
+])
+
+export async function publicFile(media: Media, req: Request, res: Response) {
+  const { owner, ownerId, id, profile, recipe, ext } = req.params
+  const link = visible.get(String(owner))
+  if (!link || recipe !== '1' || ext !== (profile === 'playback' ? 'mp4' : 'webp')) throw missing()
+  const { rows: [file] } = await media.pool.query<FileInfo>(`WITH RECURSIVE categories AS (
+    SELECT id FROM service_categories WHERE parent_id IS NULL AND status='published'
+    UNION ALL SELECT c.id FROM service_categories c JOIN categories p ON c.parent_id=p.id WHERE c.status='published'
+  ) SELECT v.object_key,v.mime,v.bytes,v.sha256 FROM media_variants v JOIN media_assets a ON a.id=v.asset_id
+    WHERE a.state='ready' AND v.asset_id=$1 AND v.profile=$2 AND v.recipe=$3 AND EXISTS (${link})`,
+  [id, profile, recipe, ownerId])
+  if (!file || file.mime !== (ext === 'mp4' ? 'video/mp4' : 'image/webp')) throw missing()
+  if (owner !== 'works' && owner !== 'reviews' && owner !== 'promotions') {
+    res.set('Cache-Control', 'public, max-age=300, must-revalidate')
+  }
+  await send(media, req, res, file)
+}

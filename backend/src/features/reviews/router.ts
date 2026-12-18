@@ -1,20 +1,17 @@
 import { json, Router, type ErrorRequestHandler, type Response } from 'express'
-import { listContacts } from '../contacts/router.js'
 import { enableSource, listReviews, listSources, moderateReview, publishedReviews, saveSource, saveManualReview, deleteReview } from './store.js'
 import { assetAt, publicReviewMedia, reviewLimits, stageReviewMedia, removeUnusedMedia } from './media.js'
 import { importSource } from './importer.js'
 export const publicReviewsRouter = Router()
 publicReviewsRouter.use((_req, res, next) => { res.set('Cache-Control', 'no-store'); next() })
-publicReviewsRouter.get('/', async (_req, res) => res.set('Cache-Control', 'no-store').json(await publishedReviews()))
+publicReviewsRouter.get('/', async (req, res) => res.set('Cache-Control', 'no-store').json(await publishedReviews(req.app.locals.branchPool)))
 export const adminReviewsRouter = Router()
 adminReviewsRouter.use(json({ limit: '128kb' }))
 adminReviewsRouter.get('/config', (_req, res) => res.json(reviewLimits))
 adminReviewsRouter.get('/', async (_req, res) => res.json(await listReviews()))
 adminReviewsRouter.get('/sources', async (_req, res) => res.json(await listSources()))
 adminReviewsRouter.post('/sources', async (req, res) => {
-  const contact = (await listContacts()).find(item => item.id === req.body?.contactId)
-  if (!contact) { res.status(400).json({ error: { message: 'Выберите существующий филиал из раздела «Контакты».' } }); return }
-  res.status(201).json(await saveSource({ url: req.body.url, contactId: contact.id, branch: contact.address }))
+  res.status(201).json(await saveSource(req.body, req.app.locals.branchPool))
 })
 adminReviewsRouter.patch('/sources/:id', async (req, res) => {
   if (typeof req.body?.enabled !== 'boolean') { res.sendStatus(400); return }
@@ -24,7 +21,7 @@ adminReviewsRouter.post('/sources/:id/import', async (req, res) => res.json(awai
 adminReviewsRouter.patch('/:id', async (req, res) => {
   const { status, revision } = req.body ?? {}
   if (!['pending', 'published', 'rejected'].includes(status) || typeof revision !== 'string') { res.status(400).json({ error: { message: 'Укажите статус и текущую версию отзыва.' } }); return }
-  res.json(await moderateReview(String(req.params.id), revision, status))
+  res.json(await moderateReview(String(req.params.id), revision, status, req.app.locals.branchPool))
 })
 function sendMedia(res: Response, media: Awaited<ReturnType<typeof assetAt>>) {
   res.set({ 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', 'Content-Type': media.asset.mime, 'Referrer-Policy': 'no-referrer' })
@@ -45,7 +42,7 @@ adminReviewsRouter.delete('/:id/media/:asset', async (req, res) => {
 })
 adminReviewsRouter.put('/:id', async (req, res) => {
   const previous = (await listReviews()).find(review => review.id === req.params.id)
-  const saved = await saveManualReview(String(req.params.id), req.body)
+  const saved = await saveManualReview(String(req.params.id), req.body, req.app.locals.branchPool)
   if (previous) await removeUnusedMedia(saved.id, [...(previous.photos ?? []), ...(previous.video ? [previous.video] : [])].map(asset => asset.id)).catch(reportCleanup)
   res.json(saved)
 })

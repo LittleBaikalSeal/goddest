@@ -4,7 +4,8 @@ import { join } from 'node:path'
 import type { ParsedReview, ReviewSource, StoredReview, ReviewStatus } from '../../../../shared/reviews.js'
 import { storageRoot } from '../works/storage-path.js'
 import { sourceLocation } from './parser.js'
-import { listContacts } from '../contacts/router.js'
+import type { Pool } from 'pg'
+import { reviewContacts } from '../contacts/branches.js'
 import { assetAt, reviewLimits, reviewError } from './media.js'
 const hash = (value: string) => createHash('sha256').update(value).digest('hex')
 const directory = join(storageRoot, 'reviews'), file = join(directory, 'reviews.json')
@@ -37,8 +38,14 @@ export async function readReviews(): Promise<State> {
   }
 }
 let pending: Promise<unknown> = Promise.resolve()
+// Serialize branch deletion with legacy review writes until reviews move to PostgreSQL.
+export function withReviewLock<T>(task: () => Promise<T>) {
+  const operation = pending.catch(() => {}).then(task)
+  pending = operation
+  return operation
+}
 export function mutate<T>(change: (state: State) => T | Promise<T>) {
-  const operation = pending.catch(() => {}).then(async () => {
+  return withReviewLock(async () => {
     const state = await readReviews(), result = await change(state)
     await mkdir(directory, { recursive: true })
     const temporary = join(directory, randomUUID() + '.tmp')
@@ -46,26 +53,28 @@ export function mutate<T>(change: (state: State) => T | Promise<T>) {
     finally { await rm(temporary, { force: true }) }
     return result
   })
-  pending = operation
-  return operation
 }
 export const listSources = async () => (await readReviews()).sources
 export const listReviews = async () => (await readReviews()).reviews.sort((a, b) => b.importedAt.localeCompare(a.importedAt))
-export async function publishedReviews() {
-  const contacts = await listContacts()
+export async function publishedReviews(pool?: Pool) {
+  const contacts = await reviewContacts(pool)
   const state = await readReviews()
   return state.reviews.filter(review => review.status === 'published').sort((a, b) => b.importedAt.localeCompare(a.importedAt)).map(review => {
     const { id, externalId, author, text, rating, date, avatar, source, sourceUrl, photos, video, publishedAt } = review
     const contactId = review.contactId ?? state.sources.find(item => item.id === review.sourceId)?.contactId
-    return { id, externalId, author, text, rating, date, avatar, source, sourceUrl, contactId,
-      branch: contacts.find(item => item.id === contactId)?.address ?? review.branch, photos, video, publishedAt }
+    const contact = contacts.find(item => item.id === contactId)
+    return { id, externalId, author, text, rating, date, avatar, source, sourceUrl, contactId: contact?.id,
+      branch: contact?.address ?? '', photos, video, publishedAt }
   })
 }
 
-export function saveSource(input: { url: string; contactId: string; branch: string }) {
-  const location = sourceLocation(input.url)
-  const source: ReviewSource = { id: location.provider + '-' + location.externalId, provider: location.provider, url: location.url, contactId: input.contactId, branch: input.branch, enabled: true }
-  return mutate(state => {
+export function saveSource(input: { url: string; contactId: string }, pool?: Pool) {
+  return mutate(async state => {
+    const contact = (await reviewContacts(pool)).find(item => item.id === input?.contactId)
+    if (!contact) throw reviewError(400, 'Выберите существующий филиал из раздела «Контакты».')
+    const location = sourceLocation(input.url)
+    const source: ReviewSource = { id: location.provider + '-' + location.externalId, provider: location.provider,
+      url: location.url, contactId: contact.id, branch: contact.address, enabled: true }
     if (state.sources.some(item => item.id === source.id)) throw new Error('Этот источник уже добавлен.')
     state.sources.push(source)
     return source
@@ -98,13 +107,13 @@ export function importReviews(source: ReviewSource, rows: ParsedReview[]) {
     return { added, changed, received: rows.length }
   })
 }
-export function moderateReview(id: string, revision: string, status: ReviewStatus) {
+export function moderateReview(id: string, revision: string, status: ReviewStatus, pool?: Pool) {
   return mutate(async state => {
     const review = state.reviews.find(item => item.id === id)
     if (!review) throw Object.assign(new Error('Отзыв не найден.'), { status: 404 })
     if (review.revision !== revision) throw Object.assign(new Error('Отзыв изменился. Обновите список перед одобрением.'), { status: 409 })
     if (status === 'published' && review.sourceId === 'manual') {
-      if (!(await listContacts()).some(item => item.id === review.contactId)) throw reviewError(400, 'Выберите существующий филиал.')
+      if (!(await reviewContacts(pool)).some(item => item.id === review.contactId)) throw reviewError(400, 'Выберите существующий филиал.')
     }
     review.status = status
     review.updatedAt = new Date().toISOString()
@@ -115,7 +124,7 @@ export function moderateReview(id: string, revision: string, status: ReviewStatu
   })
 }
 
-export function saveManualReview(id: string, input: unknown) {
+export function saveManualReview(id: string, input: unknown, pool?: Pool) {
   return mutate(async state => {
     if (!/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(id)) throw reviewError(400, 'Некорректный идентификатор.')
     if (!input || typeof input !== 'object' || Array.isArray(input)) throw reviewError(400, 'Проверьте поля отзыва.')
@@ -123,7 +132,7 @@ export function saveManualReview(id: string, input: unknown) {
     const previous = state.reviews.find(item => item.id === id)
     if (previous && previous.sourceId !== 'manual') throw reviewError(400, 'Для импортированных отзывов доступна модерация.')
     if (data.revision !== (previous?.revision ?? null)) throw reviewError(409, 'Отзыв изменился. Откройте свежую версию из списка.')
-    const contact = (await listContacts()).find(item => item.id === data.contactId)
+    const contact = (await reviewContacts(pool)).find(item => item.id === data.contactId)
     if (!contact) throw reviewError(400, 'Выберите существующий филиал.')
     const source = data.source ?? previous?.source ?? 'manual'
     if (source !== 'manual' && source !== 'yandex' && source !== '2gis') throw reviewError(400, 'Выберите сервис: Яндекс, 2ГИС или без сервиса.')

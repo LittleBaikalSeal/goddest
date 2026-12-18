@@ -1,19 +1,20 @@
+import { detailPattern, pagePaths } from '../../../shared/site-routes.mjs'
 import type { InteriorPageProps } from './layout/InteriorPage'
 
 const pages: Record<string, () => Promise<InteriorPageProps>> = {
-  '/services': async () => {
+  [pagePaths.services]: async () => {
     const { ServicesPage } = await import('./pages')
     return { title: 'Услуги', active: 'Услуги', booking: 'decorated', layout: 'services', children: <ServicesPage /> }
   },
-  '/works': async () => {
+  [pagePaths.works]: async () => {
     const { WorksGallery } = await import('../features/works/site')
     return { title: 'Работы — до и после', active: 'Услуги', booking: 'decorated', children: <WorksGallery /> }
   },
-  '/specialists': async () => {
+  [pagePaths.specialists]: async () => {
     const { SpecialistsPage } = await import('../features/specialists/site')
     return { title: 'Специалисты', active: 'Специалисты', booking: 'desktop-decorated', children: <SpecialistsPage /> }
   },
-  '/prices': async () => {
+  [pagePaths.prices]: async () => {
     const [{ Prices }, { Promotions }] = await Promise.all([
       import('../features/prices'), import('../features/promotions/showcase'),
     ])
@@ -22,37 +23,37 @@ const pages: Record<string, () => Promise<InteriorPageProps>> = {
       children: <><Prices /><div className="interior-section"><Promotions /></div></>,
     }
   },
-  '/promotions': async () => {
+  [pagePaths.promotions]: async () => {
     const { PromotionsPage } = await import('../features/promotions')
     return { title: 'Акции', active: 'Акции', booking: 'decorated', layout: 'promotions', children: <PromotionsPage /> }
   },
-  '/about': async () => {
+  [pagePaths.about]: async () => {
     const [{ AboutPage }, { Promotions }] = await Promise.all([
       import('../features/about'), import('../features/promotions/showcase'),
     ])
     return { title: 'О центре', active: 'О центре', booking: 'decorated', layout: 'about', children: <AboutPage promotions={<Promotions mode="about" />} /> }
   },
-  '/reviews': async () => {
+  [pagePaths.reviews]: async () => {
     const { ReviewsPage } = await import('../features/reviews/site')
     return { title: 'Отзывы', active: 'Отзывы', booking: 'desktop-decorated', layout: 'reviews', children: <ReviewsPage /> }
   },
-  '/contacts': async () => {
+  [pagePaths.contacts]: async () => {
     const { ContactsPage } = await import('../features/contacts/site')
     return { title: 'Контакты', active: 'Контакты', booking: 'mobile-only', children: <ContactsPage /> }
   },
-  '/articles': async () => {
+  [pagePaths.articles]: async () => {
     const { ArticleList } = await import('../features/articles')
     return { title: 'Статьи', layout: 'articles', booking: 'desktop-only-decorated', children: <ArticleList /> }
   },
-  '/jobs': async () => {
+  [pagePaths.jobs]: async () => {
     const { JobsPage } = await import('../features/jobs')
     return { title: 'Вакансии', layout: 'jobs', children: <JobsPage /> }
   },
-  '/loyalty': async () => {
+  [pagePaths.loyalty]: async () => {
     const { LoyaltySitePage } = await import('./LoyaltySitePage')
     return { title: 'Система лояльности', layout: 'loyalty', booking: 'desktop-only-decorated', children: <LoyaltySitePage /> }
   },
-  '/legal': async () => {
+  [pagePaths.legal]: async () => {
     const { LegalPage } = await import('../features/legal')
     return { title: 'Правовая информация', layout: 'legal', children: <LegalPage /> }
   },
@@ -113,8 +114,8 @@ async function resolveDetail(group: string, slug: string): Promise<InteriorPageP
 export async function resolveRoute(path: string): Promise<InteriorPageProps> {
   if (Object.hasOwn(pages, path)) return pages[path]()
 
-  const parts = path.split('/')
-  if (parts.length === 3 && parts[0] === '' && parts[2]) {
+  const parts = detailPattern.exec(path)
+  if (parts) {
     const page = await resolveDetail(parts[1], parts[2])
     if (page) return page
   }

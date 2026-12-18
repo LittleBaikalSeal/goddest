@@ -1,0 +1,10 @@
+# Optional loopback access for the local Node backend only.
+services:
+  postgres:
+    networks: [private, local]
+    ports: ["127.0.0.1:55432:5432"]
+  minio:
+    networks: [private, local]
+    ports: ["127.0.0.1:59000:9000"]
+networks:
+  local: {}

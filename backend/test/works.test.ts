@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
 import { once } from 'node:events'
-import { mkdir, mkdtemp, readFile, rm, stat, writeFile } from 'node:fs/promises'
+import { mkdir, mkdtemp, readFile, rm, stat, utimes, writeFile } from 'node:fs/promises'
 import type { AddressInfo } from 'node:net'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -104,6 +104,19 @@ test('work uploads, draft, publication, revision conflicts, restart and deletion
     const saved = await save(form)
     assert.equal(saved.status, 200)
     const draft = await saved.json()
+    const { cleanupWorkMedia } = await import('../src/features/works/store.js')
+    const orphan = await upload(image).then(response => response.json())
+    const staged = join(storage,'works',id,'media',orphan.id)
+    const linked = join(storage,'works',id,'media',before.id)
+    const age = (hours: number) => new Date(Date.now() - hours * 3600000)
+    await utimes(staged,age(11),age(11))
+    await cleanupWorkMedia()
+    assert.ok(await stat(staged))
+    await utimes(staged,age(13),age(13))
+    await utimes(linked,age(13),age(13))
+    await cleanupWorkMedia()
+    await assert.rejects(stat(staged), { code: 'ENOENT' })
+    assert.ok(await stat(linked))
     assert.deepEqual(draft.before.transform, transform)
     assert.deepEqual(draft.after.transform, defaultTransform)
     assert.deepEqual(await listPublic(), [])
@@ -112,9 +125,15 @@ test('work uploads, draft, publication, revision conflicts, restart and deletion
     const publish = { ...form, revision: draft.revision, status: 'published' }
     const writes = await Promise.all([save(publish), save(publish)])
     assert.deepEqual(writes.map((response) => response.status).sort(), [200, 409])
-    let [published] = await listPublic()
-    assert.deepEqual(published.before.transform, transform)
-    assert.equal(published.before.asset, undefined)
+    const response = await fetch(app.url + '/api/works')
+    assert.equal(response.headers.get('cache-control'), 'no-store')
+    const works = await response.json()
+    assert.deepEqual(works, [{
+      id, title: form.title, service: form.service, category: form.category, description: form.description,
+      before: { src: `/api/works/${id}/before/${before.id}.webp`, width: 1000, height: 500, transform },
+      after: { src: `/api/works/${id}/after/${after.id}.webp`, width: 1000, height: 500, transform: defaultTransform },
+    }])
+    let [published] = works
     const firstPublishedMedia = published.before.src
     const media = await fetch(app.url + firstPublishedMedia)
     assert.equal(media.status, 200)

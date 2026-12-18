@@ -1,0 +1,106 @@
+import { execFile } from 'node:child_process'
+import { createHash, randomUUID } from 'node:crypto'
+import { stat } from 'node:fs/promises'
+import { createReadStream } from 'node:fs'
+import { join } from 'node:path'
+import { promisify } from 'node:util'
+import { transaction } from '../../db/pool.js'
+import { schemaReady } from '../../db/schema.js'
+import { recordChange } from '../../db/audit.js'
+import { logger } from '../../logger.js'
+import { maxVideoBytes, MediaError, receive, withTemp, type Media } from './files.js'
+
+const exec = promisify(execFile)
+const input = ['-v', 'error', '-max_alloc', '134217728', '-max_pixels', '8294400', '-protocol_whitelist', 'file', '-f', 'mov', '-enable_drefs', '0']
+const limits = { maxBuffer: 128 * 1024, killSignal: 'SIGKILL' as const, env: { PATH: process.env.PATH } }
+
+export async function inspectVideo(file: string, signal?: AbortSignal) {
+  try {
+    const { stdout } = await exec('ffprobe', [...input, '-show_entries',
+      'format=duration:format_tags=major_brand:stream=codec_type,codec_name,width,height,channels,duration:stream_side_data=rotation',
+      '-of', 'json', file], { ...limits, timeout: 20_000, signal })
+    const { streams, format } = JSON.parse(stdout)
+    const video = streams.find((s: { codec_type: string }) => s.codec_type === 'video')
+    const audio = streams.find((s: { codec_type: string }) => s.codec_type === 'audio')
+    const { width, height, codec_name: codec } = video
+    const brand = format.tags.major_brand.trim()
+    const duration = Math.round(Number(format.duration) * 1000)
+    if (Number(video.duration) > 600 || Number(audio?.duration) > 600) throw new Error('Video too long')
+    if (!/^(qt|isom|iso[2-9]|mp4[12]|avc1|M4V|dash)$/.test(brand) ||
+        streams.length !== (audio ? 2 : 1) || (audio && !(audio.channels > 0 && audio.channels <= 8)) ||
+        !['h264', 'hevc', 'av1', 'vp9'].includes(codec) || !(duration > 0 && duration <= 600_000) ||
+        !(width > 0 && height > 0 && Math.max(width, height) <= 3840 && Math.min(width, height) <= 2160)) {
+      throw new Error('Unsupported video')
+    }
+    const rotated = video.side_data_list?.some((d: { rotation?: number }) => Math.abs(d.rotation ?? 0) === 90)
+    return { width: rotated ? height : width, height: rotated ? width : height, duration,
+      mime: brand === 'qt' ? 'video/quicktime' : 'video/mp4' }
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === 'ENOENT' || signal?.aborted) throw error
+    throw new MediaError(415, 'INVALID_MEDIA', 'Нужно видео MP4/MOV до 10 минут и 3840×2160.')
+  }
+}
+
+async function convert(media: Media, id: string, source: string, sha: Buffer, signal: AbortSignal) {
+  const { storage, bucket } = media
+  return withTemp(media.tmpDir, async dir => {
+    const file = join(dir, 'source')
+    const output = join(dir, 'playback.mp4')
+    const stream = await storage.getObject(bucket, source)
+    const received = await receive(stream, file, maxVideoBytes).finally(() => stream.destroy())
+    if (!received.sha.equals(sha)) throw new Error('Source checksum mismatch')
+    const scale = "scale=w='min(iw,if(gt(iw,ih),1920,1080))':h='min(ih,if(gt(iw,ih),1080,1920))':force_original_aspect_ratio=decrease:force_divisible_by=2"
+    await exec('ffmpeg', ['-nostdin', '-xerror', ...input, '-threads', '2', '-i', file,
+      '-map', '0:v:0', '-map', '0:a:0?', '-map_metadata', '-1', '-map_chapters', '-1',
+      '-vf', scale, '-fpsmax', '60', '-c:v', 'libx264', '-threads', '2', '-pix_fmt', 'yuv420p',
+      '-crf', '23', '-maxrate', '6M', '-bufsize', '12M', '-c:a', 'aac', '-ac', '2',
+      '-movflags', '+faststart', '-t', '600', '-fs', '536870912', output],
+    { ...limits, timeout: 15 * 60_000, signal })
+    const bytes = (await stat(output)).size
+    if (bytes >= 536870912) throw new Error('Video output limit exceeded')
+    const info = await inspectVideo(output, signal)
+    const hash = createHash('sha256')
+    for await (const chunk of createReadStream(output)) hash.update(chunk)
+    const key = 'variants/' + id + '/playback/1.mp4'
+    signal.throwIfAborted()
+    await storage.fPutObject(bucket, key, output, { 'Content-Type': 'video/mp4' })
+    return { ...info, bytes, key, sha: hash.digest() }
+  })
+}
+
+// Called serially by the single application process. Interrupted jobs stay in PostgreSQL.
+export async function processVideo(media: Media, signal: AbortSignal) {
+  const { pool } = media
+  if (!await schemaReady(pool)) return
+  const { rows: [job] } = await pool.query(`SELECT id,revision,object_key,sha256 FROM media_assets
+    WHERE state='processing' AND kind='video' AND requested_profiles=ARRAY['playback']
+      AND upload_expires_at IS NULL AND next_attempt_at<=now() ORDER BY next_attempt_at,id LIMIT 1`)
+  if (!job) return
+  const { id, revision } = job
+  const audit = { actor: 'system' as const, requestId: randomUUID(), entity: 'media', entityId: id,
+    oldRevision: revision, fields: ['state'] }
+  try {
+    const video = await convert(media, id, job.object_key, job.sha256, signal)
+    await transaction(pool, async client => {
+      const row = await client.query("SELECT FROM media_assets WHERE id=$1 AND revision=$2 AND state='processing' FOR UPDATE", [id, revision])
+      if (!row.rowCount) return
+      await client.query(`INSERT INTO media_variants(asset_id,profile,recipe,object_key,mime,bytes,sha256,width,height,duration_ms)
+        VALUES ($1,'playback',1,$2,'video/mp4',$3,$4,$5,$6,$7)`,
+      [id, video.key, video.bytes, video.sha, video.width, video.height, video.duration])
+      const result = await client.query(`UPDATE media_assets SET state='ready',error_code=NULL WHERE id=$1 RETURNING revision`, [id])
+      await recordChange(client, { ...audit, action: 'media.ready', newRevision: result.rows[0].revision })
+    })
+  } catch {
+    if (signal.aborted) return
+    logger.error({ id }, 'Ошибка обработки видео')
+    await transaction(pool, async client => {
+      const result = await client.query(`UPDATE media_assets SET attempts=attempts+1,
+        state=CASE WHEN attempts>=2 THEN 'failed' ELSE state END,
+        next_attempt_at=now()+interval '5 minutes',error_code='VIDEO_PROCESSING_FAILED'
+        WHERE id=$1 AND revision=$2 AND state='processing' RETURNING revision,state`, [id, revision])
+      if (result.rows[0]?.state === 'failed') {
+        await recordChange(client, { ...audit, action: 'media.failed', newRevision: result.rows[0].revision })
+      }
+    })
+  }
+}

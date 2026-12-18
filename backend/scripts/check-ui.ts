@@ -18,7 +18,7 @@ const api = createApp({ mode: 'development' }).listen(0, '127.0.0.1')
 await once(api, 'listening')
 const backend = `http://127.0.0.1:${(api.address() as AddressInfo).port}`
 const vite = await createServer({ root: join(project, 'frontend'), configFile: join(project, 'frontend/vite.config.ts'), server: { host: '127.0.0.1', port: 0, fs: { allow: [project] },
-  proxy: Object.fromEntries(['/api/admin', '/api/contacts', '/api/reviews', '/api/works', '/api/booking'].map(path => [path, { target: backend }])) } })
+  proxy: Object.fromEntries(['/api/admin', '/api/v1', '/api/reviews', '/api/works', '/api/booking'].map(path => [path, { target: backend }])) } })
 let browser: Awaited<ReturnType<typeof chromium.launch>> | undefined
 try {
   await vite.listen()
@@ -27,6 +27,11 @@ try {
   const page = await browser.newPage()
   const failures: string[] = []
   page.on('pageerror', error => { failures.push(error.message); console.error('Browser error:', error.message) })
+  // This file-only fixture runs without PostgreSQL.
+  const { defaultContacts } = await import('../../shared/contacts.mjs')
+  await page.route('**/api/admin/v1/branches', route => route.fulfill({
+    json: { items: defaultContacts.map(c => ({ ...c, slug: c.id, status: 'published' })) },
+  }))
   await page.goto(url)
   await page.locator('#services-heading').waitFor({ state: 'attached' })
   const article = page.locator('.article-pinned')

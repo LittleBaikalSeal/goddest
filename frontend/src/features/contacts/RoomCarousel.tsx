@@ -8,7 +8,7 @@ const poses = [
 ]
 
 function roomStyle(offset: number) {
-  const distance = Math.abs(offset)
+  const distance = Math.min(2.5, Math.abs(offset))
   const side = Math.sign(offset)
   const start = Math.min(1, Math.floor(distance))
   const progress = Math.min(1, distance - start)
@@ -44,8 +44,10 @@ export function RoomCarousel({ rooms, initial }: { rooms: string[]; initial: num
         </div>
       })}
     </div>
+    {rooms.length > 1 && <>
     <button type="button" className="left-0" aria-label="Предыдущее фото" onClick={() => align(current - 1)} />
     <button type="button" className="right-0" aria-label="Следующее фото" onClick={() => align(current + 1)} />
+    </>}
     <span className="sr-only" aria-live="polite">Фото {active + 1} из {rooms.length}</span>
   </div>
 }

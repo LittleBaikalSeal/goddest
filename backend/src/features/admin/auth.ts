@@ -5,7 +5,7 @@ const maxAgeSeconds = 60 * 60
 const futureToleranceSeconds = 30
 
 type Authorization =
-  | { ok: true; mode: 'telegram'; expiresIn: number }
+  | { ok: true; mode: 'telegram'; expiresIn: number; telegramId: number }
   | { ok: true; mode: 'development'; expiresIn: null }
   | { ok: false; code: 'UNAUTHORIZED' | 'EXPIRED' | 'FORBIDDEN' }
 
@@ -55,6 +55,6 @@ export function createAdminAuthorizer(config: AdminConfig) {
     if (typeof id !== 'number' || !Number.isSafeInteger(id) || id <= 0) return unauthorized
     if (!config.adminIds.has(id)) return { ok: false, code: 'FORBIDDEN' }
 
-    return { ok: true, mode: 'telegram', expiresIn }
+    return { ok: true, mode: 'telegram', expiresIn, telegramId: id }
   }
 }

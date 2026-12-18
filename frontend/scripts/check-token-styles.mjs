@@ -14,7 +14,7 @@ if (!record) await mkdir(folder, { recursive: true })
 const routes = ['/', '/services', '/services/acne', '/works', '/specialists', '/prices',
   '/promotions', '/about', '/reviews', '/contacts', '/articles', '/jobs', '/loyalty', '/legal']
 const fixtures = {
-  '/api/contacts': [],
+  '/api/v1/branches': { items: [] },
   '/api/works': Array.from({ length: 5 }, (_, i) => ({
     id: String(i), category: 'Консультации', title: 'Работа ' + i,
     before: '/before.png', after: '/after.png',

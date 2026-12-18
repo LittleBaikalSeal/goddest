@@ -154,7 +154,12 @@ test('manual reviews: validation, media privacy, order, Range, conflicts, persis
     // Detached uploads survive a brief editor session, but not the cleanup grace period.
     const orphan = await (await upload(image)).json()
     const orphanPath = join(storage, 'reviews/media', id, orphan.id)
-    await utimes(orphanPath, new Date(0), new Date(0))
+    const age = (hours: number) => new Date(Date.now() - hours * 3600000)
+    await utimes(orphanPath, age(11), age(11))
+    await cleanupReviewMedia()
+    assert.ok(await stat(orphanPath))
+    await utimes(orphanPath, age(13), age(13))
+    await utimes(join(storage, 'reviews/media', id, photo.id), age(13), age(13))
     await cleanupReviewMedia()
     await assert.rejects(stat(orphanPath), { code: 'ENOENT' })
     assert.ok(await stat(join(storage, 'reviews/media', id, photo.id)), 'referenced files survive cleanup')

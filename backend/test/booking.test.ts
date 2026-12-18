@@ -26,6 +26,7 @@ test('booking validates fields and consent, deduplicates concurrent retries and 
     const valid = body()
     const responses = await Promise.all([post(valid, { Origin: 'https://clinic.example' }), post(valid), post(valid)])
     assert.deepEqual(responses.map(response => response.status), [200, 200, 200])
+    for (const response of responses) assert.deepEqual(await response.json(), { ok: true })
     assert.equal(messages.length, 1)
     assert.match(messages[0], /\+79991234567/)
     assert.match(messages[0], /<Тест> & проверка/)
@@ -38,7 +39,9 @@ test('booking reports failed delivery and permits retry with the same id', async
   let attempts = 0
   await withRouter(async () => { if (++attempts === 1) throw new Error('Telegram offline') }, async post => {
     const valid = body()
-    assert.equal((await post(valid)).status, 503)
+    const failed = await post(valid)
+    assert.equal(failed.status, 503)
+    assert.equal(typeof (await failed.json()).error.message, 'string')
     assert.equal((await post(valid)).status, 200)
     assert.equal(attempts, 2)
   })

@@ -24,7 +24,7 @@ export default defineConfig({
     proxy: {
       '/api/booking': 'http://127.0.0.1:3001',
       '/api/admin': 'http://127.0.0.1:3001',
-      '/api/contacts': 'http://127.0.0.1:3001',
+      '/api/v1': 'http://127.0.0.1:3001',
       '/api/reviews': 'http://127.0.0.1:3001',
       '/api/works': 'http://127.0.0.1:3001',
     },

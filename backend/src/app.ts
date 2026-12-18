@@ -1,6 +1,9 @@
+import type { Media } from './features/media/files.js'
+import { publicMediaRouter } from './features/media/router.js'
+import { detailPattern, pagePattern } from '../../shared/site-routes.mjs'
 import { createBookingRouter, createBookingSender } from './features/booking/router.js'
 import { publicReviewsRouter } from './features/reviews/router.js'
-import { contactsRouter } from './features/contacts/router.js'
+import { branchRouter } from './features/contacts/branch-router.js'
 
 import express from 'express'
 import { join } from 'node:path'
@@ -9,27 +12,37 @@ import type { AdminConfig } from './features/admin/config.js'
 import { createAdminRouter } from './features/admin/router.js'
 import { publicWorksRouter } from './features/works/router.js'
 
-const frontendDist = fileURLToPath(new URL('../../frontend/dist/', import.meta.url))
+const defaultFrontendDist = fileURLToPath(new URL('../../frontend/dist/', import.meta.url))
 
-export function createApp(adminConfig: AdminConfig) {
+export function createApp(adminConfig: AdminConfig, frontendDist = defaultFrontendDist, ready: () => Promise<boolean> = async () => false, media?: Media) {
   const app = express()
+  app.locals.branchPool = media?.pool
 
   const bookingOrigins = adminConfig.mode === 'telegram' && adminConfig.miniAppUrl ? [new URL(adminConfig.miniAppUrl).origin] : []
   if (process.env.NODE_ENV !== 'production') bookingOrigins.push('http://localhost:5173', 'http://127.0.0.1:5173')
   app.use('/api/booking', createBookingRouter(createBookingSender(adminConfig), bookingOrigins))
-  app.use('/api/admin', createAdminRouter(adminConfig))
-  app.use('/api/contacts', contactsRouter)
+  app.use('/api/admin', createAdminRouter(adminConfig, media))
+  app.use('/api/v1/branches', branchRouter(media?.pool, false))
+  app.use('/api/v1/media', publicMediaRouter(media))
   app.use('/api/reviews', publicReviewsRouter)
   app.use('/api/works', publicWorksRouter)
-  app.use(express.json())
+  app.use('/api', (_req, res) => {
+    res.status(404).json({ error: { code: 'NOT_FOUND', message: 'Маршрут не найден.' } })
+  })
 
   app.get('/health', (_req, res) => {
     res.json({ status: 'ok' })
   })
 
+  app.get('/ready', async (_req, res) => {
+    const available = await ready().catch(() => false)
+    res.set('Cache-Control', 'no-store').status(available ? 200 : 503)
+      .json({ status: available ? 'ready' : 'unavailable' })
+  })
+
   if (adminConfig.mode === 'telegram') {
     app.use(express.static(frontendDist))
-    app.get(/^\/(?:works|specialists|prices|promotions(?:\/[a-z-]+)?|about|reviews|contacts|jobs|loyalty|legal|services\/[a-z-]+)\/?$/, (_req, res) => {
+    app.get([pagePattern, detailPattern], (_req, res) => {
       res.sendFile(join(frontendDist, 'index.html'))
     })
   }

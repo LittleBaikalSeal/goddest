@@ -1,9 +1,8 @@
 import { randomUUID } from 'node:crypto'
-import { createWriteStream } from 'node:fs'
+import { receive } from '../media/files.js'
 import { mkdir, open, readFile, readdir, rename, rm, stat, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import { Transform, type Readable } from 'node:stream'
-import { pipeline } from 'node:stream/promises'
+import { type Readable } from 'node:stream'
 import type { ReviewLimits, ReviewMedia } from '../../../../shared/review-media.js'
 import { maxImageBytes, prepareImage } from '../works/images.js'
 import { storageRoot } from '../works/storage-path.js'
@@ -18,7 +17,7 @@ export const reviewLimits: ReviewLimits = {
   photoBytes: limit('REVIEW_PHOTO_BYTES', maxImageBytes, maxImageBytes),
   videoBytes: limit('REVIEW_VIDEO_BYTES', 300 * 1024 * 1024, 2 * 1024 ** 3),
   photos: limit('REVIEW_MAX_PHOTOS', 10, 30), text: limit('REVIEW_TEXT_LENGTH', 10000, 30000),
-  stagedHours: limit('REVIEW_STAGED_HOURS', 24, 168),
+  stagedHours: limit('REVIEW_STAGED_HOURS', 12, 168),
 }
 const root = join(storageRoot, 'reviews', 'media')
 const uploads = join(storageRoot, 'reviews', 'uploads')
@@ -109,13 +108,7 @@ export async function stageReviewMedia(id: string, kind: string, stream: Readabl
   const temp = join(uploads, randomUUID() + '.part')
   try {
     await mkdir(uploads, { recursive: true, mode: 0o700 })
-    let received = 0
-    const counter = new Transform({ transform(chunk, _encoding, done) {
-      received += chunk.length
-      done(received > max ? reviewError(413, `Файл должен быть не больше ${Math.floor(max / 1024 ** 2)} МБ.`) : null, chunk)
-    } })
-    await pipeline(stream, counter, createWriteStream(temp, { flags: 'wx', mode: 0o600 }))
-    if (!received) throw reviewError(400, 'Выберите непустой файл.')
+    await receive(stream, temp, max, contentLength)
     const dimensions = kind === 'video' ? await inspectVideo(temp) : undefined
     return await mutate(async state => {
       const directory = folder(id)

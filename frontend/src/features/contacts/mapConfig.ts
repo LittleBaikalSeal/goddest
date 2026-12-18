@@ -1,16 +1,15 @@
-import type { Contact } from '../../../../shared/contacts.mjs'
+import type { Branch } from '../../../../shared/contacts.mjs'
 
-const widgetUrl = 'https://yandex.ru/map-widget/v1/'
-const organizations = new Map([
-  ['ablukova', '85798943070'],
-  ['novosondetskiy', '87475383722'],
-  ['yugo-zapadnaya', '131019265778'],
-])
-
-export function clinicMapUrl({ id, address }: Contact) {
-  const oid = organizations.get(id)
-  const params = new URLSearchParams(oid
-    ? { ol: 'biz', oid, z: '17' }
-    : { text: 'Ульяновск, ' + address, z: '17' })
-  return widgetUrl + '?' + params
+export function clinicMapUrl({ mapOid, address, latitude, longitude }: Branch) {
+  const params = new URLSearchParams({ z: '17' })
+  if (mapOid) {
+    params.set('ol', 'biz')
+    params.set('oid', mapOid)
+  } else if (latitude !== null && longitude !== null) {
+    params.set('ll', longitude + ',' + latitude)
+    params.set('pt', longitude + ',' + latitude + ',pm2rdm')
+  } else {
+    params.set('text', 'Ульяновск, ' + address)
+  }
+  return 'https://yandex.ru/map-widget/v1/?' + params
 }

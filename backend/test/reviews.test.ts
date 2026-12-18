@@ -5,6 +5,7 @@ import type { AddressInfo } from 'node:net'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import test from 'node:test'
+import { defaultContacts } from '../../shared/contacts.mjs'
 import { parseReviews, sourceLocation, safeImage } from '../src/features/reviews/parser.js'
 
 test('review parsers validate public source URLs and extract structured and DOM data', () => {
@@ -55,10 +56,19 @@ test('imports remain private until approval; edits require fresh approval and st
     assert.deepEqual(await pub(), [])
     const review = (await store.listReviews()).find(item => item.externalId === row.externalId)!
     assert.equal((await request('/' + review.id, 'PATCH', { status: 'published', revision: 'stale' })).status, 409)
-    assert.equal((await request('/' + review.id, 'PATCH', { status: 'published', revision: review.revision })).status, 200)
-    assert.equal((await pub()).length, 1)
-    assert.equal('revision' in (await pub())[0], false)
-    assert.equal('contentHash' in (await pub())[0], false)
+    const approval = await request('/' + review.id, 'PATCH', { status: 'published', revision: review.revision })
+    assert.equal(approval.status, 200)
+    const approved = await approval.json()
+    assert.equal(approved.status, 'published')
+    assert.notEqual(approved.revision, review.revision)
+    assert.ok(Date.parse(approved.publishedAt))
+    const response = await fetch(base + '/api/reviews')
+    assert.equal(response.headers.get('cache-control'), 'no-store')
+    assert.deepEqual(await response.json(), [{
+      ...row, id: review.id, source: source.provider, sourceUrl: source.url,
+      contactId: source.contactId, branch: defaultContacts.find(c => c.id === source.contactId)!.address,
+      publishedAt: approved.publishedAt,
+    }])
     await store.importReviews(source, [row])
     assert.equal((await pub()).length, 1, 'unchanged approval survives reimport')
     await store.importReviews(source, [{ ...row, text: 'Изменённый текст' }])
@@ -75,4 +85,17 @@ test('imports remain private until approval; edits require fresh approval and st
     await new Promise<void>(resolve => server.close(() => resolve()))
     await rm(root, { recursive: true, force: true })
   }
+})
+
+test('review scheduler is opt-in, cancellable and rejects overflowing intervals', async t => {
+  const { startReviewImports } = await import('../src/features/reviews/importer.js')
+  const intervals = t.mock.method(globalThis, 'setInterval')
+  const clears = t.mock.method(globalThis, 'clearInterval')
+  startReviewImports(0)()
+  assert.throws(() => startReviewImports(720), /REVIEWS_IMPORT_HOURS/)
+  assert.equal(intervals.mock.callCount(), 0)
+  const stop = startReviewImports(2)
+  await stop()
+  assert.equal(intervals.mock.calls[0].arguments[1], 7200000)
+  assert.equal(clears.mock.calls[0].arguments[0], intervals.mock.calls[0].result)
 })

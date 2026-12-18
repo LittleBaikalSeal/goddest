@@ -1,27 +1,40 @@
 import { useEffect, useState } from 'react'
-import type { Contact } from '../../../../shared/contacts.mjs'
+import type { Branch } from '../../../../shared/contacts.mjs'
 import { fetchList } from '../../shared/api/fetchList'
 import { isHttpUrl, isRecord, isText } from '../../shared/api/validation'
 
-function isContact(value: unknown): value is Contact {
-  return isRecord(value) && isText(value.id) && isText(value.address) && isHttpUrl(value.mapUrl) &&
-    isText(value.phone) && /^\+?[\d ()-]+$/.test(value.phone) && /^\d{5,15}$/.test(value.phone.replace(/\D/g, ''))
+function isBranch(value: unknown): value is Branch {
+  if (!isRecord(value) || !isText(value.id) || !isText(value.slug) || !isText(value.address) ||
+      !isHttpUrl(value.mapUrl) || !isText(value.phone) || !/^\+?[\d ()-]+$/.test(value.phone)) return false
+  const hours = value.hours
+  return (hours === null || (isRecord(hours) && [1,2,3,4,5,6,7].every(i => {
+    const day = hours[i]
+    return Array.isArray(day) && day.every(pair => Array.isArray(pair) && pair.length === 2 && pair.every(isText))
+  }))) && Array.isArray(value.directions) && value.directions.every(d => isRecord(d) && isText(d.title) && isText(d.text))
+    && Array.isArray(value.interiorPhotos) && value.interiorPhotos.every(photo =>
+      isRecord(photo) && isText(photo.url) && photo.url.startsWith('/api/v1/media/branches/'))
 }
 
 export function useContacts() {
-  const [contacts, setContacts] = useState<Contact[]>([])
+  const [contacts, setContacts] = useState<Branch[]>([])
   useEffect(() => {
-    const controller = new AbortController()
+    let controller: AbortController | undefined
     async function refresh() {
       if (document.hidden) return
+      controller?.abort()
+      controller = new AbortController()
+      const { signal } = controller
       try {
-        const rows = await fetchList('/api/contacts', controller.signal, isContact)
-        if (!controller.signal.aborted) setContacts(rows)
+        const rows = await fetchList('/api/v1/branches', signal, isBranch)
+        if (!signal.aborted) setContacts(rows)
       } catch { /* Keep the last available contacts while offline. */ }
     }
     void refresh()
     document.addEventListener('visibilitychange', refresh)
-    return () => { controller.abort(); document.removeEventListener('visibilitychange', refresh) }
+    return () => {
+      controller?.abort()
+      document.removeEventListener('visibilitychange', refresh)
+    }
   }, [])
   return contacts
 }

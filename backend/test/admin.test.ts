@@ -1,7 +1,10 @@
 import assert from 'node:assert/strict'
 import { once } from 'node:events'
 import { createHmac } from 'node:crypto'
+import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
 import type { AddressInfo } from 'node:net'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import test from 'node:test'
 import { Bot } from 'grammy'
 import type { Update } from 'grammy/types'
@@ -33,7 +36,7 @@ function signedHeader(userId: number, authDate = now) {
 test('multiple authorized administrators and Telegram HMAC validation', () => {
   const authorize = createAdminAuthorizer(config)
   for (const id of config.adminIds) {
-    assert.deepEqual(authorize(signedHeader(id), now), { ok: true, mode: 'telegram', expiresIn: 3600 })
+    assert.deepEqual(authorize(signedHeader(id), now), { ok: true, mode: 'telegram', expiresIn: 3600, telegramId: id })
   }
   assert.deepEqual(authorize(signedHeader(42), now), { ok: false, code: 'FORBIDDEN' })
   for (const header of [
@@ -50,7 +53,7 @@ test('multiple authorized administrators and Telegram HMAC validation', () => {
 test('authorization expires after one hour and rejects future dates', () => {
   const authorize = createAdminAuthorizer(config)
   assert.deepEqual(authorize(signedHeader(123456789, now - 3599), now), {
-    ok: true, mode: 'telegram', expiresIn: 1,
+    ok: true, mode: 'telegram', expiresIn: 1, telegramId: 123456789,
   })
   assert.deepEqual(authorize(signedHeader(123456789, now - 3600), now), { ok: false, code: 'EXPIRED' })
   assert.deepEqual(authorize(signedHeader(123456789, now + 31), now), { ok: false, code: 'UNAUTHORIZED' })
@@ -115,8 +118,8 @@ test('/start sends an inline Mini App button only to allowlisted users in privat
   assert.deepEqual(menu[0], [{ text: 'Открыть админ-панель', web_app: { url: miniAppUrl } }])
 })
 
-async function withApp(config: AdminConfig, run: (base: string) => Promise<void>) {
-  const server = createApp(config).listen(0, '127.0.0.1')
+async function withApp(config: AdminConfig, run: (base: string) => Promise<void>, dist?: string) {
+  const server = createApp(config, dist).listen(0, '127.0.0.1')
   await once(server, 'listening')
   try {
     await run(`http://127.0.0.1:${(server.address() as AddressInfo).port}`)
@@ -153,9 +156,71 @@ test('Express protects the entire admin router and preserves public health', asy
       method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{',
     })
     assert.equal(anonymousPost.status, 401)
+    for (const section of ['contacts', 'works', 'reviews', 'reviews/sources', 'reviews/config']) {
+      const response = await fetch(base + '/api/admin/' + section)
+      assert.equal(response.status, 401, section)
+      assert.equal(response.headers.get('cache-control'), 'no-store')
+      assert.equal((await response.json()).error.code, 'UNAUTHORIZED')
+    }
     const health = await fetch(base + '/health')
     assert.deepEqual(await health.json(), { status: 'ok' })
+    const readiness = await fetch(base + '/ready')
+    assert.equal(readiness.status, 503)
+    assert.equal(readiness.headers.get('cache-control'), 'no-store')
+    assert.deepEqual(await readiness.json(), { status: 'unavailable' })
   })
+})
+
+test('production serves public pages, the Mini App and static assets independently', async t => {
+  const dist = await mkdtemp(join(tmpdir(), 'goddess-dist-'))
+  t.after(() => rm(dist, { recursive: true, force: true }))
+  await mkdir(join(dist, 'admin'))
+  await mkdir(join(dist, 'assets'))
+  await writeFile(join(dist, 'index.html'), 'public')
+  await writeFile(join(dist, 'admin/index.html'), 'mini-app')
+  await writeFile(join(dist, 'assets/site.js'), 'script')
+
+  await withApp(config, async base => {
+    const pages = [
+      '/', '/services', '/works', '/specialists', '/prices', '/promotions', '/about',
+      '/reviews', '/contacts', '/articles', '/jobs', '/loyalty', '/legal',
+      '/services/acne', '/services/online-integrative', '/promotions/protocol',
+      '/articles/article-1', '/jobs/chief-doctor', '/loyalty/laser-lipolysis',
+    ]
+    for (const path of pages) {
+      const response = await fetch(base + path)
+      assert.equal(response.status, 200, path)
+      assert.match(response.headers.get('content-type') ?? '', /^text\/html/)
+      assert.equal(await response.text(), 'public', path)
+      const head = await fetch(base + (path === '/' ? path : path + '/') + '?test=1', { method: 'HEAD' })
+      assert.equal(head.status, 200, path)
+      assert.equal(head.headers.get('content-length'), response.headers.get('content-length'))
+      assert.equal(await head.text(), '')
+    }
+    const redirect = await fetch(base + '/admin', { redirect: 'manual' })
+    assert.equal(redirect.status, 301)
+    assert.equal(redirect.headers.get('location'), '/admin/')
+    assert.equal(await (await fetch(base + '/admin/')).text(), 'mini-app')
+    assert.equal(await (await fetch(base + '/assets/site.js')).text(), 'script')
+
+    for (const path of ['/api', '/api/unknown', '/api/works/missing', '/api/reviews/absent', '/api/booking/missing']) {
+      const response = await fetch(base + path)
+      assert.equal(response.status, 404, path)
+      assert.equal((await response.json()).error.code, 'NOT_FOUND')
+    }
+    for (const path of [
+      '/missing', '/admin/missing', '/assets/missing.js', '/favicon.ico', '/services/file.webp',
+      '/articles/a/b', '/jobs/invalid--slug', '/loyalty/-invalid', '/works/item', '/services//',
+    ]) {
+      assert.equal((await fetch(base + path)).status, 404, path)
+    }
+    assert.equal((await fetch(base + '/articles', { method: 'POST' })).status, 404)
+    const booking = await fetch(base + '/api/booking', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}',
+    })
+    assert.equal(booking.status, 422)
+    assert.equal(typeof (await booking.json()).error.message, 'string')
+  }, dist)
 })
 
 test('local development session requires the explicit dev header', async () => {

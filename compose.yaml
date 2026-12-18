@@ -1,0 +1,158 @@
+name: goddess
+x-node: &node
+  image: ${APP_IMAGE:-goddess:local}
+  build: .
+  networks: [private]
+  init: true
+x-storage: &storage
+  MINIO_ENDPOINT: minio
+  MINIO_PORT: 9000
+  MINIO_USE_SSL: "false"
+  MINIO_BUCKET: ${MINIO_BUCKET:-goddess-media}
+  MINIO_ACCESS_KEY: ${MINIO_ACCESS_KEY:-goddess-app}
+  MINIO_SECRET_KEY_FILE: /run/secrets/minio_secret
+x-database: &database
+  PGHOST: postgres
+  PGDATABASE: goddess
+  PGUSER: goddess_app
+  PGPASSWORD_FILE: /run/secrets/app_password
+  PG_POOL_MAX: ${PG_POOL_MAX:-10}
+x-migrator: &migrator
+  PGHOST: postgres
+  PGDATABASE: goddess
+  PGUSER: goddess_migrator
+  PGPASSWORD_FILE: /run/secrets/migrator_password
+
+services:
+  postgres:
+    image: postgres:17.12-alpine@sha256:af0fdbc877fc571fd90e131fc083cd84b6ab35e2123a34192592c016cffb8428
+    restart: unless-stopped
+    networks: [private]
+    environment:
+      POSTGRES_DB: goddess
+      POSTGRES_PASSWORD_FILE: /run/secrets/pg_root
+    secrets: [pg_root, app_password, migrator_password, backup_password]
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./docker/init-db.sh:/docker-entrypoint-initdb.d/10-init.sh:ro
+      - ./docker/backup-role.sh:/docker-entrypoint-initdb.d/20-backup.sh:ro
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres", "-d", "goddess"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+  minio-volume:
+    image: postgres:17.12-alpine@sha256:af0fdbc877fc571fd90e131fc083cd84b6ab35e2123a34192592c016cffb8428
+    network_mode: none
+    entrypoint: ["chown", "10001:10001", "/data"]
+    volumes: [miniodata:/data]
+  minio:
+    image: ${MINIO_IMAGE:-goddess-storage:local}
+    restart: unless-stopped
+    networks: [private]
+    depends_on:
+      minio-volume: {condition: service_completed_successfully}
+    user: "10001:10001"
+    entrypoint: ["/bin/sh", "-ec"]
+    command:
+      - 'export MINIO_ROOT_PASSWORD="$$(cat /run/secrets/minio_root)"; exec minio server /data --console-address :9001'
+    environment:
+      MINIO_ROOT_USER: goddess-root
+    secrets: [minio_root]
+    volumes: [miniodata:/data]
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:9000/minio/health/ready"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+  init-bucket:
+    image: ${MC_IMAGE:-goddess-storage:local}
+    networks: [private]
+    depends_on:
+      minio: {condition: service_healthy}
+    entrypoint: ["/bin/sh", "/init-bucket.sh"]
+    volumes: ["./docker/init-bucket.sh:/init-bucket.sh:ro"]
+    environment:
+      <<: *storage
+      MINIO_ROOT_USER: goddess-root
+    secrets: [minio_root, minio_secret, minio_backup_secret]
+    tmpfs: ["/tmp:size=16m,mode=1777"]
+  migrate:
+    <<: *node
+    environment: *migrator
+    secrets: [migrator_password]
+    command: ["node", "dist/ops/migrate.js"]
+    depends_on:
+      postgres: {condition: service_healthy}
+  app:
+    <<: *node
+    profiles: [site]
+    networks: [private, outbound]
+    restart: unless-stopped
+    depends_on:
+      migrate: {condition: service_completed_successfully}
+      init-bucket: {condition: service_completed_successfully}
+    environment:
+      <<: [*database, *storage]
+      MEDIA_TMP_DIR: /srv/media-tmp
+      BOT_TOKEN_FILE: /run/secrets/bot_token
+      ADMIN_TELEGRAM_IDS: ${ADMIN_TELEGRAM_IDS:-}
+      MINI_APP_URL: ${MINI_APP_URL:-}
+      REVIEWS_IMPORT_HOURS: ${REVIEWS_IMPORT_HOURS:-0}
+      REVIEW_STAGED_HOURS: ${REVIEW_STAGED_HOURS:-12}
+    secrets: [app_password, minio_secret, bot_token]
+    ports: ["127.0.0.1:${APP_PORT:-3001}:3001"]
+    volumes: [files:/srv/backend/storage, media-tmp:/srv/media-tmp]
+    tmpfs: ["/tmp:size=1g,mode=1777"]
+    stop_grace_period: 35s
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3001/ready').then(r=>process.exit(r.ok?0:1))"]
+      interval: 15s
+      timeout: 6s
+      retries: 3
+  backup:
+    <<: *node
+    profiles: [tools]
+    environment:
+      <<: [*database, *storage]
+      PGUSER: goddess_backup
+      PGPASSWORD_FILE: /run/secrets/backup_password
+      MINIO_ACCESS_KEY: goddess-backup
+      MINIO_SECRET_KEY_FILE: /run/secrets/minio_backup_secret
+    secrets: [backup_password, minio_backup_secret]
+    volumes: ["${BACKUP_DIR:-./backups}:/backups"]
+    command: ["node", "dist/ops/backup.js"]
+  restore:
+    <<: *node
+    profiles: [tools]
+    environment:
+      <<: [*migrator, *storage]
+    secrets: [migrator_password, minio_secret]
+    volumes: ["${BACKUP_DIR:-./backups}:/backups:ro"]
+    command: ["node", "dist/ops/restore.js"]
+  integration:
+    <<: *node
+    profiles: [test]
+    environment:
+      <<: [*database, *storage]
+      TEST_ISOLATED: ${TEST_ISOLATED:-}
+    secrets: [app_password, minio_secret]
+    volumes: ["./backend/integration:/srv/backend/integration:ro"]
+    command: ["node", "--test", "--test-concurrency=1", "integration/stage2.test.mjs", "integration/media-schema.test.mjs", "integration/lifecycle.test.mjs", "integration/media.test.mjs", "integration/branches.test.mjs"]
+networks:
+  private: {internal: true}
+  outbound: {}
+volumes:
+  pgdata: {}
+  miniodata: {}
+  files: {}
+  media-tmp: {}
+secrets:
+  backup_password: {environment: BACKUP_PASSWORD}
+  minio_backup_secret: {environment: MINIO_BACKUP_SECRET}
+  pg_root: {environment: POSTGRES_PASSWORD}
+  app_password: {environment: APP_PASSWORD}
+  migrator_password: {environment: MIGRATOR_PASSWORD}
+  minio_root: {environment: MINIO_ROOT_PASSWORD}
+  minio_secret: {environment: MINIO_SECRET_KEY}
+  bot_token: {environment: BOT_TOKEN}

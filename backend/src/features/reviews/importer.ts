@@ -43,16 +43,24 @@ export async function fetchReviews(source: ReviewSource) {
     return parseReviews(await page.content(), source.provider)
   } finally { await browser.close() }
 }
-export function startReviewImports() {
-  const hours = Number(process.env.REVIEWS_IMPORT_HOURS ?? 6)
-  if (!Number.isFinite(hours) || hours <= 0) return () => {}
+export function startReviewImports(hours = Number(process.env.REVIEWS_IMPORT_HOURS ?? 0)) {
+  if (hours === 0) return () => {}
+  // Node clamps overflowing intervals to 1 ms.
+  if (!Number.isFinite(hours) || hours < 0 || hours * 3_600_000 > 2 ** 31 - 1) {
+    throw new Error('Проверьте REVIEWS_IMPORT_HOURS')
+  }
+  let stopped = false
+  let active: Promise<void> | undefined
   const run = async () => {
     for (const source of await listSources()) {
+      if (stopped) return
       if (!source.enabled) continue
       await importSource(source.id).catch(error => console.warn(`Reviews ${source.id}:`, error instanceof Error ? error.message : 'import failed'))
     }
   }
-  const timer = setInterval(() => { void run().catch(error => console.error('Reviews import:', error)) }, Math.max(1, hours) * 3_600_000)
+  const timer = setInterval(() => {
+    active ??= run().catch(() => console.error('Ошибка импорта отзывов')).finally(() => { active = undefined })
+  }, Math.max(1, hours) * 3_600_000)
   timer.unref()
-  return () => clearInterval(timer)
+  return () => { stopped = true; clearInterval(timer); return active }
 }

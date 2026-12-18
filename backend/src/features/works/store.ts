@@ -8,7 +8,7 @@ import { WorkError, type Asset, type Side, type Work, type WorkPhoto } from './t
 
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/
 const trashRoot = join(storageRoot, 'trash', 'works')
-const cleanupAge = 24 * 60 * 60 * 1000
+const cleanupAge = 12 * 60 * 60 * 1000
 const notFound = () => new WorkError(404, 'NOT_FOUND', 'Работа или фотография не найдена.')
 const invalid = (message: string) => new WorkError(400, 'INVALID_WORK', message)
 
@@ -132,6 +132,10 @@ async function cleanup(works: Work[]) {
       }
     }
   }
+}
+
+export function cleanupWorkMedia() {
+  return mutate(async () => cleanup(await getWorks()))
 }
 
 export function listAdminWorks() {

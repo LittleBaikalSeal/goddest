@@ -16,7 +16,7 @@ export async function adminRequest(path: string, init?: RequestInit) {
     })
   if (!response.ok) {
     const body = await response.json().catch(() => undefined)
-    throw new Error(body?.error?.message || 'Не удалось выполнить запрос. Попробуйте ещё раз.')
+    throw Object.assign(new Error(body?.error?.message || 'Не удалось выполнить запрос. Попробуйте ещё раз.'), { status: response.status, fields: body?.error?.fields })
   }
   return response
 }

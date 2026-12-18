@@ -10,7 +10,11 @@
     "build": "tsc",
     "start": "node dist/index.js",
     "reviews:browser": "playwright install chromium --only-shell",
-    "test:ui": "node --import tsx scripts/check-ui.ts"
+    "test:ui": "node --import tsx scripts/check-ui.ts",
+    "migrate": "node dist/ops/migrate.js",
+    "backup": "node dist/ops/backup.js",
+    "restore": "node dist/ops/restore.js",
+    "test:integration": "node --test integration/*.test.mjs"
   },
   "keywords": [],
   "author": "",
@@ -21,12 +25,18 @@
     "dotenv": "^18.0.10",
     "express": "^5.3.0",
     "grammy": "^1.46.0",
+    "minio": "^8.0.7",
+    "node-pg-migrate": "^9.0.1",
+    "pg": "^8.23.1",
+    "pino": "^10.4.0",
     "playwright": "^1.65.1",
-    "sharp": "^0.35.5"
+    "sharp": "^0.35.5",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@types/express": "^5.0.6",
     "@types/node": "^26.6.6",
+    "@types/pg": "^8.23.1",
     "tsx": "^4.23.15",
     "typescript": "^7.0.2"
   }

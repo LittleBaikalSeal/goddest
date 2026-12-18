@@ -1,17 +1,13 @@
 import { useDesktop } from '../../shared/hooks/useDesktop'
 import { useState } from 'react'
 import { useContacts } from './useContacts'
-import { defaultContacts, type Contact } from '../../../../shared/contacts.mjs'
+import { openingHours } from './hours'
+import type { Contact } from '../../../../shared/contacts.mjs'
 import { CategoryFilters } from '../../shared/ui/CategoryFilters'
 import { RoomCarousel } from './RoomCarousel'
 import star from './assets/star.svg'
 import { CatalogueIntro, PageHeading } from '../../shared/ui/PageHeading'
 import { SectionMarquee } from '../../shared/ui/SectionMarquee'
-import green from './assets/green-room.webp'
-import reception from './assets/reception.webp'
-import treatment from './assets/treatment-room.webp'
-import light from './assets/light-room.webp'
-import purple from './assets/purple-room.webp'
 import { YandexMap } from '../../shared/ui/YandexMap'
 import { clinicMapUrl } from './mapConfig'
 import city from './assets/ulyanovsk.webp'
@@ -21,43 +17,39 @@ import location from './assets/location.svg'
 import { InteriorLink } from '../../shared/ui/InteriorLink'
 import './ContactsPage.css'
 
-const rooms = [light, reception, green, purple, treatment]
-const roomByClinic: Record<string, number> = { ablukova: 2, novosondetskiy: 3, 'yugo-zapadnaya': 0 }
-const directions = [
-  ['С Центра (ул. Гончарова)', 'От ЦБ: прямо по Гончарова, у Обелиска направо на Минаева. За «Аквамоллом» направо на Аблукова, объедьте ТЦ с торца и направо к воротам ЖК «Аквамарин».'],
-  ['С Заволжья (Левого берега)', 'С левого берега: через Императорский мост по «восьмёрке» на Минаева. За «Аквамоллом» направо на Аблукова, объедьте ТЦ с торца и направо к воротам ЖК «Аквамарин».'],
-]
-const entrance = ' Звоните +7 902 355-55-86 — откроем. Далее прямо, 4-й дом, вход со двора («Богиня», Аблукова, 14).'
 const phoneLink = (clinic: Contact) => 'tel:' + clinic.phone.replace(/[^+\d]/g, '')
 
 function useClinicSelection() {
-  const clinics = useContacts()
-  const entries = (clinics.length ? clinics : defaultContacts).toSorted((a, b) => Number(b.id === 'ablukova') - Number(a.id === 'ablukova'))
-  const [selected, setSelected] = useState('ablukova')
+  const entries = useContacts()
+  const [selected, setSelected] = useState('')
   const active = entries.find(clinic => clinic.id === selected) ?? entries[0]
-  const filters = <CategoryFilters label="Филиалы клиники" categories={entries.map(clinic => clinic.address)} active={active.address}
-    onChange={address => setSelected(entries.find(clinic => clinic.address === address)!.id)} />
-  return { active, filters }
+  const filters = active && <CategoryFilters label="Филиалы клиники" categories={entries.map(clinic => clinic.id)}
+    active={active.id} getLabel={id => entries.find(clinic => clinic.id === id)!.address} onChange={setSelected} />
+  return { active, filters, rooms: active?.interiorPhotos.map(photo => photo.url) ?? [] }
+}
+
+function roomOffsets(count: number) {
+  return [0, 1, -1, 2, -2].slice(0, count).sort((a,b) => a-b)
 }
 
 export function ContactsPage() {
   const desktop = useDesktop()
-  const { active, filters } = useClinicSelection()
+  const { active, filters, rooms } = useClinicSelection()
   const [zoom, setZoom] = useState(1)
-  const center = roomByClinic[active.id]
 
   return <>
     {desktop ? <CatalogueIntro title="Контакты" subtitle="Адреса" description="Красота начинается с нашего знакомства" /> : <PageHeading title="Контакты" subtitle="Инфо" />}
+    {active && <>
     <section className="clinic-section interior-content" aria-label="Филиалы клиники">
       {filters}
-      {desktop ? <RoomCarousel key={active.id} rooms={rooms} initial={center ?? 2} />
-        : center !== undefined && <div className="clinic-room-stage">
-        {[-2, -1, 0, 1, 2].map((offset, index) => <img key={offset} data-slot={index}
-          src={rooms[(rooms.length + center + offset) % rooms.length]} alt={offset === 0 ? 'Интерьер клиники' : ''} />)}
-      </div>}
+      {!!rooms.length && (desktop ? <RoomCarousel key={active.id} rooms={rooms} initial={0} />
+        : <div className="clinic-room-stage">
+        {roomOffsets(rooms.length).map(offset => <img key={offset} data-slot={offset + 2}
+          src={rooms[(rooms.length + offset) % rooms.length]} alt={offset === 0 ? 'Интерьер клиники' : ''} />)}
+      </div>)}
       <dl className="clinic-hours">
         <div><dt>Телефон для связи</dt><dd><a href={phoneLink(active)}>{active.phone}</a></dd></div>
-        {active.id === 'ablukova' && <div><dt>Время работы</dt><dd>пн–вс 10:00 – 20:00</dd></div>}
+        {active.hours && <div><dt>Время работы</dt><dd>{openingHours(active.hours).map(line => <div key={line}>{line}</div>)}</dd></div>}
       </dl>
     </section>
     <section className="clinic-section clinic-map-section interior-section" aria-label="Карта проезда">
@@ -67,14 +59,15 @@ export function ContactsPage() {
         <article className="clinic-directions">
           <div>
             <h2>{desktop ? active.address.replace(/^Клиника /, 'Клиника\n') : active.address}</h2>
-            {desktop && active.id === 'ablukova' && <a className="clinic-rating" href="/reviews">
+            {desktop && active.slug === 'ablukova' && <a className="clinic-rating" href="/reviews">
               <span>5</span>
               {Array.from({ length: 5 }, (_, i) => <img key={i} src={star} alt="" />)}
               <span>34 отзыва</span>
             </a>}
           </div>
-          {active.id === 'ablukova' ? <div className="clinic-instructions">
-            {directions.map(([title, text]) => <div key={title}><h3>{title}</h3><p>{desktop ? text : text + entrance}</p></div>)}
+          {active.directions.length || active.entrance ? <div className="clinic-instructions">
+            {active.directions.map(({title, text}, index) => <div key={index}><h3>{title}</h3><p>{!desktop && active.entrance ? text + ' ' + active.entrance : text}</p></div>)}
+            {!active.directions.length && <p>{active.entrance}</p>}
           </div> : <a className="underline" href={phoneLink(active)}>{active.phone}</a>}
           {!desktop && <div className="flex flex-wrap gap-2">
             <InteriorLink href={active.mapUrl} target="_blank" rel="noreferrer">Проложить маршрут</InteriorLink>
@@ -96,17 +89,19 @@ export function ContactsPage() {
         </div>
       </div>
     </section>
+    </>}
   </>
 }
 
 export function ClinicGallery() {
-  const { active, filters } = useClinicSelection()
-  const center = roomByClinic[active.id]
+  const { active, filters, rooms } = useClinicSelection()
+  if (!active) return null
+  const photos = rooms.length >= 4 ? [rooms[0], rooms[2], rooms[1], rooms.at(-1)!] : rooms
   return <section className="clinic-section interior-section" aria-label="Адреса клиник">
     <SectionMarquee title="Клиники" subtitle="Адреса" />
     {filters}
-    {center !== undefined && <div className="clinic-gallery interior-content">
-      {[0, 2, 1, -1].map(offset => <img key={offset} src={rooms[(rooms.length + center + offset) % rooms.length]} alt="Интерьер клиники" loading="lazy" />)}
+    {!!photos.length && <div className="clinic-gallery interior-content">
+      {photos.map(src => <img key={src} src={src} alt="Интерьер клиники" loading="lazy" />)}
     </div>}
   </section>
 }
