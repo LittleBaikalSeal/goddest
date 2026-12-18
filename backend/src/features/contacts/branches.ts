@@ -3,11 +3,8 @@ import type { Pool, PoolClient } from 'pg'
 import { recordChange } from '../../db/audit.js'
 import { transaction } from '../../db/pool.js'
 import type { BranchInput } from './branch-input.js'
+import { ContentError as BranchError } from '../../content-errors.js'
 
-export class BranchError extends Error {
-  constructor(public status: number, public code: string, message: string,
-    public details: { currentRevision?: string; fields?: Record<string, number> } = {}) { super(message) }
-}
 export const missingBranch = () => new BranchError(404, 'NOT_FOUND', 'Филиал не найден.')
 
 // Read the branch and its ordered photos in a single snapshot, including after writes.

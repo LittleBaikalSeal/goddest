@@ -1,3 +1,4 @@
+import { specialistRouter } from './features/specialists/router.js'
 import type { Media } from './features/media/files.js'
 import { publicMediaRouter } from './features/media/router.js'
 import { detailPattern, pagePattern } from '../../shared/site-routes.mjs'
@@ -23,6 +24,7 @@ export function createApp(adminConfig: AdminConfig, frontendDist = defaultFronte
   app.use('/api/booking', createBookingRouter(createBookingSender(adminConfig), bookingOrigins))
   app.use('/api/admin', createAdminRouter(adminConfig, media))
   app.use('/api/v1/branches', branchRouter(media?.pool, false))
+  app.use('/api/v1', specialistRouter(media?.pool, false))
   app.use('/api/v1/media', publicMediaRouter(media))
   app.use('/api/reviews', publicReviewsRouter)
   app.use('/api/works', publicWorksRouter)

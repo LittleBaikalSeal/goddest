@@ -1,7 +1,7 @@
 import { useDesktop } from '../../../shared/hooks/useDesktop'
 import { useRef, useState } from 'react'
 import type { Review } from '../data'
-import { specialistProfiles } from '../../specialists'
+import { useSpecialists } from '../../specialists/site'
 import { serviceDetails } from '../../services'
 import { CatalogueIntro, PageHeading } from '../../../shared/ui/PageHeading'
 import { CatalogueMessage, CatalogueToolbar } from '../../../shared/ui/CatalogueToolbar'
@@ -20,6 +20,7 @@ const pageSize = 9
 
 export function ReviewsPage() {
   const desktop = useDesktop()
+  const specialistProfiles = useSpecialists()
   const { items, error, retry } = usePublishedReviews()
   const [query, setQuery] = useState('')
   const [person, setPerson] = useState('')
@@ -66,7 +67,7 @@ export function ReviewsPage() {
         <div className="review-filters">
           <label>Специалист<select value={person} onChange={event => { setPerson(event.target.value); setPage(1) }}>
             <option value="">Все</option>
-            <optgroup label="Специалисты">{specialistProfiles.map(p => <option key={p.surname} value={p.surname.toLocaleLowerCase('ru').replace(/ая$/, '')}>{p.surname} {p.given}</option>)}</optgroup>
+            <optgroup label="Специалисты">{specialistProfiles.map(p => <option key={p.id} value={p.surname.toLocaleLowerCase('ru').replace(/ая$/, '')}>{p.surname} {p.given}</option>)}</optgroup>
             {!!branches.length && <optgroup label="Клиники">{branches.map(item => <option key={item} value={'branch:' + item}>{item}</option>)}</optgroup>}
           </select></label>
           <label>Услуга<select value={service} onChange={event => { setService(event.target.value); setPage(1) }}>

@@ -43,6 +43,8 @@ export async function privateFile(media: Media, req: Request, res: Response, act
     : `SELECT v.object_key,v.mime,v.bytes,v.sha256 FROM media_assets a JOIN media_variants v ON a.id=v.asset_id
        WHERE a.id=$1 AND a.state='ready' AND v.profile=$3 AND v.recipe=1
          AND (a.uploader_id IS NOT DISTINCT FROM $2 OR
+           (v.profile='portrait' AND EXISTS (SELECT FROM specialists WHERE portrait_id=a.id)) OR
+           (v.profile='playback' AND EXISTS (SELECT FROM specialists s JOIN videos x ON s.video_id=x.id WHERE x.asset_id=a.id)) OR
            (v.profile='image' AND EXISTS (SELECT FROM branch_media WHERE asset_id=a.id)))`,
   original ? [id, actor.telegramId] : [id, actor.telegramId, profile])
   if (!result.rowCount) throw missing()
@@ -95,7 +97,7 @@ export async function publicFile(media: Media, req: Request, res: Response) {
     WHERE a.state='ready' AND v.asset_id=$1 AND v.profile=$2 AND v.recipe=$3 AND EXISTS (${link})`,
   [id, profile, recipe, ownerId])
   if (!file || file.mime !== (ext === 'mp4' ? 'video/mp4' : 'image/webp')) throw missing()
-  if (owner !== 'works' && owner !== 'reviews' && owner !== 'promotions') {
+  if (owner !== 'specialists' && owner !== 'videos' && owner !== 'works' && owner !== 'reviews' && owner !== 'promotions') {
     res.set('Cache-Control', 'public, max-age=300, must-revalidate')
   }
   await send(media, req, res, file)

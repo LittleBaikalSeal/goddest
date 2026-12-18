@@ -138,7 +138,7 @@ services:
       TEST_ISOLATED: ${TEST_ISOLATED:-}
     secrets: [app_password, minio_secret]
     volumes: ["./backend/integration:/srv/backend/integration:ro"]
-    command: ["node", "--test", "--test-concurrency=1", "integration/stage2.test.mjs", "integration/media-schema.test.mjs", "integration/lifecycle.test.mjs", "integration/media.test.mjs", "integration/branches.test.mjs"]
+    command: ["node", "--test", "--test-concurrency=1", "integration/stage2.test.mjs", "integration/media-schema.test.mjs", "integration/lifecycle.test.mjs", "integration/media.test.mjs", "integration/branches.test.mjs", "integration/specialists.test.mjs"]
 networks:
   private: {internal: true}
   outbound: {}

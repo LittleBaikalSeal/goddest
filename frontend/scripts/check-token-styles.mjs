@@ -15,6 +15,7 @@ const routes = ['/', '/services', '/services/acne', '/works', '/specialists', '/
   '/promotions', '/about', '/reviews', '/contacts', '/articles', '/jobs', '/loyalty', '/legal']
 const fixtures = {
   '/api/v1/branches': { items: [] },
+  '/api/v1/specialists': { items: [] },
   '/api/works': Array.from({ length: 5 }, (_, i) => ({
     id: String(i), category: 'Консультации', title: 'Работа ' + i,
     before: '/before.png', after: '/after.png',

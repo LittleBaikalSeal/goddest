@@ -1,44 +1,14 @@
 import { randomUUID } from 'node:crypto'
-import { json, Router, type ErrorRequestHandler, type Response } from 'express'
+import { json, Router, type Response } from 'express'
 import type { Pool } from 'pg'
 import { z } from 'zod'
 import { readReviews, withReviewLock } from '../reviews/store.js'
-import { logger } from '../../logger.js'
+import { contentErrors as errors, ContentError as BranchError } from '../../content-errors.js'
 import { branchSlug, branchStatus, createBranch, gallery, updateBranch } from './branch-input.js'
-import { type BranchChange, BranchError, missingBranch, readBranches, writeBranch } from './branches.js'
+import { type BranchChange, missingBranch, readBranches, writeBranch } from './branches.js'
 
 const filters = z.strictObject({ status: branchStatus.optional(), q: z.string().trim().max(200).regex(/^[^\0]*$/).optional() })
 const publication = z.strictObject({ status: branchStatus })
-
-const errors: ErrorRequestHandler = (error, req, res, next) => {
-  if (res.headersSent) { next(error); return }
-  const requestId = res.locals.requestId
-  if (error instanceof z.ZodError) {
-    const fields = Object.fromEntries(error.issues.map(issue => [issue.path.join('.') || 'body', issue.message]))
-    res.status(422).json({ error: { code: 'VALIDATION_FAILED', message: 'Проверьте поля филиала.', fields, requestId } })
-    return
-  }
-  let failure: BranchError
-  if (error instanceof BranchError) failure = error
-  else if (error.type === 'entity.too.large') failure = new BranchError(413, 'FILE_TOO_LARGE', 'Запрос слишком большой.')
-  else if (error.status === 415) failure = new BranchError(415, 'UNSUPPORTED_MEDIA_TYPE', 'Нужен JSON в кодировке UTF-8.')
-  else if (error.type === 'entity.parse.failed' || error instanceof URIError) {
-    failure = new BranchError(400, 'BAD_REQUEST', 'Некорректный запрос.')
-  } else if (error.code === '23505') {
-    if (error.constraint === 'branches_pkey' && z.uuidv4().safeParse(req.body?.id).success) {
-      res.location('/api/admin/v1/branches/' + req.body.id)
-    }
-    failure = new BranchError(409, 'DUPLICATE', 'Такой идентификатор или адрес страницы уже используется.')
-  } else if (error.code === '23503') failure = new BranchError(409, 'IN_USE', 'Изменились связанные записи.')
-  else if (error.code === '55P03') failure = new BranchError(409, 'BUSY', 'Повторите запрос позже.')
-  else {
-    logger.error({ requestId, code: error.code }, 'Ошибка операции с филиалом')
-    failure = /^(08|53|57|E[A-Z])/.test(error.code) || error.message?.includes('connection timeout')
-      ? new BranchError(503, 'DEPENDENCY_UNAVAILABLE', 'База данных недоступна.')
-      : new BranchError(500, 'INTERNAL', 'Не удалось выполнить операцию.')
-  }
-  res.status(failure.status).json({ error: { code: failure.code, message: failure.message, requestId, ...failure.details } })
-}
 
 export function branchRouter(pool: Pool | undefined, admin: boolean) {
   const router = Router()

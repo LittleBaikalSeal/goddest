@@ -1,19 +1,21 @@
 import { useEffect, useRef, useState } from 'react'
 import { useTrackpadSwipe } from '../../../shared/hooks/useTrackpadSwipe'
-import { specialistProfiles } from '../profiles'
+import type { SpecialistProfile } from '../profiles'
 import { SpecialistStage } from './SpecialistStage'
 
-const at = (index: number) => specialistProfiles[(index + specialistProfiles.length) % specialistProfiles.length]
+function at(profiles: SpecialistProfile[], index: number) {
+  return profiles[(index + profiles.length) % profiles.length]
+}
 
-async function prepare(index: number) {
+async function prepare(profiles: SpecialistProfile[], index: number) {
   const image = new Image()
-  image.src = at(index).photo
+  image.src = at(profiles,index).photo
   // Let the browser render normally if decoding is interrupted.
   await image.decode().catch(() => undefined)
 }
 
-export function SpecialistCarousel({ home = false }: { home?: boolean }) {
-  const count = specialistProfiles.length
+export function SpecialistCarousel({ home = false, profiles }: { home?: boolean; profiles: SpecialistProfile[] }) {
+  const count = profiles.length
   const stage = useRef<HTMLDivElement>(null)
   const requested = useRef(0)
   const [{ index, previous }, setSlide] = useState<{ index: number; previous?: number }>({ index: 0 })
@@ -23,17 +25,17 @@ export function SpecialistCarousel({ home = false }: { home?: boolean }) {
     const observer = new IntersectionObserver(([entry]) => {
       if (!entry.isIntersecting) return
       observer.disconnect()
-      void prepare(index + (home ? 2 : 1))
-      void prepare(index - 1)
+      void prepare(profiles,index + (home ? 2 : 1))
+      void prepare(profiles,index - 1)
     }, { rootMargin: '400px' })
     observer.observe(stage.current)
     return () => observer.disconnect()
-  }, [count, home, index])
+  }, [profiles, count, home, index])
 
   async function step(direction: -1 | 1) {
     const target = (requested.current + direction + count) % count
     requested.current = target
-    await Promise.all([prepare(target), home && prepare(target + 1)])
+    await Promise.all([prepare(profiles,target), home && prepare(profiles,target + 1)])
     if (requested.current !== target) return
     setSlide(current => current.index === target ? current : {
       index: target,
@@ -43,12 +45,12 @@ export function SpecialistCarousel({ home = false }: { home?: boolean }) {
   useTrackpadSwipe(stage, step, count > 1)
 
   if (!count) return null
-  if (count === 1) return <SpecialistStage stage={stage} profile={specialistProfiles[0]} />
+  if (count === 1) return <SpecialistStage showcase={!home} stage={stage} profile={profiles[0]} />
 
-  return <SpecialistStage stage={stage} profile={at(index)} next={home ? at(index + 1) : undefined}
+  return <SpecialistStage showcase={!home} stage={stage} profile={at(profiles,index)} next={home ? at(profiles,index + 1) : undefined}
     advance={step}
     outgoing={previous === undefined ? undefined : {
-      profile: at(previous), next: home ? at(previous + 1) : undefined,
+      profile: at(profiles,previous), next: home ? at(profiles,previous + 1) : undefined,
       finish: () => setSlide(current => current.index === index ? { index } : current),
     }} />
 }

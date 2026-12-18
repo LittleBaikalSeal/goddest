@@ -5,6 +5,7 @@ import { ContactsAdmin } from './contacts/ContactsAdmin'
 import { ChunkBoundary } from '../../shared/ui/ChunkBoundary'
 import './admin.css'
 
+const SpecialistsAdmin = lazy(() => import('./specialists/SpecialistsAdmin'))
 const WorksAdmin = lazy(() => import('./works/WorksAdmin').then(module => ({ default: module.WorksAdmin })))
 const ReviewsAdmin = lazy(() => import('./reviews/ReviewsAdmin').then(module => ({ default: module.ReviewsAdmin })))
 
@@ -92,9 +93,9 @@ export function AdminApp() {
               {access.session.mode === 'development' && (
                 <p className="admin-muted mb-3 text-xs">Локальный режим</p>
               )}
-              {section?.id === 'reviews' || section?.id === 'works' ? (
+              {section?.id === 'specialists' || section?.id === 'reviews' || section?.id === 'works' ? (
                 <ChunkBoundary key={section.id} className="admin-card space-y-4 rounded-3xl p-4">
-                  {section.id === 'reviews'
+                  {section.id === 'specialists' ? <SpecialistsAdmin goHome={goHome} registerBack={registerBack} /> : section.id === 'reviews'
                     ? <ReviewsAdmin goHome={goHome} registerBack={registerBack} />
                     : <WorksAdmin goHome={goHome} registerBack={registerBack} />}
                 </ChunkBoundary>

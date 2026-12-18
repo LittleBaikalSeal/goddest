@@ -19,6 +19,7 @@
 }
 .specialists-stage > img {
   position: absolute; width: calc(var(--head-height) * var(--portrait-width)); height: auto;
+  transform-origin: left top;
   max-width: none; transform: translateX(var(--face-offset)); pointer-events: none;
   mask-image: linear-gradient(to bottom, black 80%, transparent);
 }
@@ -77,6 +78,7 @@
   gap: 0;
 }
 
+.specialist-home-tags:has(> :nth-child(4)) { flex-wrap: wrap; }
 .specialist-home-header h3 {
   font: 400 2.5cqw/1.166667 'Gros Ventre', sans-serif;
   letter-spacing: 0;
@@ -267,7 +269,7 @@
 @media (min-width: 768px) {
   .specialists-stage[data-profile-side] .specialist-primary {
     left: var(--catalogue-left); top: var(--catalogue-top); width: var(--catalogue-width);
-    transform: none; mask-image: none;
+    transform-origin: top center; transform: none; mask-image: none;
   }
   [data-profile-side] .specialist-intro, [data-profile-side] .specialist-video { left: 3.75%; }
   [data-profile-side] .specialist-video { bottom: 4.4444%; width: 23.54167%; }
@@ -285,6 +287,10 @@
   }
   .catalogue-summary > .flex > a { width: 10.625cqw; padding-inline: 1.66667cqw .10417cqw; padding-block: .10417cqw; justify-content: space-between; gap: 0; }
   .catalogue-summary > .flex > a img { width: 1.25cqw; }
+  .catalogue-tags:has(> :nth-child(4)) {
+    position: absolute; inset: auto 4% 4%; display: flex; flex-wrap: wrap; justify-content: center; gap: 4px;
+  }
+  .catalogue-tags:has(> :nth-child(4)) span { position: static; }
   .catalogue-tags span:nth-child(n) { left: var(--tag-left); top: var(--tag-top); backdrop-filter: none; }
 }
 @media (max-width: 767px) {
@@ -327,6 +333,7 @@
     width: var(--home-width);
     height: var(--home-height);
     object-fit: cover;
+    transform-origin: top center;
     transform: none;
     mask-image: none;
   }

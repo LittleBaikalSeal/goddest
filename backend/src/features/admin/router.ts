@@ -1,3 +1,4 @@
+import { specialistRouter } from '../specialists/router.js'
 import type { Media } from '../media/files.js'
 import { adminMediaRouter } from '../media/router.js'
 import { randomUUID, randomBytes } from 'node:crypto'
@@ -68,6 +69,7 @@ export function createAdminRouter(config: AdminConfig, media?: Media) {
     }
   })
   router.use('/v1/branches', branchRouter(media?.pool, true))
+  router.use('/v1', specialistRouter(media?.pool, true))
   router.use('/v1/media', adminMediaRouter(media))
   router.use('/reviews', adminReviewsRouter)
   router.use('/works', adminWorksRouter)

@@ -14,18 +14,24 @@ import portrait2299 from './assets/portrait-2299.webp'
 import maryam from './assets/yakubovskaya-full.webp'
 import victoria from './assets/tegerlina.webp'
 
+export type PortraitRole = 'primary' | 'secondary' | 'catalogue'
+export type Placement = { x: number; y: number; scale: number }
+export type PortraitPlacements = Partial<Record<PortraitRole, Placement>>
+
 // Portrait width in head heights, and horizontal face center as a percentage of the photo.
 export type SpecialistProfile = {
+  id?: string
   surname: string
   given: string
   photo: string
+  portraitPlacements?: PortraitPlacements
   portraitWidth: number
   faceCenter: number
   // Coordinates within the 1920 × 814 stage, for the role shown in Figma.
   homePortrait?: { role: 'primary' | 'secondary'; x: number; y: number; width: number; height: number }
   description?: string
   tags?: string[]
-  video?: boolean
+  video?: boolean | string
 }
 export const specialistProfiles: SpecialistProfile[] = [
   { surname: 'Якубовская', given: 'Марьям Маратовна', photo: maryam, homePortrait: { role: 'primary', x: 759, y: 19, width: 668, height: 1189 }, portraitWidth: 1.81, faceCenter: 49, description: 'Врач-косметолог, дерматолог, терапевт.', tags: ['Дерматолог', 'Врач-косметолог', 'Терапевт'], video: true },

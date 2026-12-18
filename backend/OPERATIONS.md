@@ -49,6 +49,17 @@ node --env-file=.env.local scripts/import-branches.mjs
 
 Скрипт рассчитан на согласованный снимок. Он исключает тестовый UUID, публикует реальные адреса и привязывает пять фото к ablukova. Запись разрешена только в пустой список без отметки импорта. При неопределённом результате перезапустить команду. Если branch.import уже записан, команда сверит поля, порядок, SHA-256 исходных и прочитанных из MinIO файлов без перезаписи. После правок в панели различия ожидаемы. Сверить /api/v1/branches и /contacts, создать копию PostgreSQL и MinIO. Исходные JSON больше не используются сервером. Для другого окружения переносить проверенную копию по разделу «Восстановление» только в пустую БД и bucket.
 
+## Перенос специалистов
+
+После переноса филиалов и сборки backend выполнить из backend на Node 24 с доступом к исходникам frontend. Перед первым импортом остановить правки карточек и сохранить копию БД, MinIO и frontend/src/features/specialists.
+
+```sh
+node --env-file=.env.local scripts/import-specialists.mjs
+node --env-file=.env.local scripts/import-specialists.mjs --verify
+```
+
+Команда рассчитана на исходные 15 профилей и филиал ablukova. Идентификаторы исходных карточек зафиксированы в catalogue.ts. Теги берутся из профиля, для Тегерлиной без тегов в профиле использованы подписи её карточки. Готовые WebP проверяются и сохраняются без повторного сжатия. Сверяются поля, привязки и SHA-256 обеих копий каждого файла. Повторный запуск после specialist.import выполняет сверку без перезаписи. После правок в Mini App возможны расхождения с исходной версией. Не удалять исходные материалы инструмента портретов. Сохранить резервную копию после сверки.
+
 ## Обновление с этапа 2 или 3.1
 
 Выполнить резервное копирование старой версией. Не менять имя проекта или существующие пароли. Если был включён media-edge, до замены Compose остановить и удалить только этот контейнер командой `docker compose --profile media-edge rm -sf media-edge`, закрыть его внешний адрес. Новый init-bucket отключает прежнего пользователя goddess-upload при обнаружении. Проверить его отключение на существующем томе. Убрать старые MINIO_UPLOAD_SECRET, MINIO_PUBLIC_ENDPOINT, MEDIA_ALLOWED_ORIGIN, MEDIA_TLS_DIR и MEDIA_HTTPS_BIND из настроек. В рабочем контуре остановить запись на время обновления и использовать тот же тег APP_IMAGE, что в Compose.
@@ -177,6 +188,7 @@ restore_compose run --rm --no-deps -T app tar -C /srv/backend/storage -xf - < "$
 test_compose() { docker compose --env-file .env.integration -p goddess-integration "$@"; }
 test_compose up -d --no-build
 test_compose wait migrate init-bucket
+TEST_ISOLATED=yes test_compose run --rm --no-deps integration node --test integration/specialists-ui.mjs
 TEST_ISOLATED=yes test_compose run --rm --no-deps integration
 TEST_ISOLATED=yes test_compose run --rm --no-deps integration node --test integration/branches-ui.mjs
 test_compose run --rm --no-deps -e TEST_ISOLATED=yes -v "$PWD/backend/integration:/srv/backend/integration:ro" backup node integration/backup-access.mjs
