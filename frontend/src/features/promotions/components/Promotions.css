@@ -1,5 +1,6 @@
 /* Movement affects the card itself, not the styles of all its descendants. */
 @property --promo-x { syntax: '<length>'; inherits: false; initial-value: 0px; }
+@property --promo-right-neighbour { syntax: '<number>'; inherits: false; initial-value: 0; }
 @property --promo-angle { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
 @property --promo-mobile-x { syntax: '<percentage>'; inherits: false; initial-value: 0%; }
 @property --promo-distance { syntax: '<number>'; inherits: false; initial-value: 1; }
@@ -28,9 +29,13 @@
   justify-content: space-between;
   isolation: isolate;
   overflow: hidden;
-  left: 50%; top: 0;
+  /* Center in layout so fractional translations don't soften the text at rest. */
+  @media (min-width: 960px) {
+    inset: 0;
+    margin: auto;
+  }
   width: 658em; height: 538em;
-  transform: translateX(-50%) translateX(var(--promo-x)) rotateY(var(--promo-angle)) scale(calc(1 - .18 * var(--promo-distance)));
+  transform: translateX(var(--promo-x)) rotateY(var(--promo-angle)) scale(calc(1 - .18 * var(--promo-distance)));
   padding: 40em;
   border-radius: 64em;
   background: var(--surface);
@@ -41,7 +46,7 @@
   --fade: var(--promo-brand-fade);
   --ink: var(--color-primary-white);
 }
-.promo-art { position: absolute; z-index: -2; max-width: none; }
+.promo-art { position: absolute; z-index: -3; max-width: none; }
 .promo-art[data-product=brush] { width: 38.13%; height: 97.07%; left: 64.15%; top: 31.3%; transform: rotate(-42.37deg); }
 .promo-art[data-product=mask] { width: 50.77%; height: 62.69%; left: 49.8%; top: 50.9%; transform: rotate(7.37deg); }
 .promo-art:not([data-product=brush], [data-product=mask]) { width: 68.25%; height: 66.67%; left: 41.25%; top: 50%; }
@@ -87,6 +92,8 @@
 .promotions[data-bare="true"] .promo-stage { margin-top: 0; }
 
 @media (min-width: 960px) {
+  .promo-footer, .promo-actions { --promo-right-neighbour: inherit; }
+  .promo-actions { translate: calc(var(--promo-right-neighbour) * var(--promo-action-inset, 48em)); }
   .promo-navigation { width: calc(100% - 2 * var(--glass-arrow-inset)); }
   .promo-copy h3, .promo-price { line-height: 1.571429; }
   .promo-copy time {
@@ -108,13 +115,17 @@
   .promo-price del { font: var(--font-weight-figma-semibold) .571429em/1.25 var(--font-figma-base), sans-serif; letter-spacing: .0125em; }
 }
 
-.promo-glow, .promo-blur {
-  --promo-distance: inherit;
-  opacity: calc(1 - var(--promo-distance));
+@media (max-width: 959px) {
+  .promo-blur {
+    --promo-distance: inherit;
+    opacity: calc(1 - var(--promo-distance));
+  }
 }
 .promo-glow {
+  --promo-distance: inherit;
+  opacity: calc(1 - var(--promo-distance));
   position: absolute;
-  z-index: -3;
+  z-index: -4;
   pointer-events: none;
   width: 120.8%;
   max-width: none;
@@ -155,14 +166,14 @@
   /* Only change the layout when the active card changes. Both poses project
      to the same size at the handoff, including when a gesture reverses. */
   :is(.home-page, .promotions-catalogue .promotions, .promotions[data-services="true"]) .promo-card {
+    --promo-action-inset: 24em;
     --base-width: 658;
     --base-height: 538;
     --promo-scale-x: calc((658 - 132 * var(--promo-distance)) / var(--base-width));
     --promo-scale-y: calc((538 - 88 * var(--promo-distance)) / var(--base-height));
     width: calc(var(--base-width) * 1em);
     height: calc(var(--base-height) * 1em);
-    top: 50%;
-    transform: translate(-50%, -50%) translateX(var(--promo-x)) rotateY(var(--promo-angle))
+    transform: translateX(var(--promo-x)) rotateY(var(--promo-angle))
       scale(var(--promo-scale-x), var(--promo-scale-y));
     border-radius: calc(64em / var(--promo-scale-x)) / calc(64em / var(--promo-scale-y));
 

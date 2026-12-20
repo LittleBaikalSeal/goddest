@@ -16,7 +16,6 @@
 
 @media (min-width: 1200px) {
   .hero-navigation { flex: 0 1 848px; min-width: 0; }
-  .hero-header--interior .hero-navigation { flex-basis: 830px; }
   .hero-header-booking { min-width: 216px; }
 
   .hero-navigation .hero-nav-link {
@@ -115,9 +114,90 @@
 
 .hero-nav-link:hover { opacity: 1; }
 .hero-header--interior { background: rgb(240 241 243 / 55%); backdrop-filter: blur(20px); }
-.hero-header--interior .hero-header-booking { color: var(--color-primary-white); background: var(--color-primary-dark); }
+.hero-header-booking.button-feedback-dark { color: var(--color-primary-white); background: var(--color-primary-dark); }
 
 @media (max-width: 1199px) {
   .hero-header--interior .hero-navigation { background: #f0f1f3; border-color: #cccdcf; }
   .hero-header--interior .hero-menu-toggle { border-color: #1f1f1f99; }
+}
+
+@media (min-width: 960px) {
+  @media (prefers-reduced-motion: no-preference) {
+    .hero-nav-link { transition: opacity 200ms ease; }
+    .hero-nav-link:active { transition-duration: 90ms; }
+  }
+  .hero-nav-link:focus-visible { opacity: 1; outline: 2px solid currentColor; outline-offset: 3px; }
+  .hero-nav-link:active { opacity: .8; }
+}
+
+@media (min-width: 960px) {
+  /* Keep the home header over the hero without limiting it to the hero bounds. */
+  .home-header {
+    height: 0;
+    margin-inline: var(--header-inset);
+    color: var(--color-primary-white);
+  }
+
+  .home-header, .hero-header--interior {
+    position: sticky;
+    --header-inset: min(2.083333vw, 40px);
+    top: var(--header-inset);
+    z-index: 210;
+  }
+
+  .hero-header:not([data-scroll="top"]) {
+    --header-fade-height: 172px;
+    color: var(--color-primary-dark);
+    background: transparent;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+
+  .hero-header-fade {
+    --blur-direction: to top;
+    position: absolute;
+    top: 0;
+    inset-inline: calc(-1 * var(--header-inset));
+    height: var(--header-fade-height);
+    z-index: -1;
+    pointer-events: none;
+  }
+
+  /* Fill the sticky inset without moving the fade relative to the navigation. */
+  .hero-header-fade::before {
+    content: '';
+    position: absolute;
+    inset: auto 0 100%;
+    height: var(--header-inset);
+    background: var(--color-secondary-background);
+  }
+
+  .hero-header-fade::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(var(--color-secondary-background) 7.632%, transparent 96.512%);
+  }
+
+  .hero-header[data-scroll="hidden"]:not(:has(:focus-visible, [aria-expanded="true"])) {
+    transform: translateY(calc(-1 * (var(--header-fade-height) + var(--header-inset))));
+    pointer-events: none;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .hero-header { transition: transform 240ms ease; }
+  }
+}
+
+@media (min-width: 1200px) {
+  .hero-header:not([data-scroll="top"]) .hero-nav-link {
+    text-underline-offset: 14.5%;
+    &:hover { text-decoration: underline; }
+  }
+}
+
+@media (min-width: 960px) and (max-width: 1199px) {
+  .home-header, .hero-header--interior { --header-inset: var(--spacing-figma-xl); }
+  .hero-header:not([data-scroll="top"]) .hero-menu-toggle { border-color: rgb(31 31 31 / 60%); }
+  .hero-header:not(.hero-header--interior) .hero-navigation { color: var(--color-primary-white); }
 }

@@ -1,9 +1,10 @@
+import { EditImageButton } from '../ImageEditor'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { createRequestId } from '../../../shared/api/createRequestId'
 import type { AdminBranch } from '../../../../../shared/contacts.mjs'
 import type { StoredReview } from '../../../../../shared/reviews'
 import type { ReviewLimits, ReviewMedia } from '../../../../../shared/review-media'
-import { ReviewCard, ReviewStars, pinnedFirst, reviewCard } from '../../reviews'
+import { ReviewCard, ReviewStars, ReviewVideoPlayer, pinnedFirst, reviewCard } from '../../reviews'
 import { listBranches } from '../contacts/api'
 import { list } from '../content'
 import { MediaField, UploadProgress } from '../MediaControls'
@@ -90,10 +91,12 @@ export function ReviewsAdmin({ goHome, registerBack }: Props) {
   return <section className="admin-card admin-panel">
     <button className="work-button" disabled={busy} onClick={goHome}>← Назад</button>
     <h1>Отзывы</h1>
-    {error && <p role="alert">{error} <button className="work-button" onClick={() => setAttempt(value => value + 1)}>Обновить список</button></p>}
+    {error && <p role="alert">
+      {error}
+      {!rows && <button className="work-button" onClick={() => { setError(''); setAttempt(value => value + 1) }}>Обновить список</button>}
+    </p>}
     {!rows && !error && <p role="status">Загружаем отзывы…</p>}
     {rows && limits && <button className="work-button admin-action" disabled={busy} onClick={add}>Добавить отзыв</button>}
-    {rows && <button className="work-button" disabled={busy} onClick={() => { setRows(undefined); setAttempt(value => value + 1) }}>Обновить список</button>}
     {rows?.length === 0 && <p className="admin-muted">Отзывов пока нет.</p>}
     {rows?.slice().sort(pinnedFirst).map(review => <article key={review.id} className="admin-item space-y-3">
       <h2 className="font-medium">{review.author}{review.branch && ' · ' + review.branch}</h2>
@@ -130,21 +133,33 @@ export function ReviewsAdmin({ goHome, registerBack }: Props) {
   </section>
 }
 
-function MediaPreview({ asset, local }: { asset: ReviewMedia; local?: string }) {
-  const [loadVideo, setLoadVideo] = useState(false)
-  const [playerError, setPlayerError] = useState(false)
-  const [retry, setRetry] = useState(0)
-  const media = useReviewMedia(asset, local, asset.kind === 'photo' || loadVideo, retry)
-  if (asset.kind === 'video' && !local && !loadVideo) return <div>{playerError && <p role="alert">Не удалось воспроизвести видео. Проверьте соединение и поддержку формата браузером.</p>}<button type="button" className="work-button" onClick={() => { setPlayerError(false); setLoadVideo(true) }}>Открыть видео для предпросмотра</button></div>
-  if (!media?.src) return <p role={media?.error ? 'alert' : 'status'}>{media?.error || 'Загружаем предпросмотр…'}{media?.error && <button type="button" className="work-button" onClick={() => { setRetry(retry + 1) }}>Повторить</button>}</p>
-  return asset.kind === 'photo' ? <img className="review-admin-photo" src={media.src} alt="Фото отзыва" /> : <video className="review-admin-video" src={media.src} controls playsInline preload="metadata" onError={() => { setPlayerError(true); setLoadVideo(false); setRetry(value => value + 1) }} />
+function MediaPreview({ asset, local, edit, maxBytes, index = 0, count = 1, video = false }: {
+  index?: number; count?: number; video?: boolean
+  asset: ReviewMedia; local?: string; edit?: (file: File) => void; maxBytes?: number
+}) {
+  const [failed, setFailed] = useState(false)
+  const [attempt, setAttempt] = useState(0)
+  const media = useReviewMedia(asset, local, attempt)
+
+  if (failed || media?.error) return <p role="alert">
+    {media?.error || 'Не удалось загрузить медиа отзыва.'}{' '}
+    <button type="button" className="work-button" onClick={() => {
+      setFailed(false)
+      setAttempt(value => value + 1)
+    }}>Повторить</button>
+  </p>
+  if (!media?.src) return <p role="status">Загружаем предпросмотр…</p>
+  return asset.kind === 'photo'
+    ? <>
+        <img className="review-admin-photo" src={media.src} alt="Фото отзыва" onError={() => setFailed(true)} />
+        {edit && <EditImageButton placement={{ kind: 'review', index, count, video }} src={media.src} change={edit} maxBytes={maxBytes} />}
+      </>
+    : <ReviewVideoPlayer src={media.src} onError={() => setFailed(true)} />
 }
+
 function ReviewPreview({ review, locals = {} }: { review: StoredReview; locals?: Record<string, string> }) {
-  return <div className="space-y-3">
-    <ReviewCard review={reviewCard({ ...review, photos: [], video: undefined })} full />
-    <div className="review-admin-photos">{review.photos?.map(asset => <MediaPreview key={asset.id} asset={asset} local={locals[asset.id]} />)}</div>
-    {review.video && <MediaPreview asset={review.video} local={locals[review.video.id]} />}
-  </div>
+  return <ReviewCard review={reviewCard(review, true)} full pinned={!!review.pinPosition}
+    renderMedia={asset => <MediaPreview key={asset.id} asset={asset} local={locals[asset.id]} />} />
 }
 
 function ReviewEditor({ initial, choices, contacts, limits, onClose, onSave, registerBack }: {
@@ -175,9 +190,9 @@ function ReviewEditor({ initial, choices, contacts, limits, onClose, onSave, reg
     }
   }, [])
 
-  async function files(selected: File[], kind: 'photo' | 'video') {
+  async function files(selected: File[], kind: 'photo' | 'video', replace?: ReviewMedia) {
     if (upload || busy) return
-    if (kind === 'photo' && draft.photos.length + selected.length > limits.photos) { setError(`Не больше ${limits.photos} фотографий.`); return }
+    if (kind === 'photo' && !replace && draft.photos.length + selected.length > limits.photos) { setError(`Не больше ${limits.photos} фотографий.`); return }
     setError('')
     const abort = new AbortController()
     controller.current = abort
@@ -193,8 +208,13 @@ function ReviewEditor({ initial, choices, contacts, limits, onClose, onSave, reg
         const url = URL.createObjectURL(file)
         localRefs.current[asset.id] = url
         setLocals({ ...localRefs.current })
-        if (kind === 'photo') setDraft(previous => ({ ...previous, photos: [...previous.photos, asset] }))
-        else setDraft(previous => ({ ...previous, video: asset }))
+        if (kind === 'photo') {
+          setDraft(previous => ({
+            ...previous,
+            photos: replace ? previous.photos.map(photo => photo.id === replace.id ? asset : photo) : [...previous.photos, asset],
+          }))
+          if (replace) release(replace)
+        } else setDraft(previous => ({ ...previous, video: asset }))
       } catch (failure) { if (mounted.current) setError(message(failure)); break }
     }
     if (mounted.current) setUpload(undefined)
@@ -213,6 +233,14 @@ function ReviewEditor({ initial, choices, contacts, limits, onClose, onSave, reg
   }
   function remove(asset: ReviewMedia) {
     setDraft(previous => asset.kind === 'photo' ? { ...previous, photos: previous.photos.filter(item => item.id !== asset.id) } : { ...previous, video: undefined })
+    release(asset)
+  }
+  function release(asset: ReviewMedia) {
+    if (localRefs.current[asset.id]) {
+      URL.revokeObjectURL(localRefs.current[asset.id])
+      delete localRefs.current[asset.id]
+      setLocals({ ...localRefs.current })
+    }
     if (staged.current.has(asset.id)) {
       void discardMedia(asset.id).then(() => staged.current.delete(asset.id)).catch(() => {})
     }
@@ -255,10 +283,12 @@ function ReviewEditor({ initial, choices, contacts, limits, onClose, onSave, reg
         <label className="work-field">Сервис, с которого перенесён отзыв<select value={draft.source} onChange={event => setDraft({ ...draft, source: event.target.value as ReviewDraft['source'] })}><option value="manual">Без сервиса</option><option value="yandex">Яндекс</option><option value="2gis">2ГИС</option></select></label>
         <div><p className="mb-1 text-sm">Количество звёзд *</p><ReviewStars rating={draft.rating} onChange={rating => setDraft({ ...draft, rating })} /><p className="admin-muted text-sm">Левая половина звезды — неполная оценка, правая — целая.</p></div>
         <label className="work-field">Текст отзыва<textarea rows={7} maxLength={limits.text} value={draft.text} onChange={event => setDraft({ ...draft, text: event.target.value })} /></label>
-        <MediaField label={`Фотографии (${draft.photos.length}/${limits.photos})`} multiple
+        <MediaField placement={{ kind: 'review', count: draft.photos.length, index: 0, video: !!draft.video }}
+          label={`Фотографии (${draft.photos.length}/${limits.photos})`} multiple
           maxBytes={limits.photoBytes} onFiles={selected => void files(selected, 'photo')} />
         <div className="grid gap-3">{draft.photos.map((asset, index) => <div key={asset.id} className="space-y-2">
-          <MediaPreview asset={asset} local={locals[asset.id]} />
+          <MediaPreview index={index} count={draft.photos.length} video={!!draft.video} asset={asset} local={locals[asset.id]} maxBytes={limits.photoBytes}
+            edit={file => void files([file], 'photo', asset)} />
           <div className="flex flex-wrap gap-2"><Arrows label={`Фото ${index + 1}`} count={draft.photos.length} index={index} move={target => move(index, target - index)} /><button type="button" className="work-button work-danger" onClick={() => remove(asset)}>Удалить фото {index + 1}</button></div>
         </div>)}</div>
         <MediaField label={draft.video ? 'Заменить видео' : 'Видеоотзыв'} video
@@ -273,7 +303,10 @@ function ReviewEditor({ initial, choices, contacts, limits, onClose, onSave, reg
         <button type="submit" className="work-button admin-action" disabled={busy || !!upload || !dirty || (manual && !valid)}>
           {manual ? 'Сохранить' : 'Сохранить связи'}
         </button>
-        {manual && <button type="button" className="work-button" disabled={busy || !!upload || !valid} onClick={() => setPreview(true)}>
+        {manual && <button type="button" className="work-button" disabled={busy || !!upload || !valid} onClick={event => {
+          event.currentTarget.form?.querySelector('video')?.pause()
+          setPreview(true)
+        }}>
           {published ? 'Предпросмотр' : 'Предпросмотр и публикация'}
         </button>}
       </div>

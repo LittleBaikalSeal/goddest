@@ -42,6 +42,17 @@
 }
 
 @media (min-width: 960px) {
+  .info-row > summary:focus-visible { outline: none; }
+  .info-row > summary:focus-visible .info-row-indicator {
+    outline: 2px solid currentColor;
+    outline-offset: 3px;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .info-row > summary .info-row-indicator img { transition: rotate 200ms ease; }
+  }
+  @media (hover: hover) {
+    details.info-row:not([open]) > summary:hover .info-row-indicator img { rotate: 90deg; }
+  }
   details.info-row[open] > summary .info-row-indicator img { rotate: 180deg; }
   :is(.info-rows--detail, .info-rows--prominent) {
     .info-row { border-radius: min(3.333333vw, var(--spacing-figma-5xl)); text-transform: uppercase; }

@@ -1,4 +1,5 @@
 import type { Pool, PoolClient } from 'pg'
+import { searchTerms } from '../../../../shared/search.mjs'
 import { z } from 'zod'
 import { ContentError } from '../../content-errors.js'
 
@@ -32,7 +33,7 @@ const videoJoin = "LEFT JOIN videos v ON v.id=a.video_id AND v.status='published
 const order = 'published_at DESC,position,id'
 
 export const filter = z.object({
-  q: z.string().trim().max(500).default(''), sort: z.enum(['newest','oldest']).default('newest'),
+  q: z.string().trim().max(500).regex(/^[^\0]*$/).default(''), sort: z.enum(['newest','oldest']).default('newest'),
   page: z.coerce.number().int().min(1).max(1000000).optional(),
   pageSize: z.coerce.number().int().min(1).max(100).default(4),
 })
@@ -42,20 +43,32 @@ export async function listArticles(pool: Pool, admin: boolean, query: z.infer<ty
   // Home uses all cards, including the pinned one. The catalogue has a separate banner.
   const { q, sort, page, pageSize } = query
   const direction = sort === 'oldest' ? 'ASC' : 'DESC'
+  const terms = searchTerms(q)
+  // Only collect block values for searches. Keep JSON keys and the search text out of the cards.
+  const matching = terms.length ? String.raw`
+    documents AS MATERIALIZED (
+      SELECT f.id, regexp_replace(replace(lower(concat_ws(chr(10), f.title, f.description, (
+        SELECT string_agg(value #>> '{}', chr(10))
+        FROM article_blocks b
+        CROSS JOIN LATERAL jsonb_path_query(b.payload, 'strict $.** ? (@.type() == "string")') AS value
+        WHERE b.article_id=f.id
+      ))), 'ё', 'е'), '(\d)[[:blank:]\u00a0\u202f]+(?=\d{3}(?!\d))', '\1', 'g') AS body
+      FROM feed f
+    ), matching AS (
+      SELECT f.* FROM feed f JOIN documents d ON d.id=f.id
+      WHERE NOT EXISTS (SELECT FROM unnest($1::text[]) term WHERE strpos(d.body, term)=0)
+    )` : 'matching AS (SELECT * FROM feed WHERE $1::boolean OR NOT pinned)'
   const { rows: [result] } = await pool.query(`
     WITH feed AS (
       SELECT ${card},a.published_at,a.position FROM articles a ${videoJoin} WHERE ${visible}
-    ), matching AS (
-      SELECT * FROM feed WHERE CASE WHEN $1='' THEN ($2::boolean OR NOT pinned)
-        ELSE strpos(lower(title),lower($1))>0 OR strpos(lower(description),lower($1))>0 END
-    ), cards AS (
-      SELECT * FROM matching ORDER BY published_at ${direction},position,id LIMIT $3 OFFSET $4
+    ), ${matching}, cards AS (
+      SELECT * FROM matching ORDER BY published_at ${direction},position,id LIMIT $2 OFFSET $3
     )
     SELECT (SELECT count(*)::int FROM matching) AS total,
       (SELECT to_jsonb(f)-'published_at'-'position' FROM feed f WHERE pinned) AS pinned,
       COALESCE((SELECT jsonb_agg(to_jsonb(c)-'published_at'-'position' ORDER BY published_at ${direction},position,id)
         FROM cards c),'[]') AS items`,
-  [q, page === undefined, page ? pageSize : null, page ? (page-1)*pageSize : 0])
+  [terms.length ? terms : page === undefined, page ? pageSize : null, page ? (page-1)*pageSize : 0])
   return { ...result, page, pageSize: page ? pageSize : undefined }
 }
 

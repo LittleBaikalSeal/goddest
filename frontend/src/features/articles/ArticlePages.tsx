@@ -31,7 +31,7 @@ export function ArticleList() {
     params.set('page', String(page))
     params.set('pageSize', String(articlePageSize))
   }
-  const { feed, error } = useArticles('?' + params)
+  const { feed, error } = useArticles('?' + params, query.trim() ? 200 : 0)
   const visible = feed?.items.filter(item => !item.pinned || query.trim()) ?? []
   const pageCount = Math.max(1, Math.ceil((feed?.total ?? 0) / articlePageSize))
 
@@ -48,7 +48,7 @@ export function ArticleList() {
               <option value="oldest">Сначала старые</option>
             </select>
         </label> : <div className="grid gap-2">Сортировка
-          <button type="button" className="flex items-center justify-between rounded-full border uppercase"
+          <button type="button" className="button-feedback flex items-center justify-between rounded-full border uppercase"
             aria-pressed={newest} onClick={() => setNewest(!newest)}>
             Сначала новые <img src={chevron} className={newest ? 'rotate-180' : ''} alt="" />
           </button>

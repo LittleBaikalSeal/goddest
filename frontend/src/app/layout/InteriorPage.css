@@ -1,5 +1,5 @@
 :is(.home-page, .interior-page) { --page-gutter: clamp(16px, 1.667vw, 32px); --page-gap: clamp(64px, 6.667vw, 128px); }
-.interior-page > .hero-header { margin: var(--page-gutter) var(--page-gutter) 0; }
+.interior-page > .hero-header { margin: var(--page-gutter) var(--header-inset, var(--page-gutter)) 0; }
 .interior-page > main { padding-top: var(--page-gap); }
 .interior-page > main:has(> :first-child > .catalogue-intro) { padding-top: calc(var(--page-gap) / 2); }
 /* The page owns section spacing, including around shared sections. */
@@ -21,11 +21,6 @@
     --catalogue-inset: min(2.083333vw, 40px);
     --intro-gap: calc(var(--page-gap) / 2);
   }
-  .interior-page:has(.catalogue-intro) > .hero-header { margin-inline: 0; }
-  .interior-page:has(main > .catalogue-intro:not([data-spacious="true"])) > .hero-header {
-    margin-inline: calc(2 * var(--catalogue-inset));
-  }
-  .interior-page:is([data-layout="services"], [data-layout="promotions"], [data-layout="reviews"], [data-layout="articles"], [data-layout="jobs"], [data-layout="legal"], [data-layout="loyalty"]) > .hero-header { margin-inline: var(--catalogue-inset); }
   .interior-page[data-layout="about"] {
     --booking-panel-width: 1856em;
     --booking-panel-min-height: 793em;
@@ -36,13 +31,6 @@
     --booking-body-gap: var(--spacing-figma-4xl);
     --section-marquee-padding: var(--spacing-figma-4xl);
   }
-  .interior-page[data-layout="about"] > .hero-header { margin-inline: var(--page-gutter); }
   .interior-page > main:has(> .catalogue-intro) { padding-top: var(--intro-gap); }
   .interior-page > main > .catalogue-intro { margin-bottom: calc(-1 * var(--intro-gap)); }
-}
-
-@media (min-width: 1600px) {
-  .interior-page:is([data-layout="about"], [data-layout="loyalty"]) .hero-navigation { flex-basis: 848px; }
-  .interior-page:is([data-layout="services"], [data-layout="articles"], [data-layout="jobs"], [data-layout="legal"]) .hero-navigation { flex: 0 0 auto; }
-  .interior-page:is([data-layout="services"], [data-layout="articles"], [data-layout="jobs"], [data-layout="legal"]) .hero-navigation ul { gap: var(--spacing-figma-4xl); }
 }

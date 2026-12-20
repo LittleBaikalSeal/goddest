@@ -27,7 +27,7 @@ function CardCarousel({ cards }: Pick<Program, 'cards'>) {
   }, [cards])
 
   return <div ref={scene} className="bonus-scene" role="group" aria-label="Виртуальные бонусные карты">
-    {cards.map((card, index) => <button key={index} type="button" className="bonus-card">
+    {cards.map((card, index) => <button key={index} type="button" className="bonus-card media-feedback">
       <span className="bonus-flip">
         <span className="bonus-metal" style={{ backgroundColor: metals[index] }}>
           <Gradient className="bonus-gradient" metal={metals[index]} speed={1.75} phase={index * 2.1} />

@@ -1,5 +1,7 @@
+import { matchesSearch, searchText } from '../../../../shared/search.mjs'
+import { useCatalogueSearch } from '../../shared/hooks/useCatalogueSearch'
 import { priceText, rubles, type Catalogue, type Service } from '../services'
-import { useState, type CSSProperties } from 'react'
+import { useMemo, useState, type CSSProperties } from 'react'
 import { useDesktop } from '../../shared/hooks/useDesktop'
 import { CategoryFilters } from '../../shared/ui/CategoryFilters'
 import { Pagination } from '../../shared/ui/Pagination'
@@ -28,18 +30,23 @@ type Row = {
   image?: string
 }
 
-function rows(data: Catalogue, category: string, service?: Service): Row[] {
+function rows(data: Catalogue, service?: Service) {
   return data.services
-    .filter((s) => (!category || s.categoryId === category) && s.id !== service?.id)
-    .map((s) => ({
-      id: s.id,
-      title: s.title,
-      value: priceText(s),
-      code: s.medicalCode,
-      oldPrice: rubles(s.oldAmount),
-      href: '/services/' + s.slug,
-      image: s.slug === 'integrative' ? undefined : s.cardImage || undefined,
-    }))
+    .filter((s) => s.id !== service?.id)
+    .map((s) => {
+      const value = priceText(s)
+      return {
+        categoryId: s.categoryId,
+        text: searchText(s.title, value, s.medicalCode),
+        id: s.id,
+        title: s.title,
+        value,
+        code: s.medicalCode,
+        oldPrice: rubles(s.oldAmount),
+        href: '/services/' + s.slug,
+        image: s.slug === 'integrative' ? undefined : s.cardImage || undefined,
+      }
+    })
 }
 
 export function Prices({ mode = 'page', data, service, offers }: PricesProps) {
@@ -47,8 +54,8 @@ export function Prices({ mode = 'page', data, service, offers }: PricesProps) {
   const other = mode === 'other' || bonus
   const catalogue = mode === 'catalogue' || other
   const groups = data?.['service-categories'] ?? []
-  const [category, setCategory] = useState(service?.categoryId ?? groups[0]?.id ?? '')
-  const [query, setQuery] = useState('')
+  const { query, terms, category, setCategory, setQuery } = useCatalogueSearch(service?.categoryId ?? groups[0]?.id ?? '')
+  const prices = useMemo(() => data ? rows(data, service) : [], [data, service])
   const [page, setPage] = useState(1)
   const desktop = useDesktop()
   const paginate = desktop && (mode === 'catalogue' || bonus)
@@ -56,11 +63,7 @@ export function Prices({ mode = 'page', data, service, offers }: PricesProps) {
     ? offers.map(({ id, title, points, slug, medicalCode }) => ({
         id, title, value: formatPoints(points), href: '/loyalty/' + slug, code: medicalCode,
       }))
-    : rows(data, category, service).filter(({ title, value, code }) =>
-        [title, value, code].some((text) =>
-          text?.toLocaleLowerCase('ru').includes(query.trim().toLocaleLowerCase('ru')),
-        ),
-      )
+    : prices.filter(row => (!category || row.categoryId === category) && matchesSearch(row.text, terms))
   const pageCount = Math.max(1, Math.ceil(matching.length / pageSize))
   const currentPage = Math.min(page, pageCount)
   const visible = paginate ? matching.slice((currentPage - 1) * pageSize, currentPage * pageSize) : matching

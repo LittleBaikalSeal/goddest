@@ -66,6 +66,22 @@
 }
 .review-play { z-index: 1; width: 42px; height: 42px; padding: 8px; background: rgb(240 242 245 / 18%); }
 .review-play img { position: relative; z-index: 2; width: 20px; height: 20px; }
+.review-player {
+  position: relative;
+  overflow: hidden;
+  border-radius: var(--radius-figma-xl);
+  background: var(--color-primary-dark);
+}
+.review-player video { display: block; width: 100%; max-height: 60dvh; object-fit: contain; }
+.review-player > button {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: #00000047;
+  cursor: pointer;
+}
+.review-player > button:focus-visible { outline: 2px solid white; outline-offset: -4px; }
 .reviews-all, .reviews-pause { position: absolute; z-index: 2; border: 1px solid var(--color-primary-dark); border-radius: var(--radius-figma-max); background: var(--color-secondary-background); cursor: pointer; }
 .reviews-all { bottom: 4.444%; left: 50%; transform: translateX(-50%); padding: var(--spacing-figma-l2) var(--spacing-figma-2xl); font: var(--font-weight-figma-semibold) var(--text-figma-button-large)/var(--leading-figma-button-large) var(--font-figma-base),sans-serif; letter-spacing: .2px; text-transform: uppercase; white-space: nowrap; }
 @media (min-width: 960px) {

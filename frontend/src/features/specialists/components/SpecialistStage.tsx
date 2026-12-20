@@ -123,7 +123,7 @@ export function SpecialistStage({ profile, next, advance, outgoing, stage, side,
       </GlassIconButton>
       {clip && <dialog key={clip} ref={player} aria-label={title} className="m-auto max-w-[95vw] rounded-xl bg-black text-white"
         onClose={e => e.currentTarget.querySelector('video')?.pause()}>
-        <form method="dialog" className="text-right"><button className="p-3">Закрыть</button></form>
+        <form method="dialog" className="text-right"><button className="button-feedback button-feedback-light p-3">Закрыть</button></form>
         <video className="max-h-[80dvh] max-w-full" src={clip} controls playsInline preload="none" />
       </dialog>}
     </div>

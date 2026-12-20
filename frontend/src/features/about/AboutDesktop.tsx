@@ -1,12 +1,11 @@
 import { BlurLayers } from '../../shared/ui/BlurLayers'
-import type { ReactNode } from 'react'
+import { useRef, type ReactNode } from 'react'
 import { CatalogueIntro } from '../../shared/ui/PageHeading'
 import { SectionMarquee } from '../../shared/ui/SectionMarquee'
 import { InteriorLink } from '../../shared/ui/InteriorLink'
-import { GlassArrows } from '../../shared/ui/glass/GlassArrowButton'
+import { GlassArrowButton, GlassArrows } from '../../shared/ui/glass/GlassArrowButton'
 import { useCarouselDrag } from '../../shared/hooks/useCarouselDrag'
-import rightArrow from '../../shared/assets/arrow-right.svg'
-import arrow from '../../shared/assets/booking-arrow.svg'
+import { ArrowIcon } from '../../shared/ui/ArrowLink'
 import {
   careArtwork, diplomas, educationArtwork, equipment, equipmentDescription, equipmentTags, teamArtwork,
   type Artwork, type Equipment,
@@ -27,7 +26,10 @@ function AboutArtwork({ artwork, eager = false }: { artwork: Artwork; eager?: bo
 function AboutCarousel<T>({ items, label, className, renderSlide, stacked = false }: {
   stacked?: boolean; items: readonly T[]; label: string; className: string; renderSlide: (item: T, index: number) => ReactNode
 }) {
-  const { position: dragPosition, deck, gestures, align } = useCarouselDrag(items.length, () => -1, { mouseDrag: true })
+  // Crossfading equipment does not need a full viewport of travel per slide.
+  const { position: dragPosition, deck, gestures, align } = useCarouselDrag(
+    items.length, width => stacked ? -Math.min(.5, 560 / width) : -1, { mouseDrag: true },
+  )
   if (!items.length) return null
   const multiple = items.length > 1
   const position = multiple ? dragPosition : 0
@@ -99,6 +101,9 @@ const productPrices = [[307, 485], [494, 712], [1257, 387], [1399, 638]] as cons
 const productArrows = [210.57, 668.57, 1120.57, 1561.57]
 
 function HomeCare() {
+  const dialog = useRef<HTMLDialogElement>(null)
+  const openShop = () => dialog.current?.showModal()
+
   return <div className="about-care about-frame">
     <div className="about-care-ribbons" aria-hidden="true" />
     {careArtwork.map(({ src, frame: [left, top, width, height] }) => (
@@ -111,14 +116,22 @@ function HomeCare() {
         <h2>Долголетие - биохакинг</h2>
         <p>Собственное производство линейки качественных товаров для ежедневного пользования.</p>
       </div>
-      <button type="button" className="about-shop" disabled>Магазин <span><img src={arrow} alt="" /></span></button>
+      <button type="button" className="about-shop button-feedback button-feedback-dark" onClick={openShop}>
+        Магазин <span><ArrowIcon /></span>
+      </button>
     </div>
     {productPrices.map(([left, top]) => <div key={left} className="about-care-price" style={{ left: `${left}em`, top: `${top}em` }}>
       <span>50.000 Р.</span>
     </div>)}
-    {productArrows.map(left => <span key={left} className="about-care-arrow glass-arrow" aria-hidden="true" style={{ left: `${left}em` }}>
-      <span className="glass-arrow__inner"><img src={rightArrow} alt="" /></span>
-    </span>)}
+    {productArrows.map((left, index) => <div key={left} className="about-care-arrow glass-arrows-scaled" style={{ left: `${left}em` }}>
+      <GlassArrowButton plain direction="right" ariaLabel={`Подробнее о товаре ${index + 1}`} onClick={openShop} />
+    </div>)}
+    <dialog ref={dialog} aria-labelledby="about-shop-title" className="m-auto rounded-3xl p-8 text-center normal-case backdrop:bg-black/50">
+      <h3 id="about-shop-title" className="text-2xl">Скоро! :)</h3>
+      <form method="dialog" className="mt-4">
+        <button className="interior-button interior-button-fixed button-feedback">Закрыть</button>
+      </form>
+    </dialog>
   </div>
 }
 

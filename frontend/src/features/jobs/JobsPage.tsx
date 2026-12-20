@@ -1,3 +1,5 @@
+import { matchesSearch, searchText } from '../../../../shared/search.mjs'
+import { useCatalogueSearch } from '../../shared/hooks/useCatalogueSearch'
 import { useDesktop } from '../../shared/hooks/useDesktop'
 import { useState } from 'react'
 import { CategoryFilters } from '../../shared/ui/CategoryFilters'
@@ -41,12 +43,10 @@ export function JobsPage({ job }: { job?: Job }) {
 }
 
 function JobCatalogue({ excluded, desktop }: { excluded?: Job; desktop: boolean }) {
-  const [category, setCategory] = useState(jobCategories[0])
-  const [query, setQuery] = useState('')
+  const { query, terms, category, setQuery, setCategory } = useCatalogueSearch(jobCategories[0])
   const [page, setPage] = useState(1)
-  const term = query.trim().toLocaleLowerCase('ru')
-  const matching = jobs.filter(job => job !== excluded && job.category === category &&
-    `${job.title} ${job.description}`.toLocaleLowerCase('ru').includes(term))
+  const matching = jobs.filter(job => job !== excluded && (!category || job.category === category) &&
+    matchesSearch(searchText(job.title, job.description), terms))
   const pageCount = Math.max(1, Math.ceil(matching.length / vacanciesPerPage))
   const currentPage = Math.min(page, pageCount)
   const visible = desktop ? matching.slice((currentPage - 1) * vacanciesPerPage, currentPage * vacanciesPerPage) : matching

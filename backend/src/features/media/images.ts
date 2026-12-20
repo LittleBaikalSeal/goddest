@@ -30,7 +30,8 @@ export async function renderImage(path: string, purpose: string) {
     const portrait = purpose === 'portrait'
     const preview = work ? await createPreview(image) : await image.autoOrient()
       .resize({ width: portrait ? 1440 : 1920, withoutEnlargement: true })
-      .webp({ quality: 82 }).toBuffer({ resolveWithObject: true })
+      .webp(purpose === 'article' ? { quality: 90, smartSubsample: true } : { quality: 82 })
+      .toBuffer({ resolveWithObject: true })
     const variants = [{ profile: work ? 'work-preview' : portrait ? 'portrait' : 'image', ...preview }]
     if (purpose === 'work') {
       variants.push({ profile: 'thumb', ...await thumbnail(preview.data).toBuffer({ resolveWithObject: true }) })

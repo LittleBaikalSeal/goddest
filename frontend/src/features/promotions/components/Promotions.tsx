@@ -25,7 +25,7 @@ export function Promotions({ mode = 'default', exclude }: PromotionsProps) {
   const desktop = useDesktop()
   const bare = mode === 'catalogue' || mode === 'about'
   const services = mode === 'services'
-  const showEffects = bare || (desktop && (mode === 'home' || services))
+  const showGlow = bare || (desktop && (mode === 'home' || services))
   const { items, error } = usePromotions()
   const promotions = items?.filter(item => item.id !== exclude?.id) ?? []
   const { position: dragPosition, deck, gestures, align, step } = useCarouselDrag(promotions.length,
@@ -67,9 +67,9 @@ export function Promotions({ mode = 'default', exclude }: PromotionsProps) {
             return (
               <article key={index} className="promo-card" data-index={index}
                 data-position={center ? 'center' : offset < 0 ? 'left' : 'right'} inert={!center}>
-                {showEffects && <img className="promo-glow" src={glow} alt="" />}
+                {showGlow && <img className="promo-glow" src={glow} alt="" />}
                 <img className="promo-art" data-product={offer.slug} src={offer.image} alt="" loading="lazy" />
-                {showEffects && <div className="promo-blur" aria-hidden="true">
+                {(desktop || bare) && <div className="promo-blur" aria-hidden="true">
                   <img className="promo-art" data-product={offer.slug} src={offer.image} alt="" loading="lazy" />
                 </div>}
                 <div className="promo-copy">
@@ -82,7 +82,7 @@ export function Promotions({ mode = 'default', exclude }: PromotionsProps) {
                 <div className="promo-footer">
                   {offer.amount !== null && <div className="promo-price">{rubles(offer.amount)} {offer.oldAmount !== null && <del>{rubles(offer.oldAmount)}</del>}</div>}
                   <div className="promo-actions scaled-actions">
-                    <InteriorLink className="interior-button-fixed promo-terms" href={`/promotions/${offer.slug}`}>{desktop ? 'Подробнее' : 'Условия'}</InteriorLink>
+                    <InteriorLink className={`interior-button-fixed promo-terms ${center ? 'button-feedback-light' : ''}`} href={`/promotions/${offer.slug}`}>{desktop ? 'Подробнее' : 'Условия'}</InteriorLink>
                     <ArrowLink href="#booking" light={center}>Записаться</ArrowLink>
                   </div>
                 </div>

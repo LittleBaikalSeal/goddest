@@ -1,3 +1,5 @@
+import type { Placement } from './photoPreview'
+import { EditImageButton } from './ImageEditor'
 import { useEffect, useState } from 'react'
 import type { Section } from '../articles'
 import { adminRequest } from './api'
@@ -15,10 +17,13 @@ type Images = { imageId: string | null; coverId: string | null; previewId: strin
 type Publication = Row & Images & { authorId: string | null; description: string; sections: Section[] }
 
 
-function ImagePreview({ id, label }: { id: string; label: string }) {
+function ImagePreview({ id, label, change, placement }: { placement: Placement; id: string; label: string; change: (file: File) => void }) {
   const image = useAdminImage('/v1/media/' + id + '/image')
   if (image?.error) return <p role="alert">{image.error}</p>
-  return image?.src && <img className="review-admin-photo" src={image.src} alt={label} />
+  return image?.src && <>
+    <img className="review-admin-photo" src={image.src} alt={label} />
+    <EditImageButton placement={placement} src={image.src} originalPath={`/v1/media/${id}/original`} change={change} />
+  </>
 }
 
 const emptySection: Section = { title: '', blocks: [{kind:'text', text:''}] }
@@ -117,15 +122,18 @@ function Editor({initial,authors,...props}: Props & {initial?: Publication; auth
   }
 
   function mediaField(field: keyof Images, label: string) {
+    const placement: Placement = field === 'imageId' ? {
+      kind: 'article', fallback: !files.coverId, videoFallback: !!files.videoAssetId && !files.previewId,
+    } : { kind: field === 'coverId' ? 'cover' : 'still' }
     const video = field === 'videoAssetId'
     const id = files[field]
-    return <div className="grid min-w-0 gap-2">
-      <MediaField label={label} video={video} disabled={busy}
+    return <fieldset disabled={busy} className="grid min-w-0 gap-2">
+      <MediaField placement={placement} label={label} video={video} disabled={busy}
         onFiles={([file]) => void attach(field,file)} />
       {upload === field && media.progress && <UploadProgress {...media.progress} cancel={media.cancel} />}
       {fileError?.field === field && <p role="alert">{fileError.message}</p>}
       {id && <>
-        {!video ? <ImagePreview id={id} label={label} /> : preview
+        {!video ? <ImagePreview placement={placement} id={id} label={label} change={file => void attach(field, file)} /> : preview
           ? <video className="review-admin-video" controls playsInline preload="metadata" src={preview} onError={() => setPreview('')} />
           : <button type="button" className="work-button" disabled={busy} onClick={() => void run(async () => {
             const response = await adminRequest('/v1/media/'+id+'/access',{method:'POST'})
@@ -134,7 +142,7 @@ function Editor({initial,authors,...props}: Props & {initial?: Publication; auth
         <button type="button" className="work-button work-danger justify-self-start" disabled={busy}
           onClick={() => void attach(field)}>Удалить {video ? 'видео' : 'фото'}</button>
       </>}
-    </div>
+    </fieldset>
   }
 
   async function submit(form: FormData) {

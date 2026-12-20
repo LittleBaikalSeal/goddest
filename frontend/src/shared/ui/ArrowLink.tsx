@@ -10,7 +10,7 @@ export function ArrowIcon({ light }: { light?: boolean }) {
 
 export function ArrowLink({ href, className = '', light, children }: ArrowLinkProps) {
   return (
-    <a href={href} className={`arrow-link ${className}`} data-light={light}>
+    <a href={href} className={`arrow-link button-feedback ${light ? '' : 'button-feedback-dark'} ${className}`} data-light={light}>
       {children}
       <span><ArrowIcon light={light} /></span>
     </a>

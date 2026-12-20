@@ -14,7 +14,7 @@ export function ReviewPhotoDialog({ ref, src, alt = 'Фото отзыва', rib
       onClick={ribbon ? event => { if (event.target === event.currentTarget) event.currentTarget.close() } : undefined}>
       <div className="reviews-dialog-header">
         <span>Фото отзыва</span>
-        <form method="dialog"><button type={ribbon ? "submit" : undefined} autoFocus={ribbon}>Закрыть фото</button></form>
+        <form method="dialog"><button className="button-feedback button-feedback-light" type={ribbon ? "submit" : undefined} autoFocus={ribbon}>Закрыть фото</button></form>
       </div>
       {src && <img src={src} alt={alt} />}
     </dialog>

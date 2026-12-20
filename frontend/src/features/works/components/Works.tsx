@@ -52,7 +52,7 @@ export function Works({ showcase = false, serviceId }: { showcase?: boolean; ser
               Профессиональное обучение и детальное знание человеческого тела
             </p>
 
-            <InteriorLink href="/works" className="interior-button-fixed shrink-0 transition-colors hover:bg-black/5 focus-visible:outline-2 focus-visible:outline-offset-4"
+            <InteriorLink href="/works" className="interior-button-fixed shrink-0 max-[960px]:transition-colors max-[960px]:hover:bg-black/5 focus-visible:outline-2 focus-visible:outline-offset-4"
             >
               Смотреть все работы
             </InteriorLink>

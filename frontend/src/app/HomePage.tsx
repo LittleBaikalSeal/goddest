@@ -14,8 +14,9 @@ export default function HomePage() {
   const desktop = useDesktop()
   return (
     <div className="home-page">
+      {desktop && <div className="home-header"><Header /></div>}
       <main>
-        <Hero header={<Header />} />
+        <Hero header={!desktop && <Header />} />
         <Works showcase={desktop} />
         <Specialists />
         <Services />

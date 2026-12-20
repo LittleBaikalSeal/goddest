@@ -46,11 +46,11 @@ export async function uploadMedia(kind: 'photo' | 'video', file: File, signal: A
   return { id: uploaded.assetId, kind, mime: file.type, width: uploaded.width, height: uploaded.height, url: '' }
 }
 
-export function useReviewMedia(asset: ReviewMedia, local?: string, enabled = true, attempt = 0) {
+export function useReviewMedia(asset: ReviewMedia, local?: string, attempt = 0) {
   const [result, setResult] = useState<{ key: string; src?: string; error?: string }>()
   const key = `${asset.id}/${attempt}`
   useEffect(() => {
-    if (local || !enabled) return
+    if (local) return
     const controller = new AbortController()
     let url: string | undefined
     async function load() {
@@ -70,6 +70,6 @@ export function useReviewMedia(asset: ReviewMedia, local?: string, enabled = tru
     }
     void load()
     return () => { controller.abort(); if (url) URL.revokeObjectURL(url) }
-  }, [asset.id, asset.kind, key, local, enabled, attempt])
+  }, [asset.id, asset.kind, key, local])
   return local ? { src: local, error: undefined } : result?.key === key ? result : undefined
 }

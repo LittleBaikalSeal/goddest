@@ -1,3 +1,5 @@
+import type { Placement } from './photoPreview'
+import { EditImageButton } from './ImageEditor'
 import type { ReactNode } from 'react'
 import { useConfirmation } from './useConfirmation'
 import { MediaField } from './MediaControls'
@@ -72,12 +74,13 @@ export function Actions({
   </div>
 }
 
-export function Photo({ label, id, change }: { label: string; id: string | null; change: (file?: File) => void }) {
+export function Photo({ label, id, change, placement }: { placement: Placement; label: string; id: string | null; change: (file?: File) => void }) {
   const image = useAdminImage(id ? '/v1/media/' + id + '/image' : undefined)
   return (
     <div className="grid gap-2">
-      <MediaField label={label} onFiles={([file]) => change(file)} />
+      <MediaField placement={placement} label={label} onFiles={([file]) => change(file)} />
       {image?.src && <img className="max-h-44 max-w-full rounded-xl" src={image.src} alt={label} />}
+      {image?.src && <EditImageButton placement={placement} src={image.src} change={change} />}
       {image?.error && <p role="alert">{image.error}</p>}
       {id && (
         <button className="work-button" type="button" onClick={() => change()}>

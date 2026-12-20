@@ -30,6 +30,8 @@
 
 @media (min-width: 960px) {
   .site-search { padding-right: var(--spacing-figma-2xl); }
+  .site-search input:focus { outline: none; }
+  .site-search input:focus::placeholder { opacity: 0; }
   .site-search:not([data-wide]) {
     width: clamp(296px, 19.375vw, 372px);
     gap: var(--spacing-figma-m);

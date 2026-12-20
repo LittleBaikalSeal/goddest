@@ -26,7 +26,7 @@
 .arrow-link[data-light="true"] { color: var(--color-primary-dark); background: var(--color-primary-white); }
 @media (min-width: 960px) {
   .arrow-link { min-width: 13.875em; }
-  a:is(:hover, :active, :focus-visible) .arrow-icon { rotate: 45deg; }
+  :is(a, button:enabled):is(:hover, :active, :focus-visible) .arrow-icon { rotate: 45deg; }
   @media (prefers-reduced-motion: no-preference) {
     .arrow-icon { transition: rotate 200ms ease; }
   }

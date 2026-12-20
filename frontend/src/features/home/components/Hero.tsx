@@ -63,10 +63,10 @@ export function Hero({ header }: { header: ReactNode }) {
             <li>{direction('trichology', 'трихология')}</li>
           </ul>
           <div className="hero-actions flex gap-2">
-            <InteriorLink href="/works" className="interior-button-fixed shrink-0 transition-colors hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white">
+            <InteriorLink href="/works" className="interior-button-fixed button-feedback-light shrink-0 max-[960px]:transition-colors max-[960px]:hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white">
               Смотреть работы
             </InteriorLink>
-            <ArrowLink href="#booking" light className="shrink-0 transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white">Записаться</ArrowLink>
+            <ArrowLink href="#booking" light className="shrink-0 max-[960px]:transition-opacity max-[960px]:hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white">Записаться</ArrowLink>
           </div>
         </div>
       </div>
