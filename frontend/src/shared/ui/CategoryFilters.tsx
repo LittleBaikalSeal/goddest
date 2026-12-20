@@ -1,4 +1,7 @@
+import type { Ref } from 'react'
+
 type CategoryFiltersProps = {
+  ref?: Ref<HTMLDivElement>
   label: string
   categories: readonly string[]
   getLabel?: (category: string) => string
@@ -7,6 +10,7 @@ type CategoryFiltersProps = {
 }
 
 export function CategoryFilters({
+  ref,
   label,
   getLabel,
   categories,
@@ -15,6 +19,7 @@ export function CategoryFilters({
 }: CategoryFiltersProps) {
   return (
     <div
+      ref={ref}
       role="group"
       aria-label={label}
       className="flex w-full flex-wrap items-start justify-center gap-2 sm:gap-3"

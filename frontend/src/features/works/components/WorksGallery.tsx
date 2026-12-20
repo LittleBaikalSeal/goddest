@@ -1,6 +1,6 @@
 import { matchesSearch, searchText } from '../../../../../shared/search.mjs'
 import { useCatalogueSearch } from '../../../shared/hooks/useCatalogueSearch'
-import { useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useDesktop } from '../../../shared/hooks/useDesktop'
 import { CatalogueIntro } from '../../../shared/ui/PageHeading'
 import { CatalogueMessage, CatalogueToolbar } from '../../../shared/ui/CatalogueToolbar'
@@ -18,6 +18,7 @@ export function WorksGallery({ categories }: { categories: Category[] }) {
   const desktop = useDesktop()
   const { items, error } = usePublishedWorks()
   const gallery = useRef<HTMLElement>(null)
+  const filters = useRef<HTMLDivElement>(null)
   const { category, setCategory, query, setQuery, terms } = useCatalogueSearch(
     items?.[0]?.categoryId ?? categories[0]?.id ?? '',
   )
@@ -25,11 +26,28 @@ export function WorksGallery({ categories }: { categories: Category[] }) {
     (!terms.length || matchesSearch(searchText(item.title, item.category, item.service, item.description), terms)))
   const resultsKey = category + terms.join(' ')
 
+  useEffect(() => {
+    const tabs = filters.current
+    if (!desktop || !tabs) return
+
+    const scrollFilters = (event: WheelEvent) => {
+      if (!event.cancelable || event.defaultPrevented || event.ctrlKey || event.shiftKey || event.deltaX) return
+      const unit = event.deltaMode === WheelEvent.DOM_DELTA_PAGE ? tabs.clientWidth
+        : event.deltaMode === WheelEvent.DOM_DELTA_LINE ? 16 : 1
+      const start = tabs.scrollLeft
+      tabs.scrollLeft += event.deltaY * unit
+      if (tabs.scrollLeft !== start) event.preventDefault()
+    }
+
+    tabs.addEventListener('wheel', scrollFilters, { passive: false })
+    return () => tabs.removeEventListener('wheel', scrollFilters)
+  }, [desktop])
+
   // The first published work may belong to a category beyond the visible tabs.
   useLayoutEffect(() => {
     if (desktop || !gallery.current) return
-    const active = gallery.current.querySelector('[aria-pressed=true]')
-    const tabs = active?.parentElement
+    const tabs = filters.current
+    const active = tabs?.querySelector('[aria-pressed=true]')
     if (!active || !tabs) return
     const button = active.getBoundingClientRect()
     const strip = gallery.current.getBoundingClientRect()
@@ -42,7 +60,7 @@ export function WorksGallery({ categories }: { categories: Category[] }) {
       <CatalogueIntro spacious title="Работы" subtitle="До - после" description="Реальные результаты наших пациентов" />
       <section ref={gallery} className="catalogue-content works-catalogue" aria-label="Фотографии работ" aria-busy={items === null && !error}>
         <CatalogueToolbar label="Найти работу" query={query} onChange={setQuery}>
-          <CategoryFilters label="Категории работ" getLabel={id => categories.find(c => c.id === id)!.title} categories={categories.map(c => c.id)} active={category} onChange={setCategory} />
+          <CategoryFilters ref={filters} label="Категории работ" getLabel={id => categories.find(c => c.id === id)!.title} categories={categories.map(c => c.id)} active={category} onChange={setCategory} />
         </CatalogueToolbar>
         {error && <CatalogueMessage>Не удалось обновить работы. Повторим загрузку автоматически.</CatalogueMessage>}
         {visible.length > 0 && (desktop ? (
