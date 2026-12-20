@@ -120,8 +120,8 @@ export function ServiceEditor({
                   <small className="admin-muted">
                     JPG, PNG или WebP до 15 МБ. Если фото отсутствует, используется общее изображение.
                   </small>
-                  <Photo label="Фото на странице услуги" id={hero} change={(f) => image(setHero, f)} />
-                  <Photo label="Фото для карточки" id={photo} change={(f) => image(setPhoto, f)} />
+                  <Photo placement={{ kind: 'serviceHero', slug: s?.slug, paired: s?.pairedPortraits }} label="Фото на странице услуги" id={hero} change={(f) => image(setHero, f)} />
+                  <Photo placement={{ kind: 'service', slug: s?.slug }} label="Фото для карточки" id={photo} change={(f) => image(setPhoto, f)} />
                 </div>
               </details>
               <details className="admin-fold">

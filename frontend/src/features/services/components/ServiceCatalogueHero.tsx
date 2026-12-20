@@ -52,7 +52,7 @@ function CatalogueCard({ slide, compactTitle, linkTitle }: {
       </div>
       <div className="flex flex-col items-end">
         {price && <p className="consultation-price">{price}</p>}
-        <ArrowLink className="hover:opacity-80" href="#booking">Записаться</ArrowLink>
+        <ArrowLink className="max-[960px]:hover:opacity-80" href="#booking">Записаться</ArrowLink>
       </div>
     </div>
   </div>

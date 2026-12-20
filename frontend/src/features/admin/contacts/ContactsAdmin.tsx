@@ -140,10 +140,10 @@ function Editor({ initial, close, registerBack }: { initial?: AdminBranch; close
           <input type="number" required min={0} max={99999} value={fields.position} onChange={e => change({ position:Number(e.target.value) })} />
         </label>
         <BranchDetails fields={fields} times={times} change={change} changeTimes={next => { setTimes(next); change({}) }} />
-        <Gallery ids={ids} change={next => { setIds(next); setNotice('') }} upload={files => void run(async () => {
+        <Gallery ids={ids} change={next => { setIds(next); setNotice('') }} upload={(files, replace) => void run(async () => {
           for (const file of files) {
             const { assetId: id } = await media.upload(file, 'interior')
-            setIds(previous => [...previous, id])
+            setIds(previous => replace === undefined ? [...previous, id] : previous.map((item, i) => i === replace ? id : item))
           }
           setNotice('Фото загружены. Сохраните изменения.')
         })} />

@@ -25,6 +25,9 @@ export const promotionMotion = {
       const style = card.style
       const separation = distance < 1 ? clearance * Math.sin(Math.PI * offset) : 0
       style.setProperty('--promo-x', `${interpolate(centers, offset) + separation}em`)
+      // The centre card overlaps the outline of the first action on its right neighbour.
+      const rightNeighbour = Math.max(0, 1 - Math.abs(offset - 1))
+      style.setProperty('--promo-right-neighbour', String(rightNeighbour))
       style.setProperty('--promo-angle', `${interpolate(angles, offset)}deg`)
       style.setProperty('--promo-facing', offset > 0 ? '-1' : '1')
       style.setProperty('--promo-mobile-x', `${offset * 104}%`)

@@ -11,6 +11,7 @@
 .works-catalogue-details dt { margin-bottom: 12px; color: #1f1f1f66; font-size: 16px; }
 .works-catalogue-details dd { font-size: clamp(14px, .9375vw, 18px); overflow-wrap: anywhere; }
 .works-catalogue-preview {
+  @media (min-width: 960px) { cursor: pointer; }
   position: relative;
   min-height: 96px;
   overflow: hidden;

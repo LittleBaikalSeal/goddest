@@ -1,3 +1,4 @@
+import { matchesSearch, searchText, searchTerms } from '../../../../shared/search.mjs'
 import { useCallback, useEffect, useState } from 'react'
 import { priceText } from '../services'
 import { states } from './content'
@@ -42,13 +43,13 @@ export default function ServicesAdmin({ goHome, registerBack }: Props) {
         goHome={close}
       />
     )
-  const queryText = query.trim().toLowerCase()
+  const terms = searchTerms(query)
   const sections = groups
     .map((g) => ({
       g,
-      rows: data!.services.filter((s) => s.categoryId === g.id && s.title.toLowerCase().includes(queryText)),
+      rows: data!.services.filter((s) => s.categoryId === g.id && (!terms.length || matchesSearch(searchText(s.title), terms))),
     }))
-    .filter(({ rows }) => !queryText || rows.length)
+    .filter(({ rows }) => !terms.length || rows.length)
   return (
     <section className="space-y-4">
       <div className="admin-card admin-panel">
@@ -135,16 +136,16 @@ export default function ServicesAdmin({ goHome, registerBack }: Props) {
         ) : (
           <>
             {!sections.length && (
-              <p className="admin-card admin-panel">{queryText ? 'Ничего не найдено' : 'Сначала добавьте категорию.'}</p>
+              <p className="admin-card admin-panel">{terms.length ? 'Ничего не найдено' : 'Сначала добавьте категорию.'}</p>
             )}
             {sections.map(({ g, rows }) => {
-              const open = !!queryText || (expanded[g.id] ?? !!rows.length)
+              const open = !!terms.length || (expanded[g.id] ?? !!rows.length)
               return (
                 <section key={g.id} className="admin-card min-w-0 rounded-3xl px-4">
                   <h2>
                     <button
                       className="admin-fold-toggle flex min-h-14 w-full items-center gap-2 text-left font-medium"
-                      disabled={!!queryText}
+                      disabled={!!terms.length}
                       aria-expanded={open}
                       onClick={() => setExpanded({ ...expanded, [g.id]: !open })}
                     >

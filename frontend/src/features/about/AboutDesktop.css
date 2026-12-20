@@ -69,6 +69,12 @@
 }
 
 .about-equipment { height: 705em; }
+.about-equipment .about-carousel-deck {
+  -webkit-user-select: none;
+  user-select: none;
+  cursor: grab;
+}
+.about-equipment .about-carousel-deck:active { cursor: grabbing; }
 .about-equipment-card { position: relative; isolation: isolate; height: 100%; }
 /* The artwork extends beyond the 1856 × 705 content frame on all sides. */
 .about-equipment-scene {
@@ -199,14 +205,7 @@
   font: var(--font-weight-figma-semibold) 16em/1.25 var(--font-figma-base), sans-serif;
   letter-spacing: var(--tracking-figma-button-large);
 }
-.about-care-arrow.glass-arrow {
-  position: absolute;
-  top: 1039.5em;
-  width: 80em;
-  height: 80em;
-  padding: 4em;
-  pointer-events: none;
-}
+.about-care-arrow { position: absolute; top: 1039.5em; }
 .about-care-arrow img { width: 24em; height: 24em; rotate: -45deg; }
 
 .about-promotions:has(> .section-marquee:only-child) { display: none; }

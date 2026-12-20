@@ -18,7 +18,7 @@ export function Pagination({ label, page, pageCount, onChange, loop = false }: P
 
   return (
     <nav className="pagination" aria-label={label}>
-      <button type="button" aria-label="Предыдущая страница" disabled={!loop && page === 1}
+      <button className="button-feedback" type="button" aria-label="Предыдущая страница" disabled={!loop && page === 1}
         onClick={() => onChange(page === 1 ? pageCount : page - 1)}>
         <img src={chevron} alt="" className="-rotate-90" />
       </button>
@@ -27,12 +27,13 @@ export function Pagination({ label, page, pageCount, onChange, loop = false }: P
           <Fragment key={number}>
             {index > 0 && number - pages[index - 1] > 1 && <span aria-hidden="true">…</span>}
             <button type="button" aria-label={`Страница ${number}`}
+              className={page === number ? 'button-feedback button-feedback-dark' : 'button-feedback'}
               aria-current={page === number ? 'page' : undefined}
               onClick={() => onChange(number)}>{String(number).padStart(2, '0')}</button>
           </Fragment>
         ))}
       </div>
-      <button type="button" aria-label="Следующая страница" disabled={!loop && page === pageCount}
+      <button className="button-feedback" type="button" aria-label="Следующая страница" disabled={!loop && page === pageCount}
         onClick={() => onChange(page === pageCount ? 1 : page + 1)}>
         <img src={chevron} alt="" className="rotate-90" />
       </button>

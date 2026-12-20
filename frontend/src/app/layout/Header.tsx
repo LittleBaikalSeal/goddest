@@ -1,6 +1,8 @@
 import { useState } from 'react'
+import { useHeaderScroll } from './useHeaderScroll'
 import logo from './assets/logo-header.svg'
 import interiorLogo from './assets/logo-header-interior.svg'
+import { BlurLayers } from '../../shared/ui/BlurLayers'
 import { ArrowIcon } from '../../shared/ui/ArrowLink'
 import './Header.css'
 
@@ -18,11 +20,14 @@ export function Header({ interior = false, active, bookingHref = '#booking' }: {
   interior?: boolean; active?: string; bookingHref?: string
 }) {
   const [menuOpen, setMenuOpen] = useState(false)
+  const position = useHeaderScroll()
+  const floating = position !== 'top'
+  const dark = interior || floating
 
   return (
-    <header className={`hero-header relative z-20 flex items-center justify-between gap-4 ${interior ? "hero-header--interior" : ""}`}>
+    <header data-scroll={position} className={`hero-header relative z-20 flex items-center justify-between gap-4 ${interior ? "hero-header--interior" : ""}`}>
       <a href="/" aria-label="Богиня — главная" className="shrink-0 rounded-sm focus-visible:outline-2 focus-visible:outline-offset-4">
-        <img src={interior ? interiorLogo : logo} alt="Богиня" width="194" height="52" />
+        <img src={dark ? interiorLogo : logo} alt="Богиня" width="194" height="52" />
       </a>
 
       <button
@@ -46,10 +51,11 @@ export function Header({ interior = false, active, bookingHref = '#booking' }: {
         </ul>
       </nav>
 
-      <a href={bookingHref} className="hero-header-booking flex h-14 shrink-0 items-center justify-center gap-4 rounded-full bg-white px-8 text-base font-semibold leading-5 tracking-[0.2px] uppercase text-primary-dark">
+      <a href={bookingHref} className={`hero-header-booking button-feedback ${dark ? 'button-feedback-dark' : ''} flex h-14 shrink-0 items-center justify-center gap-4 rounded-full bg-white px-8 text-base font-semibold leading-5 tracking-[0.2px] uppercase text-primary-dark`}>
         Записаться
-        <ArrowIcon light={interior} />
+        <ArrowIcon light={dark} />
       </a>
+      {floating && <div className="hero-header-fade" aria-hidden="true"><BlurLayers /></div>}
     </header>
   )
 }

@@ -1,3 +1,4 @@
+import { useRef, useState, type ReactNode } from 'react'
 import pin from '../assets/pin.svg'
 import type { Review } from '../data'
 import '../../../shared/ui/glass/GlassArrowButton.css'
@@ -28,14 +29,49 @@ export function ReviewStars({ rating, onChange }: { rating: number; onChange?: (
       <img src={outline} alt="" />
       <span className="review-star-fill" style={{ width: `${Math.max(0, Math.min(1, rating - index)) * 100}%` }}><img src={star} alt="" /></span>
       {onChange && <>
-        {index > 0 && <button type="button" className="review-star-choice review-star-choice--half" aria-label={`${index} с половиной из 5 звёзд`} aria-pressed={rating === index + .5} onClick={() => onChange(index + .5)} />}
-        <button type="button" className="review-star-choice" data-first={index === 0} aria-label={`${index + 1} из 5 звёзд`} aria-pressed={rating === index + 1} onClick={() => onChange(index + 1)} />
+        {index > 0 && <button type="button" className="button-feedback review-star-choice review-star-choice--half" aria-label={`${index} с половиной из 5 звёзд`} aria-pressed={rating === index + .5} onClick={() => onChange(index + .5)} />}
+        <button type="button" className="button-feedback review-star-choice" data-first={index === 0} aria-label={`${index + 1} из 5 звёзд`} aria-pressed={rating === index + 1} onClick={() => onChange(index + 1)} />
       </>}
     </span>)}
   </span>
 }
 
-export function ReviewCard({ review, pinned = false, full = false, ribbon = false, onOpenPhoto }: { review: Review; pinned?: boolean; full?: boolean; ribbon?: boolean; onOpenPhoto?: (url: string, alt: string) => void }) {
+function ReviewPlay() {
+  return <span className="review-play glass-arrow"><img src={play} alt="" /></span>
+}
+
+export function ReviewVideoPlayer({ src, onError }: { src: string; onError: () => void }) {
+  const player = useRef<HTMLVideoElement>(null)
+  const [started, setStarted] = useState(false)
+
+  function playVideo() {
+    const video = player.current
+    if (!video) return
+    video.currentTime = 0
+    video.play().catch(() => {
+      if (video.isConnected) onError()
+    })
+  }
+
+  return <div className="review-player">
+    <video ref={player} src={`${src}#t=0.001`} playsInline preload="metadata" controls={started}
+      onPlaying={() => setStarted(true)} onError={onError} />
+    {!started && <button type="button" aria-label="Воспроизвести видеоотзыв" onClick={playVideo}>
+      <ReviewPlay />
+    </button>}
+  </div>
+}
+
+type ReviewCardProps = {
+  review: Review
+  pinned?: boolean
+  full?: boolean
+  ribbon?: boolean
+  onOpenPhoto?: (url: string, alt: string) => void
+  renderMedia?: (asset: Review['photos'][number]) => ReactNode
+}
+
+export function ReviewCard({ review, pinned = false, full = false, ribbon = false, onOpenPhoto, renderMedia }: ReviewCardProps) {
   const video = !full && (review.variant === 'video' || !review.photos.length) ? review.video : undefined
   const photoLimit = (review.previewLimit ?? 1) - (video ? 1 : 0)
   const photos = full ? review.photos : review.photos.slice(0, photoLimit)
@@ -43,7 +79,7 @@ export function ReviewCard({ review, pinned = false, full = false, ribbon = fals
   const previewVideo = video && <span className="review-video" aria-label="Видеоотзыв">
     {ribbon ? <canvas key={video.url} data-preview={video.url} /> :
       <video src={`${video.url}#t=0.1`} muted playsInline preload="metadata" tabIndex={-1} />}
-    <span className="review-play glass-arrow"><img src={play} alt="" /></span>
+    <ReviewPlay />
   </span>
   return <article className={`review-card review-card--${review.variant}${full ? ' review-card--full' : ''}`}>
     <header className="review-author">
@@ -62,7 +98,7 @@ export function ReviewCard({ review, pinned = false, full = false, ribbon = fals
         {review.text.trim() && <p className="review-text">{review.text}</p>}
         {photos.length > 0 ? <div className="review-photos">
           {previewVideo}
-          {photos.map((photo, index) => <button key={photo.id} type="button" disabled={!onOpenPhoto}
+          {photos.map((photo, index) => renderMedia ? renderMedia(photo) : <button className="media-feedback" key={photo.id} type="button" disabled={!onOpenPhoto}
             tabIndex={full ? undefined : -1} aria-label={`Открыть фото отзыва ${index + 1}`}
             onClick={() => onOpenPhoto?.(photo.url, `Фото отзыва ${index + 1}`)}>
             <img src={photo.url} alt={`Фото отзыва ${index + 1}`} width={photo.width} height={photo.height} loading="lazy" />
@@ -70,9 +106,9 @@ export function ReviewCard({ review, pinned = false, full = false, ribbon = fals
               <span className="review-photo-count">+{remaining}</span>}
           </button>)}
         </div> : previewVideo}
-        {full && review.video && <video data-review-video src={review.video.url} controls playsInline preload="none" onPlay={event => {
+        {full && review.video && (renderMedia ? renderMedia(review.video) : <video data-review-video src={review.video.url} controls playsInline preload="none" onPlay={event => {
           document.querySelectorAll<HTMLVideoElement>('video[data-review-video]').forEach(video => { if (video !== event.currentTarget) video.pause() })
-        }} />}
+        }} />)}
       </div>
     </div>
   </article>

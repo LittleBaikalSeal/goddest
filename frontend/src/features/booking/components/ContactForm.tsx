@@ -18,7 +18,7 @@ export function ContactForm({ decorated = true, vacancy }: { decorated?: boolean
       <label><input name="consent" type="checkbox" required /><span>Предоставляю согласие на обработку персональных данных</span></label>
       <label><input name="privacy" type="checkbox" required /><span>С политикой конфиденциальности ознакомлен(а)</span></label>
     </fieldset>
-    <button type="submit" disabled={busy || sent} data-sent={sent} data-error={Boolean(buttonMessage && failed)} aria-live="polite">
+    <button className="button-feedback button-feedback-dark" type="submit" disabled={busy || sent} data-sent={sent} data-error={Boolean(buttonMessage && failed)} aria-live="polite">
       {busy ? 'Отправляем…' : buttonMessage || label}
     </button>
     {vacancy && message && <p className="booking-result" role={failed ? 'alert' : 'status'}>{message}</p>}

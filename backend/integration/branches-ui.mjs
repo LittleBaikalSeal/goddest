@@ -40,6 +40,8 @@ test('Mini App and public website use the same published branch and gallery', as
   await field('Указать график работы').check()
   await field('Понедельник').fill('10:00–20:00')
   await field('Добавить фотографии').setInputFiles([await photo('red'),await photo('blue')])
+  await admin.getByRole('dialog').getByRole('button', { name: 'Далее', exact: true }).click()
+  await admin.getByRole('dialog').getByRole('button', { name: 'Применить', exact: true }).click()
   await admin.getByText('Фото загружены.',{exact:false}).waitFor()
   await button('Сохранить контакты').click()
   await button('Опубликовать').waitFor()

@@ -59,7 +59,7 @@ export function WorkEditor({ draft, patch, dirty, busy, onUpload, onSave, onPrev
           const image = side === 'before' ? before : after
           return (
             <div key={side} className="grid min-w-0 content-start gap-2 text-sm">
-              <MediaField label={'Фото «' + sideTitle[side] + '»'} disabled={!editing}
+              <MediaField customEditor label={'Фото «' + sideTitle[side] + '»'} disabled={!editing}
                 onFiles={([file]) => void upload(side, file)} />
               {image?.src && <img src={image.src} alt="" className="h-20 w-full object-contain" />}
               {draft[side] && draft.status !== 'published' && (

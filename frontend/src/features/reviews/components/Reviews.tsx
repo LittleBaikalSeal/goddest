@@ -93,7 +93,7 @@ export function Reviews({ homeDesktop = false }: { homeDesktop?: boolean }) {
   return <section id="reviews" className="reviews overflow-hidden" aria-labelledby="reviews-heading">
     <h2 id="reviews-heading" className="sr-only">Отзывы</h2>
     <SectionMarquee centered title="Отзывы" subtitle="Оценки" />
-    {error && <p className="reviews-message" role="alert">Не удалось обновить отзывы. <button onClick={retry}>Повторить</button></p>}
+    {error && <p className="reviews-message" role="alert">Не удалось обновить отзывы. <button className="button-feedback" onClick={retry}>Повторить</button></p>}
     <div ref={stage} className="reviews-stage relative" data-paused={(!homeDesktop && paused) || reading || !!photo || !visible}
       style={{ height: 1080 * scale, '--review-scale': scale, '--review-duration': `${Math.max(1, duration)}s` } as CSSProperties}>
       <div className="reviews-window absolute inset-0 overflow-hidden" aria-hidden="true">
@@ -111,11 +111,11 @@ export function Reviews({ homeDesktop = false }: { homeDesktop?: boolean }) {
       </div>
       {!reviews?.length && <p className="reviews-empty" role="status">{!reviews ? error ? 'Отзывы временно недоступны.' : 'Загружаем отзывы…' : 'Опубликованных отзывов пока нет.'}</p>}
       {!!reviews?.length && <>
-        {!homeDesktop && <button type="button" className="reviews-pause" onClick={() => setPaused(value => !value)} aria-pressed={paused}>
+        {!homeDesktop && <button type="button" className="reviews-pause button-feedback" onClick={() => setPaused(value => !value)} aria-pressed={paused}>
           {paused ? 'Продолжить ленту' : 'Приостановить ленту'}
         </button>}
-        {homeDesktop ? <a href={pagePaths.reviews} className="reviews-all">Прочитать все отзывы</a> :
-          <button type="button" className="reviews-all" onClick={() => { setReading(true); dialog.current?.showModal() }}>Прочитать все отзывы</button>}
+        {homeDesktop ? <a href={pagePaths.reviews} className="reviews-all button-feedback">Прочитать все отзывы</a> :
+          <button type="button" className="reviews-all button-feedback" onClick={() => { setReading(true); dialog.current?.showModal() }}>Прочитать все отзывы</button>}
       </>}
     </div>
     <ReviewsDialog ref={dialog} title="Отзывы" onClose={() => setReading(false)}>

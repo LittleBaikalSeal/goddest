@@ -16,7 +16,7 @@ export function ReviewsDialog({ ref, title, onClose, children }: ReviewsDialogPr
     }}>
       <div className="reviews-dialog-header">
         <h2 id={heading}>{title}</h2>
-        <form method="dialog"><button type="submit">Закрыть</button></form>
+        <form method="dialog"><button className="button-feedback" type="submit">Закрыть</button></form>
       </div>
       {children}
     </dialog>

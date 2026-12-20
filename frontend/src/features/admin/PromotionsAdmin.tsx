@@ -8,7 +8,7 @@ import { useEditorBack, type Props } from './useEditorBack'
 import { UploadProgress } from './MediaControls'
 import { useMediaUpload } from './useMediaUpload'
 
-type Promotion = Version & Pick<Offer, 'cardTitle' | 'description' | 'amount' | 'oldAmount' | 'expires'> & {
+type Promotion = Version & Pick<Offer, 'slug' | 'cardTitle' | 'description' | 'amount' | 'oldAmount' | 'expires'> & {
   startsOn: string | null
   imageId: string | null
   heroImageId: string | null
@@ -130,8 +130,8 @@ function PromotionEditor({ initial, position, ...props }: Props & { initial?: Pr
         <label className="work-field">Дата начала<input type="date" name="startsOn" defaultValue={saved?.startsOn ?? ''} /></label>
         <label className="work-field">Дата окончания включительно<input type="date" name="expires" defaultValue={saved?.expires ?? ''} /></label>
         <p className="admin-muted text-sm">Даты по времени Ульяновска. Без даты окончания акция действует до снятия с публикации.</p>
-        <Photo label="Изображение карточки" id={imageId} change={file => photo(setImage, file)} />
-        <Photo label="Изображение на странице акции" id={heroImageId} change={file => photo(setHero, file)} />
+        <Photo placement={{ kind: 'promo', slug: saved?.slug, fallback: !heroImageId }} label="Изображение карточки" id={imageId} change={file => photo(setImage, file)} />
+        <Photo placement={{ kind: 'promoHero', slug: saved?.slug }} label="Изображение на странице акции" id={heroImageId} change={file => photo(setHero, file)} />
         <p className="admin-muted text-sm">Если второе изображение не выбрано, на странице появится изображение карточки.</p>
         <Actions saved={saved} dirty={dirty}
           publish={() => void run(async () => {

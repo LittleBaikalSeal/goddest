@@ -168,7 +168,7 @@ function Editor({people,initial,goHome,registerBack,tags,branches}: Props & {peo
           {branches.map(b=><label key={b.id}><input type="checkbox" checked={data.branchIds.includes(b.id)}
             onChange={()=>toggle('branchIds',b.id)} /> {b.address}</label>)}
         </fieldset>
-        <MediaField label="Портрет" onFiles={([file]) => attach(file, 'portrait')} />
+        <MediaField customEditor label="Портрет" onFiles={([file]) => attach(file, 'portrait')} />
         {data.portraitId && <>
           {image?.src ? <>
             {!positioning && <img className="max-h-64" alt="Портрет" src={image.src}/>}

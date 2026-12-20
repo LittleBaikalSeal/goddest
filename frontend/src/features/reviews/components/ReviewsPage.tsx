@@ -1,5 +1,6 @@
+import { matchesSearch, searchText, searchTerms } from '../../../../../shared/search.mjs'
 import { useDesktop } from '../../../shared/hooks/useDesktop'
-import { useRef, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { pinnedFirst, type Review } from '../data'
 import { useSpecialists } from '../../specialists/site'
 import { useServices } from '../../services'
@@ -32,13 +33,21 @@ export function ReviewsPage() {
   const photoDialog = useRef<HTMLDialogElement>(null)
   const [page, setPage] = useState(1)
 
-  const branches = [...new Set(items?.map(review => review.branch).filter(Boolean))]
-  const matching = (items ?? []).filter(review => {
-    const text = review.text.toLocaleLowerCase('ru')
-    const personMatches = person.startsWith('branch:') ? review.branch === person.slice(7) : !person || review.specialistIds.includes(person)
-    const serviceMatches = service.startsWith('source:') ? review.source === service.slice(7) : !service || review.serviceIds.includes(service)
-    return personMatches && serviceMatches && `${review.author} ${review.branch} ${text}`.toLocaleLowerCase('ru').includes(query.trim().toLocaleLowerCase('ru'))
-  })
+  const terms = searchTerms(query)
+  const indexed = useMemo(() => {
+    const people = new Map(specialistProfiles.map(p => [p.id, p.surname + ' ' + p.given]))
+    const titles = new Map(services.map(s => [s.id, s.title]))
+    return (items ?? []).map(review => ({
+      review,
+      text: searchText(review.author, review.branch, review.text,
+        ...review.specialistIds.map(id => people.get(id)), ...review.serviceIds.map(id => titles.get(id))),
+    }))
+  }, [items, specialistProfiles, services])
+  const matching = indexed.filter(({ review, text }) =>
+    (!person || review.specialistIds.includes(person)) &&
+    (!service || review.serviceIds.includes(service)) &&
+    matchesSearch(text, terms)
+  ).map(({ review }) => review)
   if (desktop) matching.sort(pinnedFirst)
   const last = Math.max(1, Math.ceil(matching.length / pageSize))
   const current = Math.min(page, last)
@@ -47,7 +56,7 @@ export function ReviewsPage() {
   const providers = [
     { name: 'Яндекс', href: 'https://yandex.ru/maps/org/boginya/87475383722/reviews/', logo: <ReviewSource source="yandex" />, reviews: yandex },
     { name: '2ГИС', href: 'https://2gis.ru/ulyanovsk/firm/70000001080165598/tab/reviews', logo: <ReviewSource source="2gis" />, reviews: gis },
-    { name: 'Google', href: 'https://g.co/kgs/JLCKrPz', logo: <img src={google} alt="Google" /> },
+    { name: 'Google', href: 'https://www.google.com/maps/place/@54.3083444,48.3572735,17z/data=!4m4!3m3!1s0x415d372f3ff858cd:0xf903aaed96ef92dc!9m1!1b1', logo: <img src={google} alt="Google" /> },
     { name: 'ZOON', href: 'https://zoon.ru/ulyanovsk/beauty/klinika_boginya_na_novosondetskom_bulvare/', logo: <img src={zoon} alt="ZOON" /> },
     { name: 'ПроДокторов', href: 'https://prodoctorov.ru/ulyanovsk/set/4683-kosmetologiya-_boginya/', logo: <img src={prodoctorov} alt="ПроДокторов" /> },
   ]
@@ -73,21 +82,19 @@ export function ReviewsPage() {
         <div className="review-filters">
           <label className="catalogue-select">Специалист<select data-muted={!person} value={person} onChange={event => { setPerson(event.target.value); setPage(1) }}>
             <option value="">Все</option>
-            <optgroup label="Специалисты">{specialistProfiles.map(p => <option key={p.id} value={p.id}>{p.surname} {p.given}</option>)}</optgroup>
-            {!!branches.length && <optgroup label="Клиники">{branches.map(item => <option key={item} value={'branch:' + item}>{item}</option>)}</optgroup>}
+            {specialistProfiles.map(p => <option key={p.id} value={p.id}>{p.surname} {p.given}</option>)}
           </select></label>
           <label className="catalogue-select">Услуга<select data-muted={!service} value={service} onChange={event => { setService(event.target.value); setPage(1) }}>
             <option value="">Все</option>
-            <optgroup label="Услуги">{services.map(s => <option key={s.id} value={s.id}>{s.title}</option>)}</optgroup>
-            <optgroup label="Источники"><option value="source:yandex">Яндекс</option><option value="source:2gis">2ГИС</option><option value="source:manual">Клиника</option></optgroup>
+            {services.map(s => <option key={s.id} value={s.id}>{s.title}</option>)}
           </select></label>
         </div>
       </CatalogueToolbar>
-      {error && <CatalogueMessage>Не удалось обновить отзывы. <button className="underline" onClick={retry}>Повторить</button></CatalogueMessage>}
+      {error && <CatalogueMessage>Не удалось обновить отзывы. <button className="button-feedback underline" onClick={retry}>Повторить</button></CatalogueMessage>}
       <div className="review-catalogue-grid">
         {matching.slice((current - 1) * pageSize, current * pageSize).map(review => <div className="review-tile" key={review.id}>
           <div><ReviewCard review={review} pinned={desktop && !!review.pinPosition} /></div>
-          <button className="review-open" aria-label={`Открыть отзыв: ${review.author}`} onClick={() => { setSelected(review); dialog.current?.showModal() }} />
+          <button className="review-open button-feedback" aria-label={`Открыть отзыв: ${review.author}`} onClick={() => { setSelected(review); dialog.current?.showModal() }} />
         </div>)}
       </div>
       {!error && !matching.length && <CatalogueMessage>{items ? 'Отзывы не найдены.' : 'Загружаем отзывы…'}</CatalogueMessage>}

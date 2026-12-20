@@ -12,7 +12,7 @@ export class ChunkBoundary extends Component<{ children: ReactNode; className?: 
     if (this.state.failed) {
       return <div className={className}>
         <p role="alert">Не удалось загрузить страницу. Проверьте соединение и попробуйте ещё раз.</p>
-        <button type="button" className="underline" onClick={() => window.location.reload()}>Повторить</button>
+        <button type="button" className="button-feedback underline" onClick={() => window.location.reload()}>Повторить</button>
       </div>
     }
     return <Suspense fallback={<div className={className} role="status">Загружаем страницу…</div>}>

@@ -49,17 +49,24 @@ export async function getArticle(slug: string): Promise<Article | undefined> {
   return item as Article
 }
 
-export function useArticles(params = '') {
+export function useArticles(params = '', delay = 0) {
   const [result, setResult] = useState<{ feed?: Feed; error?: boolean }>()
   useEffect(() => {
     const controller = new AbortController()
     const { signal } = controller
-    load(params, signal).then(feed => {
-      if (!Array.isArray(feed?.items) || !feed.items.every(isCard) || (feed.pinned && !isCard(feed.pinned)))
-        throw new Error('Некорректный список публикаций.')
-      if (!signal.aborted) setResult({ feed })
-    }).catch(() => { if (!signal.aborted) setResult({ error: true }) })
-    return () => controller.abort()
-  }, [params])
+    function fetchFeed() {
+      load(params, signal).then(feed => {
+        if (!Array.isArray(feed?.items) || !feed.items.every(isCard) || (feed.pinned && !isCard(feed.pinned)))
+          throw new Error('Некорректный список публикаций.')
+        if (!signal.aborted) setResult({ feed })
+      }).catch(() => { if (!signal.aborted) setResult({ error: true }) })
+    }
+    const timer = delay ? window.setTimeout(fetchFeed, delay) : undefined
+    if (!delay) fetchFeed()
+    return () => {
+      window.clearTimeout(timer)
+      controller.abort()
+    }
+  }, [params, delay])
   return result ?? {}
 }

@@ -11,7 +11,7 @@ type Props = {
 
 export function SectionActions({ title, description, detailsHref, detailsLabel = 'Подробнее', children }: Props) {
   const dialog = useRef<HTMLDialogElement>(null)
-  const pill = 'interior-button interior-button-fixed'
+  const pill = 'interior-button interior-button-fixed button-feedback'
   return (
     <div className="section-actions flex items-center gap-2">
       {detailsHref

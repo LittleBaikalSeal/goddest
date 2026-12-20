@@ -183,7 +183,7 @@ function LoyaltyEditor({ data, editor, ...props }: Props & { data: Data; editor:
           <label className="work-field">Описание<textarea name="description" defaultValue={offer?.description} /></label>
           <label className="work-field">Условия<textarea name="conditions" defaultValue={offer?.conditions ?? ''} /></label>
         </>}
-        <Photo label={single ? 'Фото реферального предложения' : 'Фото на странице предложения'} id={imageId}
+        <Photo placement={{ kind: single ? 'referral' : 'bonus' }} label={single ? 'Фото реферального предложения' : 'Фото на странице предложения'} id={imageId}
           change={file => void run(async () => {
             setImage(file ? (await media.upload(file, 'card')).assetId : null)
             setDirty(true)

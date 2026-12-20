@@ -26,7 +26,7 @@ function OfferHero({ offer }: { offer: Offer }) {
       <div className="offer-hero-actions">
         {offer.amount !== null && <p>{rubles(offer.amount)} {offer.oldAmount !== null && <del>{rubles(offer.oldAmount)}</del>}</p>}
         <div>
-          <ArrowLink light href="#booking" className="hover:opacity-80">Записаться</ArrowLink>
+          <ArrowLink light href="#booking" className="max-[960px]:hover:opacity-80">Записаться</ArrowLink>
         </div>
       </div>
     </article>

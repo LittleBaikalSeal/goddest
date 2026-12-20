@@ -83,3 +83,23 @@
   outline-offset: 3px;
   box-shadow: 0 0 0 6px #121417;
 }
+
+@media (min-width: 960px) {
+  .glass-arrow:enabled .glass-arrow__inner::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: inherit;
+    @media (prefers-reduced-motion: no-preference) {
+      transition: background-color 200ms ease;
+    }
+  }
+  @media (hover: hover) {
+    .glass-arrow:enabled:hover .glass-arrow__inner::before { background-color: rgb(255 255 255 / 10%); }
+  }
+  .glass-arrow:enabled:active .glass-arrow__inner::before {
+    background-color: rgb(0 0 0 / 15%);
+    @media (prefers-reduced-motion: no-preference) { transition-duration: 90ms; }
+  }
+}
