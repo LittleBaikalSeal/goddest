@@ -1,7 +1,19 @@
 .article-banner .articles-body { margin-top: 0; }
 .publication { font-size: min(.052083333vw, 1px); min-height: 444em; padding: 48em; border-radius: 96em; color: var(--color-primary-white); }
 .publication > img { width: 123.96%; left: -23.63%; top: -129.28%; }
-.publication::after { content: ''; position: absolute; inset: auto 0 0; height: 74%; z-index: -1; background: linear-gradient(transparent, #121417); }
+.publication-fade {
+  position: absolute;
+  z-index: -1;
+  inset: auto 0 -123em;
+  height: 327em;
+  --blur-max: 20em;
+}
+.publication-fade::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(transparent, #121417);
+}
 .publication .article-card-copy { position: static; transform: none; width: 100%; }
 .publication .article-card-copy p { opacity: var(--figma-Opacity-secondary); }
 .publication-date { font: var(--font-weight-figma-regular) 16em/1.5 var(--font-figma-base),sans-serif; padding: .5em 1em; gap: .625em; background: var(--color-secondary-background); color: var(--color-primary-dark); }
@@ -39,12 +51,17 @@
     background: url('../../shared/assets/wordmark-mobile.svg') center 24px / 100% auto no-repeat;
   }
   /* The published cover includes the transparent margins of the desktop artwork. */
-  .article-banner--list .article-pinned-portrait[data-card=false],
+  .article-banner--list .article-pinned-portrait[data-card=false][data-original=false],
   .publication-cover .publication-image[data-pinned=true][data-card=false] {
     width: 214.6%;
     height: auto;
     left: -14.1%;
     top: -4.3%;
+  }
+  .article-banner--list .article-pinned-portrait[data-original=true] {
+    width: 117.8%;
+    left: 8%;
+    top: 0;
   }
   .article-banner--list .article-pinned-video:not(:has(video)) .article-pinned-video-still {
     width: 131%;

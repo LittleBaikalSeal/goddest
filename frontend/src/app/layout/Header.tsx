@@ -20,12 +20,19 @@ export function Header({ interior = false, active, bookingHref = '#booking' }: {
   interior?: boolean; active?: string; bookingHref?: string
 }) {
   const [menuOpen, setMenuOpen] = useState(false)
-  const position = useHeaderScroll()
-  const floating = position !== 'top'
+  const [keyboardFocus, setKeyboardFocus] = useState(false)
+  const { desktop, position } = useHeaderScroll()
+  const floating = position !== 'top' && (position !== 'leaving' || menuOpen || keyboardFocus)
   const dark = interior || floating
 
   return (
-    <header data-scroll={position} className={`hero-header relative z-20 flex items-center justify-between gap-4 ${interior ? "hero-header--interior" : ""}`}>
+    <header
+      data-scroll={position === 'leaving' ? 'hidden' : position}
+      data-floating={floating}
+      onFocus={event => setKeyboardFocus(event.target.matches(':focus-visible'))}
+      onBlur={() => setKeyboardFocus(false)}
+      className={`hero-header relative z-20 flex items-center justify-between gap-4 ${interior ? "hero-header--interior" : ""}`}
+    >
       <a href="/" aria-label="Богиня — главная" className="shrink-0 rounded-sm focus-visible:outline-2 focus-visible:outline-offset-4">
         <img src={dark ? interiorLogo : logo} alt="Богиня" width="194" height="52" />
       </a>
@@ -56,7 +63,7 @@ export function Header({ interior = false, active, bookingHref = '#booking' }: {
         Записаться
         <ArrowIcon light={dark} />
       </a>
-      {floating && <div className="hero-header-fade" aria-hidden="true"><BlurLayers /></div>}
+      {desktop && <div className="hero-header-fade" aria-hidden="true"><BlurLayers /></div>}
     </header>
   )
 }

@@ -11,10 +11,16 @@ import { useArticles, type Card } from '../api'
 import { articlePosition } from '../carousel'
 import { drawArticleBackdrop, drawVideoBackdrop } from './drawArticleBackdrop'
 import pinnedPreview from '../assets/pinned-video-preview.webp'
+import desktopPreview from '../assets/pinned-preview-desktop.webp'
+import desktopPortrait from '../assets/pinned-desktop.webp'
+import mobilePortrait from '../assets/pinned-portrait.webp'
 import pin from '../assets/pin.svg'
 import play from '../../../shared/assets/play-large.svg'
 import ribbonLeft from '../assets/ribbon-left.svg'
 import './Articles.css'
+
+// Only this media revision has a cropped portrait. A replacement cover must come from the API.
+const croppedPortrait = '/c5428553-c5df-48c7-94f9-8c663bd4769e/image/1.webp'
 
 export function Articles() {
   const desktop = useDesktop()
@@ -85,22 +91,29 @@ export function Articles() {
 
 export function PinnedArticle({ first, home = false }: { first: Card; home?: boolean }) {
   const desktop = useDesktop()
-  const pinned = useRef<HTMLElement>(null)
   const preview = useRef<HTMLImageElement>(null)
-  const previewBackdrop = home || !desktop
-  const still = first.preview ?? (!desktop && !first.video ? pinnedPreview : first.image)
+  const useOriginalPortrait = !home && first.cover.endsWith(croppedPortrait)
+  const cover = useOriginalPortrait ? (desktop ? desktopPortrait : mobilePortrait) : first.cover
+  const still = first.preview ?? (first.video ? first.image : desktop ? desktopPreview : pinnedPreview)
   const [playing, setPlaying] = useState(false)
 
   return (
-    <article ref={pinned} className="article-pinned">
+    <article className="article-pinned">
       <div className="article-pinned-art" aria-hidden="true">
         {desktop && <>
           <img src={ribbonLeft} alt="" className="article-pinned-ribbon article-pinned-ribbon--left" />
           <img src={desktopRibbon} alt="" className="article-pinned-ribbon article-pinned-ribbon--right" />
         </>}
-        <img className="article-pinned-portrait" data-card={first.cover === first.image} src={first.cover} alt="" loading={home ? 'lazy' : 'eager'} />
+        <img
+          className="article-pinned-portrait"
+          data-card={cover === first.image}
+          data-original={useOriginalPortrait}
+          src={cover}
+          alt=""
+          loading={home ? 'lazy' : 'eager'}
+        />
       </div>
-      <div className="article-pinned-fade" aria-hidden="true">{!desktop && <BlurLayers />}</div>
+      <div className="article-pinned-fade" aria-hidden="true">{(!desktop || !home) && <BlurLayers />}</div>
 
       <div className="article-pinned-layout">
         <div className="article-pinned-label">
@@ -114,7 +127,7 @@ export function PinnedArticle({ first, home = false }: { first: Card; home?: boo
             <p>{first.description}</p>
           </div>
 
-          {(first.video || !desktop) && <div className="article-pinned-video">
+          {(first.video || !desktop || !home) && <div className="article-pinned-video">
             {first.video && <video
               className="article-player"
               src={playing ? first.video : undefined}
@@ -125,11 +138,12 @@ export function PinnedArticle({ first, home = false }: { first: Card; home?: boo
               preload="none"
             />}
             <img ref={preview} className="article-pinned-video-still" hidden={playing} src={still} alt="" loading="lazy" />
-            {first.video && <div className="article-play" hidden={playing}>
+            {(!home || first.video) && <div className="article-play" hidden={playing}>
               <GlassIconButton
-                backgroundRef={previewBackdrop ? preview : pinned}
-                drawBackdrop={previewBackdrop ? drawVideoBackdrop : drawArticleBackdrop}
-                ariaLabel="Смотреть видео публикации"
+                backgroundRef={preview}
+                drawBackdrop={drawVideoBackdrop}
+                ariaLabel={first.video ? 'Смотреть видео публикации' : 'Видео публикации пока недоступно'}
+                disabled={!first.video}
                 onClick={() => setPlaying(true)}
               >
                 <img src={play} alt="" />

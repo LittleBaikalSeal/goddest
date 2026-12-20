@@ -30,6 +30,7 @@ function PublicationLink({ item, mobile = false, today }: { item: Card; mobile?:
     className={mobile ? 'article-card' : 'publication relative isolate flex min-w-0 flex-col items-start justify-between overflow-hidden'}
     data-pinned={(mobile && item.pinned) || undefined} data-active={mobile || undefined}>
     <img className={mobile ? 'article-photo' : 'absolute -z-10 max-w-none'} src={item.image} alt="" loading="lazy" />
+    {!mobile && <div className="publication-fade" aria-hidden="true"><BlurLayers /></div>}
     <Published date={item.published} today={today} />
     <div className="article-card-copy">
       <h3>{item.title}</h3>
@@ -51,7 +52,7 @@ export function ArticleList() {
   const { feed, error } = useArticles('?' + params, query.trim() ? 200 : 0)
   const items = feed?.items ?? []
   const visible = desktop && !query.trim() ? items.filter(item => !item.pinned) : items
-  const today = !desktop ? new Date().toLocaleDateString('ru-RU') : undefined
+  const today = new Date().toLocaleDateString('ru-RU')
   const pageCount = Math.max(1, Math.ceil((feed?.total ?? 0) / articlePageSize))
 
   function changeSort(value: string) {
@@ -74,7 +75,7 @@ export function ArticleList() {
           active={sort} getLabel={id => sortLabels[id]} onChange={changeSort} />}
       </CatalogueToolbar>
       {desktop ? <div className="grid gap-3 grid-cols-2">
-        {visible.map(item => <PublicationLink key={item.id} item={item} />)}
+        {visible.map(item => <PublicationLink key={item.id} item={item} today={today} />)}
       </div> : <MobileCarousel key={params.toString()} items={visible} paginationLabel="Страницы статей">
         {item => <PublicationLink item={item} mobile today={today} />}
       </MobileCarousel>}

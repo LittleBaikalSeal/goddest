@@ -190,13 +190,33 @@
     object-fit: cover;
   }
   /* Figma clips the ribbon at the page edge, 40 design pixels beyond the card. */
-  .home-page .article-pinned {
+  :is(.home-page, .article-banner--list) .article-pinned {
     overflow: visible;
     clip-path: inset(0 -40em 0 0 round 96em 0 0 96em);
   }
-  .home-page .article-pinned-art {
+  :is(.home-page, .article-banner--list) .article-pinned-art {
     right: -40em;
     background: var(--color-secondary-background);
+  }
+  .article-banner--list .article-pinned-ribbon--left {
+    left: -94.63em;
+    top: 19.02em;
+    width: 1087.79em;
+  }
+  .article-banner--list .article-pinned-portrait[data-original=true] {
+    mix-blend-mode: darken;
+  }
+  .article-banner--list .article-pinned-fade {
+    inset-inline: -40em;
+    --blur-max: 20em;
+    background: none;
+  }
+  .article-banner--list .article-pinned-fade .progressive-blur-layer { top: 72em; }
+  .article-banner--list .article-pinned-fade::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(transparent 16.707%, var(--color-secondary-background) 92.368%);
   }
   .home-page .article-pinned-ribbon--right {
     /* Both desktop exports have opaque backgrounds. Composite the ribbon above the photo. */
