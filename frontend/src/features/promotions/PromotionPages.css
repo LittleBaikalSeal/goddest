@@ -39,11 +39,6 @@
 .offer-hero-actions > div { display: flex; flex-wrap: wrap; gap: var(--spacing-figma-s); }
 .offer-hero-actions > p { font: var(--font-weight-figma-regular) clamp(30px, 3.333vw, 64px)/1.125 var(--font-figma-header), sans-serif; }
 .offer-hero-actions del { opacity: .45; font-size: .75em; }
-@media (max-width: 767px) {
-  .offer-hero { min-height: 530px; }
-  .offer-hero--featured .offer-hero-art { width: 77%; left: 36%; top: auto; bottom: 25px; }
-  .offer-hero-mask { width: 60%; left: 10%; top: auto; bottom: 15px; }
-}
 .offer-hero--featured { text-transform: uppercase; }
 .offer-hero--featured time { width: fit-content; padding: var(--spacing-figma-s) var(--spacing-figma-l); border: 1px solid; border-radius: var(--radius-figma-max); opacity: 1; }
 .offer-tree { position: absolute; z-index: -1; width: 103.696%; aspect-ratio: 1908/1065; left: 44.05%; top: -26.67%; rotate: -31.68deg; background: url('./assets/tree.webp') center / cover; }
@@ -61,12 +56,56 @@
   .offer-hero-art:not([data-product=brush], [data-product=mask], [data-product=machine]) { object-fit: contain; object-position: top; }
   .offer-hero-mask { width: 33.086%; height: 74.78%; left: 36.5%; top: 46.44%; mask-image: none; }
 }
-@media (max-width: 959px) {
-  .promotions-catalogue .promo-stage { padding-block: 32px 0; grid-template-columns: minmax(0, 1fr); }
-  .promotions-catalogue .promo-deck { grid-template-columns: minmax(0, 1fr); }
-  .promotions-catalogue .promo-card { min-width: 0; overflow-wrap: anywhere; }
-  .promotions-catalogue .promo-actions { flex-wrap: wrap; }
-  .promotions-catalogue .promo-actions .promo-terms { padding-inline: 1.1em; }
-  .promotions-catalogue .promo-art { height: auto; top: auto; bottom: 8%; }
-  .promotions-catalogue .promo-art[data-product=brush] { width: 31%; aspect-ratio: 251 / 522; left: 68%; bottom: 0; }
+@media (width < 960px) {
+  .promotions-catalogue { display: grid; gap: var(--spacing-figma-xl); }
+
+  .promo-feature {
+    --promo-fade-color: var(--color-primary-brand);
+    --promo-fade-stop: 67.117%;
+    width: var(--mobile-content-width);
+    margin-inline: auto;
+    font-size: 1px;
+  }
+  .promo-feature .promo-actions a {
+    background: var(--color-primary-white);
+    color: var(--color-primary-dark);
+    border-color: transparent;
+  }
+  .offer-artwork {
+    position: relative;
+    z-index: -2;
+    order: 1;
+    flex: 1 0 96px;
+    align-self: center;
+    width: 100%;
+  }
+  .offer-artwork .offer-hero-art {
+    width: 100%;
+    height: calc(100% + 50px);
+    object-fit: contain;
+    object-position: center top;
+  }
+  /* Keep the tree, mask and device aligned to the bottom of the 342px card. */
+  .offer-artwork[data-combined=true] {
+    font-size: min(1px, var(--mobile-content-width) / 342);
+    width: 342em;
+    flex-basis: 152em;
+    .offer-tree {
+      width: 644em;
+      left: -55em;
+      top: auto;
+      bottom: -93em;
+      rotate: -13deg;
+    }
+    .offer-tree-bottom { width: 452em; left: -57em; bottom: -110em; rotate: 176.19deg; }
+    .offer-hero-mask {
+      width: 162em;
+      height: 171em;
+      left: -41em;
+      top: auto;
+      bottom: -66em;
+      mask-image: none;
+    }
+    .offer-hero-art { width: 294em; height: 246em; left: 65em; bottom: -109em; object-fit: fill; }
+  }
 }

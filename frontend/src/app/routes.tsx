@@ -10,11 +10,11 @@ const pages: Record<string, () => Promise<InteriorPageProps>> = {
   },
   [pagePaths.works]: async () => {
     const { WorksGallery } = await import('../features/works/site')
-    return { title: 'Работы — до и после', active: 'Работы', booking: 'decorated', children: <WorksGallery categories={(await getCatalogue())['service-categories']} /> }
+    return { title: 'Работы — до и после', active: 'Работы', booking: 'decorated', layout: 'works', children: <WorksGallery categories={(await getCatalogue())['service-categories']} /> }
   },
   [pagePaths.specialists]: async () => {
     const { SpecialistsPage } = await import('../features/specialists/site')
-    return { title: 'Специалисты', active: 'Специалисты', booking: 'desktop-decorated', children: <SpecialistsPage /> }
+    return { title: 'Специалисты', active: 'Специалисты', booking: 'decorated', layout: 'specialists', children: <SpecialistsPage /> }
   },
   [pagePaths.prices]: async () => {
     const [{ Prices }, { Promotions }] = await Promise.all([
@@ -37,19 +37,19 @@ const pages: Record<string, () => Promise<InteriorPageProps>> = {
   },
   [pagePaths.reviews]: async () => {
     const { ReviewsPage } = await import('../features/reviews/site')
-    return { title: 'Отзывы', active: 'Отзывы', booking: 'desktop-decorated', layout: 'reviews', children: <ReviewsPage /> }
+    return { title: 'Отзывы', active: 'Отзывы', booking: 'decorated', layout: 'reviews', children: <ReviewsPage /> }
   },
   [pagePaths.contacts]: async () => {
     const { ContactsPage } = await import('../features/contacts/site')
-    return { title: 'Контакты', active: 'Контакты', booking: 'mobile-only', children: <ContactsPage /> }
+    return { title: 'Контакты', active: 'Контакты', booking: 'mobile-only', layout: 'contacts', children: <ContactsPage /> }
   },
   [pagePaths.articles]: async () => {
     const { ArticleList } = await import('../features/articles')
-    return { title: 'Статьи', layout: 'articles', booking: 'desktop-only-decorated', children: <ArticleList /> }
+    return { title: 'Статьи', layout: 'articles', booking: 'decorated', children: <ArticleList /> }
   },
   [pagePaths.jobs]: async () => {
     const { JobsPage } = await import('../features/jobs')
-    return { title: 'Вакансии', layout: 'jobs', children: <JobsPage /> }
+    return { title: 'Вакансии', layout: 'jobs-list', children: <JobsPage /> }
   },
   [pagePaths.loyalty]: async () => {
     const { LoyaltySitePage } = await import('./LoyaltySitePage')
@@ -79,7 +79,7 @@ async function resolveDetail(group: string, slug: string): Promise<InteriorPageP
     if (service) {
       const { ServicePage } = await import('./pages')
       return {
-        title: service.title, active: 'Услуги', booking: 'decorated',
+        title: service.title, active: 'Услуги', booking: 'decorated', layout: 'service',
         children: <ServicePage data={data} service={service} />,
       }
     }
@@ -88,7 +88,7 @@ async function resolveDetail(group: string, slug: string): Promise<InteriorPageP
     const { getOffer, PromotionsPage } = await import('../features/promotions')
     const offer = await getOffer(slug)
     if (offer) return {
-      title: offer.title, active: 'Акции', booking: 'decorated',
+      title: offer.title, active: 'Акции', booking: 'decorated', layout: 'promotion',
       children: <PromotionsPage offer={offer} />,
     }
   }
@@ -100,7 +100,7 @@ async function resolveDetail(group: string, slug: string): Promise<InteriorPageP
   if (group === 'articles') {
     const { getArticle, ArticleDetail } = await import('../features/articles')
     const article = await getArticle(slug)
-    if (article) return { title: article.title, children: <ArticleDetail article={article} /> }
+    if (article) return { title: article.title, layout: 'article', children: <ArticleDetail article={article} /> }
   }
 }
 

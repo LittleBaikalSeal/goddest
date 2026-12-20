@@ -77,18 +77,139 @@
     height: 1.5em;
   }
 }
-@media (max-width: 959px) {
-  .consultation-hero { font-size: min(.095vw, .58px); }
-  .consultation-card { padding-top: 800em; }
-  .consultation-art { height: 800em; top: 48em; clip-path: inset(-48em 0 0); }
-  .consultation-portraits { left: calc(50% - 1168em); }
-  .consultation-ribbon { left: -220em; }
-  .service-hero-photo { top: 0; height: 800em; }
-  .consultation-copy { min-height: 0; text-align: center; width: auto; height: auto; padding: 0 16px; margin: 0 auto; gap: 20px; }
-  .consultation-copy > div { align-items: center; }
-  .consultation-text h2, .consultation-price { font-size: clamp(22px, 5vw, 32px); }
-  .consultation-text p, .consultation-code { font-size: 13px; margin-top: 12px; }
-  .consultation-code { position: static; display: block; }
-  .consultation-copy a[href="#booking"] { margin-top: 16px; font-size: 14px; }
-  .consultation-controls { inset: 400em 12px auto; }
+@media (width < 960px) {
+  .service-catalogue {
+    overflow: visible;
+    .catalogue-intro {
+      padding: var(--spacing-figma-m) var(--spacing-figma-xl) var(--spacing-figma-xl);
+    }
+    .page-heading {
+      gap: var(--spacing-figma-l);
+      margin-bottom: var(--spacing-figma-m);
+      font-size: min(36px, calc((100vw - 80px) / 8.1));
+      line-height: 40px;
+    }
+    .page-heading span + span { color: rgb(31 31 31 / 20%); }
+    .catalogue-intro p, .consultation-text p {
+      font: var(--font-weight-figma-medium) var(--text-figma-caption-regular)/var(--leading-figma-caption-regular) var(--font-figma-base), sans-serif;
+      letter-spacing: var(--tracking-figma-caption-regular);
+      opacity: var(--figma-Opacity-hint);
+      text-wrap: balance;
+    }
+    .consultation-hero {
+      margin-top: var(--spacing-figma-xl);
+      font-size: 1px;
+      touch-action: pan-y pinch-zoom;
+    }
+    .consultation-card {
+      display: flex;
+      flex-direction: column;
+      padding-top: 2px;
+      min-height: 628px;
+    }
+    .consultation-card::before {
+      content: '';
+      position: absolute;
+      inset: -24px 0 0;
+      z-index: -10;
+      --wordmark: url('../../../shared/assets/wordmark-mobile.svg') center 230px / 390px auto no-repeat;
+      background: var(--wordmark);
+    }
+    &[data-catalogue=true] .consultation-card::before {
+      background:
+        url('../../../shared/assets/catalogue-wordmark-mobile.svg') center top / 390px auto no-repeat,
+        var(--wordmark);
+    }
+    .consultation-copy {
+      min-height: 0;
+      text-align: center;
+      margin-inline: auto;
+      padding: 0;
+      width: var(--mobile-content-width);
+      gap: 6px;
+    }
+    .consultation-copy > div { align-items: center; }
+    .consultation-text { display: flex; flex-direction: column; }
+    .consultation-code {
+      position: static;
+      order: -1;
+      margin: 0 0 var(--spacing-figma-s);
+      font-size: var(--text-figma-body-medium);
+    }
+    .consultation-text h2 {
+      font-size: min(36px, calc(var(--mobile-content-width) / 9.5));
+      line-height: 40px;
+      letter-spacing: var(--tracking-figma-heder-h1);
+      text-wrap: balance;
+    }
+    .consultation-text[data-compact=true] h2 { font-size: min(26px, 6.7vw); line-height: 1.2; }
+    .consultation-text p { margin-top: 6px; max-width: 32ch; }
+    .consultation-price { color: black; font-size: var(--text-figma-heder-h3); line-height: 44px; }
+    .consultation-copy a[href="#booking"] {
+      position: absolute;
+      bottom: var(--spacing-figma-xl);
+      width: calc(var(--mobile-content-width) - 136px);
+      margin: 0;
+      padding: 0;
+      justify-content: center;
+      font-size: var(--text-figma-button-large);
+    }
+    .consultation-copy .arrow-link span { display: none; }
+    .consultation-controls {
+      inset: auto 0 var(--spacing-figma-xl);
+      margin: auto;
+      width: var(--mobile-content-width);
+      transform: none;
+    }
+    .consultation-controls .glass-arrow { width: 56px; height: 56px; padding: 2px; }
+    .consultation-art {
+      position: relative;
+      inset: auto;
+      order: 1;
+      flex: 1 0 310px;
+    }
+    /* Scale both portraits together when a longer title takes more rows. */
+    .consultation-portraits {
+      inset: auto 0 -61px;
+      height: min(100% + 77px, 503px);
+      container-type: size;
+      overflow: clip;
+    }
+    .consultation-portraits > div { font-size: calc(100cqh / 503); }
+    .consultation-doctor {
+      top: 0;
+      left: calc(50% - 266em);
+      width: 340em;
+      height: 479em;
+      filter: none;
+    }
+    .consultation-client { top: 42em; left: calc(50% - 35em); width: 288em; height: 444em; }
+    &[data-catalogue=false] {
+      .consultation-doctor { top: -12em; left: calc(50% - 279em); width: 367em; height: 517em; }
+      .consultation-client { top: 29em; left: calc(50% - 49em); width: 311em; height: 479em; }
+      .consultation-client img { height: 91.57%; }
+    }
+    .service-hero-photo {
+      inset: 36em 0 0;
+      width: min(100%, 568px);
+      margin-inline: auto;
+      height: 420em;
+      border-radius: 0;
+    }
+    &[data-catalogue=true] .service-hero-photo {
+      width: var(--mobile-content-width);
+      border-radius: var(--radius-figma-2xl);
+    }
+    .consultation-fade, .consultation-art::after {
+      position: absolute;
+      inset: auto 0 -61px;
+      height: 263px;
+      --blur-max: 16px;
+    }
+    .consultation-art::after {
+      backdrop-filter: none;
+      mask-image: none;
+      background: linear-gradient(transparent, var(--color-secondary-background) 92.368%);
+    }
+  }
 }

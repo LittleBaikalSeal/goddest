@@ -1,9 +1,4 @@
-.interior-page > main > .article-banner { margin-top: calc(-1 * var(--page-gap)); }
 .article-banner .articles-body { margin-top: 0; }
-.article-list .catalogue-toolbar { align-items: end; }
-.article-list .catalogue-toolbar button { width: min(25.703125vw, 493.5px); height: 52px; padding-inline: 32px 12px; }
-.article-list .catalogue-toolbar button img { filter: invert(1); }
-.article-list button[aria-pressed=false] { opacity: .6; }
 .publication { font-size: min(.052083333vw, 1px); min-height: 444em; padding: 48em; border-radius: 96em; color: var(--color-primary-white); }
 .publication > img { width: 123.96%; left: -23.63%; top: -129.28%; }
 .publication::after { content: ''; position: absolute; inset: auto 0 0; height: 74%; z-index: -1; background: linear-gradient(transparent, #121417); }
@@ -29,7 +24,167 @@
 .publication-row h3 { font: var(--font-weight-figma-regular) var(--text-figma-heder-h3)/var(--leading-figma-heder-h3) var(--font-figma-header),sans-serif; margin-bottom: 24px; }
 .publication-row :is(td, th) { padding: var(--spacing-figma-m) var(--spacing-figma-l); border: 1px solid var(--color-secondary-gray); }
 .publication-row th { background: var(--color-secondary-gray); color: #1f1f1f66; font-size: 12px; font-weight: 500; }
+@media (width < 960px) {
+  .interior-page > main > .article-banner--list {
+    margin-bottom: calc(-1 * var(--page-gap));
+    padding: var(--spacing-figma-x0) 0 50px;
+    --portrait-width: min(100vw, 480px);
+    --portrait-size: calc(var(--portrait-width) * 460 / 390);
+    --preview-offset: calc(var(--portrait-width) * 90 / 390);
+    --pinned-gap: var(--spacing-figma-l);
+    --fade-height: calc(var(--portrait-width) * 263 / 390);
+  }
+  .article-banner--list .article-pinned-copy { gap: var(--pinned-gap); }
+  .article-banner--list .article-pinned-art {
+    background: url('../../shared/assets/wordmark-mobile.svg') center 24px / 100% auto no-repeat;
+  }
+  /* The published cover includes the transparent margins of the desktop artwork. */
+  .article-banner--list .article-pinned-portrait[data-card=false],
+  .publication-cover .publication-image[data-pinned=true][data-card=false] {
+    width: 214.6%;
+    height: auto;
+    left: -14.1%;
+    top: -4.3%;
+  }
+  .article-banner--list .article-pinned-video:not(:has(video)) .article-pinned-video-still {
+    width: 131%;
+    height: auto;
+    top: -20%;
+    left: -10%;
+    filter: brightness(.79);
+  }
+  .article-banner--list .article-pinned-fade { bottom: -47px; }
+  .article-list .mobile-carousel { height: 480px; font-size: 1px; }
+  .article-list .article-card { padding: var(--spacing-figma-xl); }
+  .article-list .publication-date {
+    width: fit-content;
+    gap: var(--spacing-figma-s);
+    padding-inline: var(--spacing-figma-s) var(--spacing-figma-l2);
+  }
+  .article-list .pagination { margin-top: var(--spacing-figma-xl); }
+
+  .interior-page[data-layout=article] .catalogue-intro[data-spacious=true] .page-heading {
+    display: flex;
+    flex-wrap: nowrap;
+    gap: clamp(var(--spacing-figma-s), (var(--mobile-content-width) - 326px) / 2, var(--spacing-figma-l));
+    font-size: min(36px, (var(--mobile-content-width) - 16px) / 9.05);
+  }
+  .publication-cover, .publication-row {
+    font: var(--font-weight-figma-medium) var(--text-figma-caption-regular)/var(--leading-figma-caption-regular) var(--font-figma-base), sans-serif;
+    letter-spacing: var(--tracking-figma-caption-regular);
+    font-variation-settings: 'CRSV' 0, 'SHRP' 0;
+  }
+  .publication-cover {
+    --cover-width: min(100vw, 520px);
+    display: grid;
+    grid-template-columns: var(--mobile-content-width);
+    justify-content: center;
+    justify-items: center;
+    row-gap: var(--spacing-figma-s);
+    width: 100%;
+    padding: var(--spacing-figma-x0) 0 var(--spacing-figma-xl);
+    border-radius: 0;
+    overflow: visible;
+  }
+  .publication-cover .article-pinned-layout, .publication-cover .article-pinned-side { display: contents; }
+  .publication-cover .publication-date {
+    font: inherit;
+    gap: var(--spacing-figma-xs);
+    padding: var(--spacing-figma-xs) var(--spacing-figma-s) var(--spacing-figma-xs) var(--spacing-figma-xs);
+  }
+  .publication-cover .publication-date img { width: 16px; }
+  .publication-cover h2 {
+    font-size: 24px;
+    line-height: 30px;
+    letter-spacing: 0;
+    text-align: center;
+  }
+  .publication-description {
+    opacity: var(--figma-Opacity-hint);
+    text-align: center;
+    text-wrap: balance;
+    overflow-wrap: anywhere;
+  }
+  .publication-cover .article-pinned-art, .publication-cover .article-pinned-fade {
+    position: relative;
+    grid-area: 4 / 1;
+    width: var(--cover-width);
+  }
+  .publication-cover .article-pinned-art {
+    aspect-ratio: 390 / 397;
+    margin-top: -5px;
+    overflow: hidden;
+    opacity: 1;
+    background: url('../../shared/assets/wordmark-mobile.svg') center 38px / 100% auto no-repeat;
+  }
+  .publication-image {
+    inset: 0;
+    max-width: none;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .publication-cover .article-pinned-fade {
+    align-self: end;
+    height: 40%;
+    --blur-max: 20px;
+  }
+  .publication-cover:has(.publication-author) .article-pinned-fade {
+    height: calc(var(--cover-width) * 263 / 390);
+    bottom: -125px;
+  }
+  .publication-author {
+    position: relative;
+    width: 100%;
+    margin-top: calc(-1 * var(--spacing-figma-5xl));
+    padding: var(--spacing-figma-m) var(--spacing-figma-l) var(--spacing-figma-m) var(--spacing-figma-m);
+    gap: var(--spacing-figma-s);
+    overflow-wrap: anywhere;
+  }
+  .publication-author img { flex: none; width: 68px; height: 68px; object-position: center top; }
+  .publication-author small, .publication-author p { font: inherit; }
+  .publication-author p { margin-block: var(--spacing-figma-xs); }
+
+  .publication-row {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--spacing-figma-xl);
+    width: var(--mobile-content-width);
+    margin-inline: auto;
+    padding: 0;
+    border: 0;
+  }
+  .publication-row h2 {
+    font-size: 20px;
+    line-height: var(--leading-figma-heder-h5);
+    letter-spacing: 0;
+    text-align: left;
+  }
+  .publication-row li + li { margin-top: var(--spacing-figma-xl); }
+  .publication-row a { align-items: flex-start; padding-block: 0; overflow-wrap: anywhere; }
+  .publication-row strong {
+    font: var(--font-weight-figma-semibold) var(--text-figma-button-large)/var(--leading-figma-button-large) var(--font-figma-base), sans-serif;
+    letter-spacing: var(--tracking-figma-button-large);
+  }
+  .publication-row > div { gap: 0; }
+  .publication-row > div > * + * { margin-top: var(--spacing-figma-xl); }
+  .publication-row > div > p + p { margin-top: var(--spacing-figma-l); }
+  .publication-row h3 { font: inherit; margin-bottom: var(--spacing-figma-s); }
+  .publication-table {
+    margin-right: calc((var(--mobile-content-width) - 100vw) / 2);
+    padding-right: calc((100vw - var(--mobile-content-width)) / 2);
+    scrollbar-width: thin;
+  }
+  .publication-table table {
+    width: max-content;
+    min-width: 100%;
+    overflow: hidden;
+    border-radius: var(--radius-figma-md);
+  }
+  .publication-table :is(td, th) { max-width: 72vw; }
+}
+
 @media (min-width: 960px) {
+  .article-list .catalogue-toolbar { align-items: end; }
   .interior-page > main > .article-banner { margin-top: calc(-1 * var(--intro-gap)); }
   .article-sort { width: min(25.703125vw, 493.5px); }
   .article-list .publication {

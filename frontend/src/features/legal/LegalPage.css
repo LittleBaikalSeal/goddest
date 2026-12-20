@@ -1,0 +1,8 @@
+@media (width < 960px) {
+  .interior-page[data-layout=legal] .catalogue-intro[data-spacious=true] .page-heading {
+    --intro-title-gap: var(--spacing-figma-m);
+    /* «Документация» занимает 327px при размере шрифта 36px. */
+    font-size: min(36px, var(--mobile-content-width) / 9.1);
+  }
+  .legal-documents .info-row:last-child strong { text-wrap: balance; }
+}

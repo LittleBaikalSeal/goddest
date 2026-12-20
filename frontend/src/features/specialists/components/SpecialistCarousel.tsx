@@ -17,6 +17,8 @@ async function prepare(profiles: SpecialistProfile[], index: number) {
 
 export function SpecialistCarousel({ home = false, profiles }: { home?: boolean; profiles: SpecialistProfile[] }) {
   const desktop = useDesktop()
+  const mobile = !desktop
+  const paired = home && !mobile
   const count = profiles.length
   const stage = useRef<HTMLDivElement>(null)
   const requested = useRef(0)
@@ -27,17 +29,17 @@ export function SpecialistCarousel({ home = false, profiles }: { home?: boolean;
     const observer = new IntersectionObserver(([entry]) => {
       if (!entry.isIntersecting) return
       observer.disconnect()
-      void prepare(profiles,index + (home ? 2 : 1))
+      void prepare(profiles,index + (paired ? 2 : 1))
       void prepare(profiles,index - 1)
     }, { rootMargin: '400px' })
     observer.observe(stage.current)
     return () => observer.disconnect()
-  }, [profiles, count, home, index])
+  }, [profiles, count, paired, index])
 
   async function step(direction: -1 | 1) {
     const target = (requested.current + direction + count) % count
     requested.current = target
-    await Promise.all([prepare(profiles,target), home && prepare(profiles,target + 1)])
+    await Promise.all([prepare(profiles,target), paired && prepare(profiles,target + 1)])
     if (requested.current !== target) return
     setSlide(current => current.index === target ? current : {
       index: target,
@@ -47,12 +49,12 @@ export function SpecialistCarousel({ home = false, profiles }: { home?: boolean;
   useTrackpadSwipe(stage, step, count > 1)
 
   if (!count) return null
-  if (count === 1) return <SpecialistStage showcase={!home} desktopHome={home && desktop} stage={stage} profile={profiles[0]} />
+  if (count === 1) return <SpecialistStage mobile={mobile} showcase={!home} desktopHome={home && desktop} stage={stage} profile={profiles[0]} />
 
-  return <SpecialistStage showcase={!home} desktopHome={home && desktop} stage={stage} profile={at(profiles,index)} next={home ? at(profiles,index + 1) : undefined}
+  return <SpecialistStage mobile={mobile} showcase={!home} desktopHome={home && desktop} stage={stage} profile={at(profiles,index)} next={paired ? at(profiles,index + 1) : undefined}
     advance={step}
     outgoing={previous === undefined ? undefined : {
-      profile: at(profiles,previous), next: home ? at(profiles,previous + 1) : undefined,
+      profile: at(profiles,previous), next: paired ? at(profiles,previous + 1) : undefined,
       finish: () => setSlide(current => current.index === index ? { index } : current),
     }} />
 }

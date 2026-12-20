@@ -1,4 +1,5 @@
 import neodymium from './assets/equipment/neodymium.webp'
+import neodymiumMobile from './assets/equipment/neodymium-mobile.webp'
 import velashape from './assets/equipment/velashape.webp'
 import aroma from './assets/equipment/aroma.webp'
 import clion from './assets/equipment/clion.webp'
@@ -38,14 +39,14 @@ export type Artwork = {
   crop?: string
 }
 
-export type Equipment = { title: string; scene: string }
+export type Equipment = { title: string; scene: string; mobileScene?: string }
 
 export const equipmentTags = ['Омоложение', 'Премиальность', 'Новинка']
 export const equipmentDescription = 'Аппаратное омоложение и восстановление молодости кожи.'
 
 // Each scene is the 1920 × 874 artwork layer with Figma's progressive blur.
 export const equipment: readonly Equipment[] = [
-  { title: 'Неодимовый лазер', scene: neodymium },
+  { title: 'Неодимовый лазер', scene: neodymium, mobileScene: neodymiumMobile },
   { title: 'VELASHAPE', scene: velashape },
   { title: 'АРОМА-ДУГА', scene: aroma },
   { title: 'КЛИОН ДОТ ЛАЗЕрная биоревитализация', scene: clion },

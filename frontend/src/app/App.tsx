@@ -1,3 +1,4 @@
+import './layout/MobilePage.css'
 import { lazy, useLayoutEffect } from 'react'
 import { ChunkBoundary } from '../shared/ui/ChunkBoundary'
 import { InteriorPage } from './layout/InteriorPage'

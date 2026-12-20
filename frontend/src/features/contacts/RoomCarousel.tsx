@@ -25,23 +25,29 @@ function roomStyle(offset: number) {
   }
 }
 
-export function RoomCarousel({ rooms, initial }: { rooms: string[]; initial: number }) {
-  const { deck, position, align, gestures } = useCarouselDrag(rooms.length, () => -.25, { mouseDrag: true, duration: 400 })
+export function RoomCarousel({ rooms, mobile }: { rooms: string[]; mobile: boolean }) {
+  const { deck, position, align, gestures } = useCarouselDrag(rooms.length,
+    width => mobile ? -(width + 8) / width : -.25, { mouseDrag: true, duration: 400 })
   const current = Math.round(position)
-  const wrap = (index: number) => ((index % rooms.length) + rooms.length) % rooms.length
-  const active = wrap(initial + current)
+  const wrap = (index: number, count = rooms.length) => ((index % count) + count) % count
+  // Keep a neighbour on either side when the clinic has only two photos.
+  const slides = mobile && rooms.length === 2 ? [...rooms, ...rooms] : rooms
+  const active = wrap(current, slides.length)
 
   return <div ref={deck} {...gestures} className="room-carousel" role="region" aria-roledescription="карусель"
     aria-label="Интерьеры клиники" tabIndex={0} onKeyDown={event => {
-      if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return
+      if (rooms.length < 2 || (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight')) return
       event.preventDefault()
       align(current + (event.key === 'ArrowLeft' ? -1 : 1))
     }}>
     <div className="room-track">
-      {rooms.map((src, index) => {
-        const offset = wrap(index - initial - position + rooms.length / 2) - rooms.length / 2
-        return <div key={src} style={roomStyle(offset)} className="room-slide" aria-hidden={index !== active}>
-          <img src={src} draggable={false} alt={index === active ? 'Интерьер клиники' : ''} />
+      {slides.map((src, index) => {
+        const offset = wrap(index - position + slides.length / 2, slides.length) - slides.length / 2
+        const visible = index === active
+        const style = mobile ? { translate: `calc((100% + 8px) * ${offset})` } : roomStyle(offset)
+        return <div key={index} style={style} className="room-slide" aria-hidden={!visible}>
+          <img src={src} draggable={false} alt={visible ? 'Интерьер клиники' : ''}
+            loading={mobile && Math.abs(offset) > 1 ? 'lazy' : 'eager'} />
         </div>
       })}
     </div>
@@ -49,6 +55,6 @@ export function RoomCarousel({ rooms, initial }: { rooms: string[]; initial: num
       <GlassArrows previousLabel="Предыдущее фото" nextLabel="Следующее фото"
         onMove={step => align(current + step)} />
     </div>}
-    <span className="sr-only" aria-live="polite">Фото {active + 1} из {rooms.length}</span>
+    <span className="sr-only" aria-live="polite">Фото {wrap(active) + 1} из {rooms.length}</span>
   </div>
 }

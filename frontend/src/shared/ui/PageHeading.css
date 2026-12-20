@@ -24,3 +24,29 @@
 @media (min-width: 960px) {
   .catalogue-intro[data-spacious="true"] .page-heading { margin-bottom: min(1.25vw, 24px); }
 }
+
+@media (width < 960px) {
+  .interior-page[data-catalogue] .catalogue-intro[data-spacious=true] {
+    padding: var(--spacing-figma-m) var(--spacing-figma-xl) var(--spacing-figma-xl);
+    .page-heading {
+      display: grid;
+      grid-template-columns: auto auto;
+      gap: var(--spacing-figma-xs) var(--intro-title-gap, 6px);
+      margin: 0 0 var(--spacing-figma-m);
+      font-size: min(36px, var(--mobile-content-width) / 8.7);
+      line-height: 40px;
+    }
+    .page-heading span:first-child { grid-column: 1 / -1; }
+    .page-heading span + span { color: rgb(31 31 31 / 20%); }
+    .page-heading span:nth-child(2) { justify-self: end; }
+    .page-heading span:last-child { justify-self: start; }
+    p {
+      max-width: var(--intro-description-width, var(--mobile-content-width));
+      margin: auto;
+      text-wrap: balance;
+      font: var(--font-weight-figma-medium) var(--text-figma-caption-regular)/var(--leading-figma-caption-regular) var(--font-figma-base), sans-serif;
+      letter-spacing: var(--tracking-figma-caption-regular);
+      opacity: var(--figma-Opacity-hint);
+    }
+  }
+}

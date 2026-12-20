@@ -84,64 +84,74 @@
   .bonus-flip { transition: none; }
 }
 
-.bonus-gifts { --section-marquee-padding: var(--spacing-figma-4xl); }
-.bonus-gifts .info-rows { margin-top: var(--spacing-figma-4xl); container-type: inline-size; }
+.bonus-gifts .info-rows { container-type: inline-size; }
 .bonus-referral {
   position: relative;
   isolation: isolate;
   overflow: hidden;
   display: flex;
-  justify-content: space-between;
   width: 100%;
-  aspect-ratio: 1840 / 775;
-  padding: calc(64 / 1840 * 100%);
-  border-radius: calc(96 / 1840 * 100cqw);
   background: var(--color-secondary-surface);
-  font-size: calc(16 / 1840 * 100cqw);
-  line-height: 1.5;
   text-transform: uppercase;
 }
-.bonus-referral::before, .bonus-referral::after, .bonus-referral img { position: absolute; z-index: -1; }
-.bonus-referral::before {
-  content: '';
-  inset: auto auto -8em -2.8125em;
-  width: 120em;
-  height: 16.8125em;
-  background: var(--color-secondary-background);
-  opacity: .43;
-  filter: blur(15.625em);
-}
-.bonus-referral::after {
-  content: '';
-  left: 0;
-  bottom: 0;
-  width: 70.125em;
-  height: 44.125em;
-  background: url('./assets/ribbon.webp') center / contain no-repeat;
-}
-.bonus-referral img { bottom: 0; left: .8125em; width: 63.4375em; z-index: 0; }
 .bonus-referral > span { position: relative; z-index: 1; opacity: var(--figma-Opacity-hint); }
-.bonus-referral > div { display: flex; flex-direction: column; align-items: flex-start; width: 40.5em; }
+.bonus-referral > div { display: flex; flex-direction: column; align-items: flex-start; }
 .bonus-referral div span {
   display: grid;
   place-items: center;
-  height: 2.625em;
-  padding-inline: 1em;
   border: 1px solid;
   border-radius: var(--radius-figma-max);
   opacity: var(--figma-Opacity-secondary);
 }
-.bonus-referral h2 { margin-top: .5em; font: 400 3em/calc(56 / 48) var(--font-figma-header), sans-serif; }
 .bonus-referral p { margin-top: auto; opacity: var(--figma-Opacity-secondary); }
-@media (min-width: 960px) {
-  .bonus-gifts { --row-text-size: min(.833333vw, var(--text-figma-button-large)); }
-}
-@media (max-width: 959px) {
-  .bonus-gifts .info-row-copy { max-width: calc(100% - min(12.5vw, 240px)); }
-  .bonus-gifts .info-row-copy > span {
-    font: var(--font-weight-figma-semibold) min(.833333vw, var(--text-figma-button-large))/1.25 var(--font-figma-base), sans-serif;
-    color: color-mix(in srgb, var(--color-primary-dark) var(--figma-Opacity-hint), transparent);
+
+@media (width < 960px) {
+  .bonus-intro { --intro-title-gap: var(--spacing-figma-m); }
+  .bonus-badge {
+    display: flex;
+    justify-content: center;
+    margin: var(--spacing-figma-xl) 0 0;
   }
+  .bonus-scene { flex: none; width: min(697.787px, 178.92vw); }
+
+  .bonus-referral {
+    flex-direction: column;
+    gap: var(--spacing-figma-xl);
+    min-height: 635px;
+    padding: var(--spacing-figma-xl);
+    border-radius: var(--radius-figma-2xl);
+    font-size: var(--text-figma-body-medium);
+    line-height: var(--leading-figma-body-medium);
+    overflow-wrap: anywhere;
+  }
+  .bonus-referral > div { flex: 1; }
+  .bonus-referral div span { padding: var(--spacing-figma-xs) var(--spacing-figma-s); }
+  .bonus-referral h2 {
+    margin-top: var(--spacing-figma-l2);
+    font: var(--font-weight-figma-regular) 20px/28px var(--font-figma-header), sans-serif;
+  }
+  .bonus-referral img {
+    z-index: -2;
+    align-self: center;
+    width: 100cqw;
+    max-width: none;
+    height: auto;
+    margin-top: 13px;
+    /* The lower 178px of the 342 × 436 portrait sit behind the terms. */
+    margin-bottom: calc(-178 / 342 * 100cqw);
+  }
+  .bonus-referral::after {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    inset: auto 0 0;
+    height: 324px;
+    background: linear-gradient(transparent, var(--color-primary-white));
+    backdrop-filter: blur(8px);
+    mask-image: linear-gradient(transparent, black 45%);
+  }
+  .bonus-gifts .info-row[open] > summary { padding-bottom: var(--spacing-figma-l2); }
+  .bonus-gifts .info-row-details { padding: 0 var(--spacing-figma-xl) var(--spacing-figma-xl); }
 }
 
 .bonus-arrows {
@@ -162,6 +172,41 @@
 .bonus-arrows img { width: 33.333%; }
 
 @media (min-width: 960px) {
+  .bonus-gifts {
+    --section-marquee-padding: var(--spacing-figma-4xl);
+    --row-text-size: min(.833333vw, var(--text-figma-button-large));
+  }
+  .bonus-gifts .info-rows { margin-top: var(--spacing-figma-4xl); }
+  .bonus-referral {
+    justify-content: space-between;
+    aspect-ratio: 1840 / 775;
+    padding: calc(64 / 1840 * 100%);
+    border-radius: calc(96 / 1840 * 100cqw);
+    font-size: calc(16 / 1840 * 100cqw);
+    line-height: 1.5;
+  }
+  .bonus-referral::before, .bonus-referral::after, .bonus-referral img { position: absolute; z-index: -1; }
+  .bonus-referral::before {
+    content: '';
+    inset: auto auto -8em -2.8125em;
+    width: 120em;
+    height: 16.8125em;
+    background: var(--color-secondary-background);
+    opacity: .43;
+    filter: blur(15.625em);
+  }
+  .bonus-referral::after {
+    content: '';
+    left: 0;
+    bottom: 0;
+    width: 70.125em;
+    height: 44.125em;
+    background: url('./assets/ribbon.webp') center / contain no-repeat;
+  }
+  .bonus-referral img { bottom: 0; left: .8125em; width: 63.4375em; z-index: 0; }
+  .bonus-referral > div { width: 40.5em; }
+  .bonus-referral div span { height: 2.625em; padding-inline: 1em; }
+  .bonus-referral h2 { margin-top: .5em; font: 400 3em/calc(56 / 48) var(--font-figma-header), sans-serif; }
   .bonus-badge {
     position: relative;
     container-type: inline-size;

@@ -40,20 +40,24 @@ export function getCatalogue() {
   return snapshot
 }
 
-export function useServices() {
-  const [services, setServices] = useState<Service[]>([])
+export function useCatalogue() {
+  const [catalogue, setCatalogue] = useState<Catalogue>({ services: [], 'service-categories': [] })
   useEffect(() => {
     let active = true
     void getCatalogue()
       .then((data) => {
-        if (active) setServices(data.services)
+        if (active) setCatalogue(data)
       })
       .catch(() => {})
     return () => {
       active = false
     }
   }, [])
-  return services
+  return catalogue
+}
+
+export function useServices() {
+  return useCatalogue().services
 }
 
 export function rubles(amount: number | null) {

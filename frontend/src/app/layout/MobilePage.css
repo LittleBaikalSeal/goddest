@@ -1,0 +1,17 @@
+@media (width < 960px) {
+  .home-page { --home-width: var(--mobile-content-width); }
+
+  :is(.home-page, .interior-page[data-catalogue]) {
+    --mobile-content-width: min(calc(100vw - 2 * var(--spacing-figma-xl)), 520px);
+    overflow: clip;
+  }
+
+  :is(.home-page, .interior-page[data-catalogue]) .section-marquee {
+    --item-gap: var(--spacing-figma-5xl);
+    padding-block: var(--spacing-figma-xl);
+    font-size: 36px;
+    line-height: 72px;
+  }
+
+  :is(.home-page, .interior-page[data-catalogue]) .section-marquee-group { gap: var(--spacing-figma-xl); }
+}

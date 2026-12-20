@@ -8,7 +8,7 @@ import './InteriorPage.css'
 export type InteriorPageProps = {
   title: string
   active?: string
-  layout?: 'services' | 'promotions' | 'reviews' | 'articles' | 'jobs' | 'legal' | 'about' | 'loyalty'
+  layout?: 'works' | 'specialists' | 'service' | 'services' | 'promotion' | 'promotions' | 'reviews' | 'contacts' | 'articles' | 'article' | 'jobs' | 'jobs-list' | 'legal' | 'about' | 'loyalty'
   // Inline pages place the booking section between their own sections.
   booking?: 'inline' | 'decorated' | 'mobile-only' | 'desktop-decorated' | 'desktop-only-decorated'
   children: ReactNode
@@ -16,6 +16,11 @@ export type InteriorPageProps = {
 
 export function InteriorPage({ title, active, booking, layout, children }: InteriorPageProps) {
   const desktop = useDesktop()
+  const catalogue = layout === 'services' || (!desktop && (
+    layout === 'about' || layout === 'service' || layout === 'specialists' || layout === 'works' || layout === 'promotions' ||
+    layout === 'promotion' || layout === 'reviews' || layout === 'contacts' || layout === 'articles' ||
+    layout === 'article' || layout === 'jobs' || layout === 'jobs-list' || layout === 'loyalty' || layout === 'legal'
+  ))
   const hasBooking = !!booking && (booking !== 'mobile-only' || !desktop) && (booking !== 'desktop-only-decorated' || desktop)
 
   useEffect(() => {
@@ -23,16 +28,17 @@ export function InteriorPage({ title, active, booking, layout, children }: Inter
   }, [title])
 
   return (
-    <div className="interior-page" data-layout={layout}>
+    <div className="interior-page" data-layout={layout} data-catalogue={catalogue || undefined}>
       <Header interior active={active} bookingHref={hasBooking ? '#booking' : '/#booking'} />
       <main>
         {children}
         {hasBooking && booking !== 'inline' && (
-          <Booking decorated={booking === 'decorated' || booking === 'desktop-only-decorated' || (booking === 'desktop-decorated' && desktop)}
-            compact={layout === 'about'} catalogue={layout === 'services'} />
+          <Booking decorated={booking === 'decorated' || booking === 'desktop-only-decorated' ||
+            (booking === 'desktop-decorated' && desktop) || (booking === 'mobile-only' && catalogue)}
+            compact={desktop && layout === 'about'} catalogue={catalogue} />
         )}
       </main>
-      <Footer variant={layout === 'services' ? 'services' : 'default'} />
+      <Footer variant={catalogue ? 'services' : 'default'} />
     </div>
   )
 }

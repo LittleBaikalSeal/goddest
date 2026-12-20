@@ -9,10 +9,9 @@ import { SectionMarquee } from '../../shared/ui/SectionMarquee'
 import bonusService from './assets/bonus-service.webp'
 import consultation from './assets/consultation-thumb.webp'
 import { formatPoints, type BonusOffer } from '../loyalty'
+import { ArrowIcon } from '../../shared/ui/ArrowLink'
 import { InteriorLink } from '../../shared/ui/InteriorLink'
 import './Prices.css'
-
-const pageSize = 8
 
 type PricesProps =
   | { mode: 'bonus'; offers: BonusOffer[]; data?: never; service?: never }
@@ -51,7 +50,9 @@ export function Prices({ mode = 'page', data, service, offers }: PricesProps) {
   const [query, setQuery] = useState('')
   const [page, setPage] = useState(1)
   const desktop = useDesktop()
-  const paginate = desktop && (mode === 'catalogue' || bonus)
+  const mobileCatalogue = catalogue && !desktop
+  const pageSize = mobileCatalogue ? (other ? 4 : 3) : 8
+  const paginate = mobileCatalogue || (desktop && (mode === 'catalogue' || bonus))
   const matching: Row[] = offers
     ? offers.map(({ id, title, points, slug, medicalCode }) => ({
         id, title, value: formatPoints(points), href: '/loyalty/' + slug, code: medicalCode,
@@ -71,7 +72,7 @@ export function Prices({ mode = 'page', data, service, offers }: PricesProps) {
       data-bonus={bonus || undefined}
       aria-label={bonus ? 'Услуги за баллы' : 'Цены'}
     >
-      {other ? (
+      {other && (desktop || bonus) ? (
         <SectionMarquee title="Услуги" subtitle="Другие" centered={bonus} />
       ) : (
         !catalogue && <PageHeading title="Цены" subtitle="Инфо" />
@@ -100,13 +101,14 @@ export function Prices({ mode = 'page', data, service, offers }: PricesProps) {
         )}
         <ul
           className="price-table"
-          style={
-            { '--price-rows': paginate ? pageSize / 2 : Math.max(1, Math.ceil(visible.length / 2)) } as CSSProperties
-          }
+          style={{
+            '--price-rows': mobileCatalogue ? pageSize : paginate ? pageSize / 2 : Math.max(1, Math.ceil(visible.length / 2)),
+          } as CSSProperties}
         >
           {visible.map(({ id, title, value, code, oldPrice, href, image }) => (
             <li key={id}>
-              <img src={bonus ? bonusService : (image ?? consultation)} alt="" loading="lazy" />
+              <img src={bonus && desktop ? bonusService : (image ?? consultation)} alt="" loading="lazy"
+                data-consultation={mobileCatalogue && !image || undefined} />
               <div className="price-table-label">
                 <p title={title}>
                   {href ? (
@@ -124,7 +126,7 @@ export function Prices({ mode = 'page', data, service, offers }: PricesProps) {
                         Новинка
                       </span>
                     )}
-                    {code}
+                    {mobileCatalogue ? <span className="price-code">{code}</span> : code}
                   </small>
                 )}
               </div>
@@ -133,7 +135,11 @@ export function Prices({ mode = 'page', data, service, offers }: PricesProps) {
                   {value} {oldPrice && <del>{oldPrice}</del>}
                 </span>
               )}
-              <InteriorLink href={bonus ? href + '#booking' : '#booking'}>Записаться</InteriorLink>
+              {mobileCatalogue ? (
+                <a className="price-book" href={bonus ? href + '#booking' : '#booking'} aria-label={`Записаться на услугу «${title}»`}>
+                  <ArrowIcon light />
+                </a>
+              ) : <InteriorLink href={bonus ? href + '#booking' : '#booking'}>Записаться</InteriorLink>}
             </li>
           ))}
         </ul>
@@ -143,6 +149,7 @@ export function Prices({ mode = 'page', data, service, offers }: PricesProps) {
             label="Страницы каталога"
             page={currentPage}
             pageCount={pageCount}
+            compact={mobileCatalogue}
             onChange={setPage}
           />
         )}

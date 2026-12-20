@@ -1,7 +1,9 @@
+import { useState } from 'react'
 import { useBookingForm } from '../useBookingForm'
 
 export function ContactForm({ decorated = true, vacancy }: { decorated?: boolean; vacancy?: string }) {
   const { busy, message, failed, submit, onChange, validatePhone } = useBookingForm(vacancy)
+  const [expanded, setExpanded] = useState(false)
   const buttonMessage = vacancy ? '' : message
   const sent = Boolean(buttonMessage && !failed)
   const label = vacancy ? 'Подать заявку' : 'Записаться на приём'
@@ -12,7 +14,9 @@ export function ContactForm({ decorated = true, vacancy }: { decorated?: boolean
       <label>Ваше имя<input name="name" autoComplete="name" placeholder="Введите ваше имя" required maxLength={100} pattern=".*\S.*" /></label>
       <label>Ваш номер<input name="phone" type="tel" inputMode="tel" autoComplete="tel" placeholder="+7 999 999 99 99"
         required maxLength={25} onInput={validatePhone} onInvalid={validatePhone} /></label>
-      <label>Комментарий<textarea name="comment" placeholder="Введите комментарий" maxLength={2000} /></label>
+      <button className="booking-comment-toggle" type="button" aria-expanded={expanded}
+        onClick={() => setExpanded(!expanded)}>Комментарий</button>
+      <label className="booking-comment">Комментарий<textarea name="comment" placeholder="Введите комментарий" maxLength={2000} /></label>
     </fieldset>
     <fieldset disabled={busy} className="booking-consents">
       <label><input name="consent" type="checkbox" required /><span>Предоставляю согласие на обработку персональных данных</span></label>

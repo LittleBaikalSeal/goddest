@@ -1,3 +1,5 @@
+import { MobileCarousel } from '../../../shared/ui/MobileCarousel'
+import { useDesktop } from '../../../shared/hooks/useDesktop'
 import { useCarouselDrag } from '../../../shared/hooks/useCarouselDrag'
 import { useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
 import { ArrowLink } from '../../../shared/ui/ArrowLink'
@@ -12,6 +14,7 @@ import './Services.css'
 type Card = { title: string; description: string; image: string; slug: string }
 
 export function Services() {
+  const desktop = useDesktop()
   const cards = useServices().flatMap(s=>{
     if (!s.cardImage || ['integrative','acne','trichology'].includes(s.slug)) return []
     return [{title:s.cardTitle||s.title,description:s.summary,image:s.cardImage,slug:s.slug}]
@@ -19,7 +22,7 @@ export function Services() {
   // The original six-face carousel repeats hair removal after the massage card.
   const repeat = cards.find(c=>c.slug==='hair-removal')
   const massage = cards.findIndex(c=>c.slug==='massage-ulyanovsk')
-  if (repeat && massage===cards.indexOf(repeat)+1) cards.splice(massage+1,0,repeat)
+  if (desktop && repeat && massage===cards.indexOf(repeat)+1) cards.splice(massage+1,0,repeat)
   if (!cards.length) return null
   return (
     <section
@@ -31,7 +34,17 @@ export function Services() {
         Услуги
       </h2>
       <SectionMarquee centered title="Услуги" subtitle="Инфо" />
-      <ServiceCarousel cards={cards} />
+      {desktop ? <ServiceCarousel cards={cards} /> : (
+        <MobileCarousel items={cards} href="/services" label="Все услуги" previous="Предыдущая услуга" next="Следующая услуга">
+          {card => (
+            <a className="mobile-service" href={`/services/${card.slug}`}>
+              <img src={card.image} alt="" loading="lazy" />
+              <h3>{card.title}</h3>
+              <p>{card.description}</p>
+            </a>
+          )}
+        </MobileCarousel>
+      )}
     </section>
   )
 }

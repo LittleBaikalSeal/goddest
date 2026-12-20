@@ -35,7 +35,14 @@ export function ReviewStars({ rating, onChange }: { rating: number; onChange?: (
   </span>
 }
 
-export function ReviewCard({ review, pinned = false, full = false, ribbon = false, onOpenPhoto }: { review: Review; pinned?: boolean; full?: boolean; ribbon?: boolean; onOpenPhoto?: (url: string, alt: string) => void }) {
+export function ReviewCard({ review, pinned = false, full = false, ribbon = false, specialistName, onOpenPhoto }: {
+  review: Review
+  pinned?: boolean
+  full?: boolean
+  ribbon?: boolean
+  specialistName?: string
+  onOpenPhoto?: (url: string, alt: string) => void
+}) {
   const video = !full && (review.variant === 'video' || !review.photos.length) ? review.video : undefined
   const photoLimit = (review.previewLimit ?? 1) - (video ? 1 : 0)
   const photos = full ? review.photos : review.photos.slice(0, photoLimit)
@@ -50,7 +57,7 @@ export function ReviewCard({ review, pinned = false, full = false, ribbon = fals
       <span className="review-avatar">{review.avatar ? <img src={review.avatar} alt="" loading="lazy" referrerPolicy="no-referrer" onError={event => { event.currentTarget.hidden = true }} /> : review.author.slice(0, 1)}</span>
       <div className="review-author-copy">
         <div className="review-author-line"><span>{pinned && <img className="review-pin" src={pin} alt="Закреплённый отзыв" />}{review.author}</span><time>{/^\d{4}-\d{2}-\d{2}/.test(review.date) ? new Date(review.date).toLocaleDateString('ru-RU') : review.date}</time></div>
-        <p>{review.branch}</p>
+        <p>{specialistName ? `Специалист: ${specialistName}` : review.branch}</p>
       </div>
     </header>
     <div className="review-content">

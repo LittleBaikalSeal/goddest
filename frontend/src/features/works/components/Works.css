@@ -39,3 +39,14 @@
 }
 
 .works[data-showcase=true] .works-gallery { padding: 0; }
+
+@media (width < 960px) {
+  .works[data-showcase=true] { gap: 0; }
+  .works[data-showcase=true] .works-footer {
+    width: var(--mobile-content-width);
+    margin: var(--spacing-figma-xl) auto 0;
+    padding: 0;
+    text-align: center;
+  }
+  .works[data-showcase=true] .works-footer p { font-variation-settings: 'CRSV' 0, 'SHRP' 0; }
+}

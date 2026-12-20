@@ -3,14 +3,12 @@ import type { ReactNode } from 'react'
 import { CatalogueIntro } from '../../shared/ui/PageHeading'
 import { SectionMarquee } from '../../shared/ui/SectionMarquee'
 import { InteriorLink } from '../../shared/ui/InteriorLink'
-import { GlassArrows } from '../../shared/ui/glass/GlassArrowButton'
-import { useCarouselDrag } from '../../shared/hooks/useCarouselDrag'
 import rightArrow from '../../shared/assets/arrow-right.svg'
-import arrow from '../../shared/assets/booking-arrow.svg'
 import {
-  careArtwork, diplomas, educationArtwork, equipment, equipmentDescription, equipmentTags, teamArtwork,
+  careArtwork, educationArtwork, equipment, equipmentDescription, equipmentTags, teamArtwork,
   type Artwork, type Equipment,
 } from './desktopData'
+import { AboutCarousel, CareHeading, Diplomas, EducationText } from './AboutContent'
 import './AboutDesktop.css'
 
 function AboutArtwork({ artwork, eager = false }: { artwork: Artwork; eager?: boolean }) {
@@ -21,43 +19,6 @@ function AboutArtwork({ artwork, eager = false }: { artwork: Artwork; eager?: bo
     filter: artwork.grayscale ? 'grayscale(1)' : undefined,
   }}>
     <img src={src} alt="" decoding="async" fetchPriority={eager ? 'high' : undefined} loading={eager ? 'eager' : 'lazy'} style={crop ? { transform: crop } : undefined} />
-  </div>
-}
-
-function AboutCarousel<T>({ items, label, className, renderSlide, stacked = false }: {
-  stacked?: boolean; items: readonly T[]; label: string; className: string; renderSlide: (item: T, index: number) => ReactNode
-}) {
-  const { position: dragPosition, deck, gestures, align } = useCarouselDrag(items.length, () => -1, { mouseDrag: true })
-  if (!items.length) return null
-  const multiple = items.length > 1
-  const position = multiple ? dragPosition : 0
-  const active = Math.round(position)
-  const base = Math.floor(position)
-  const first = multiple ? base - 1 : 0
-  const wrap = (index: number) => ((index % items.length) + items.length) % items.length
-  const turn = (direction: -1 | 1) => align(active + direction)
-
-  return <div className={`about-carousel ${className}`} role="region" aria-label={label} tabIndex={multiple ? 0 : undefined} onKeyDown={!multiple ? undefined : event => {
-    if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return
-    event.preventDefault()
-    turn(event.key === 'ArrowLeft' ? -1 : 1)
-  }}>
-    <div ref={deck} className="about-carousel-deck" {...gestures}>
-      {Array.from({ length: multiple ? 4 : 1 }, (_, offset) => {
-        const slide = first + offset
-        const index = wrap(slide)
-        return <div className="about-carousel-slide" key={slide} inert={slide !== active}
-          style={stacked
-            ? { opacity: slide === base ? 1 : slide === base + 1 ? position - base : 0 }
-            : { translate: `${(slide - position) * 100}%` }}>
-          {renderSlide(items[index], index)}
-        </div>
-      })}
-    </div>
-    {multiple && <div className="about-carousel-arrows glass-arrows-scaled">
-      <GlassArrows plain previousLabel={`Предыдущий слайд: ${label}`} nextLabel={`Следующий слайд: ${label}`} onMove={turn} />
-    </div>}
-    <span className="sr-only" role="status">Слайд {wrap(active) + 1} из {items.length}</span>
   </div>
 }
 
@@ -79,19 +40,10 @@ function Education() {
   return <div className="about-education about-frame">
     <div className="about-education-copy">
       <AboutArtwork artwork={educationArtwork} />
-      <div>
-        <h2>Образование<br /> и квалификация</h2>
-        <p>Наши специалисты регулярно проходят обучение и совершенствуют профессиональные навыки</p>
-      </div>
+      <EducationText />
       <InteriorLink href="#booking">Консультация</InteriorLink>
     </div>
-    <AboutCarousel items={diplomas} label="Дипломы специалистов" className="about-diplomas"
-      renderSlide={(item, index) => <a href={item.original} target="_blank" rel="noreferrer" draggable={false}
-        aria-label={`Диплом ${index + 1} в полном разрешении`}>
-        {/* With object-fit: cover, 793em of height needs up to 1128em of source width. */}
-        <img src={item.src} srcSet={item.srcSet} sizes="min(59vw, 1360px)" draggable={false}
-          alt={`Диплом ${index + 1}`} width={item.width} height={item.height} loading="lazy" decoding="async" />
-      </a>} />
+    <Diplomas />
   </div>
 }
 
@@ -107,11 +59,7 @@ function HomeCare() {
     ))}
     <div className="about-care-fade" aria-hidden="true" />
     <div className="about-care-heading">
-      <div>
-        <h2>Долголетие - биохакинг</h2>
-        <p>Собственное производство линейки качественных товаров для ежедневного пользования.</p>
-      </div>
-      <button type="button" className="about-shop" disabled>Магазин <span><img src={arrow} alt="" /></span></button>
+      <CareHeading />
     </div>
     {productPrices.map(([left, top]) => <div key={left} className="about-care-price" style={{ left: `${left}em`, top: `${top}em` }}>
       <span>50.000 Р.</span>

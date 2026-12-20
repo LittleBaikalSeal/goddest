@@ -282,36 +282,37 @@
   [data-profile-side] .specialist-primary { left: 58%; }
 }
 
-.interior-page > main > .specialist-showcase {
-  padding-bottom: var(--intro-gap);
-  background: url('../assets/showcase-loop.webp') left bottom / 39.166667% auto no-repeat,
-    url('../assets/showcase-ribbon.webp') right bottom / 54.53125% auto no-repeat,
-    url('../assets/showcase-wordmark.png') center top / 100% auto no-repeat;
-  margin-top: calc(-1 * var(--intro-gap));
-}
-.specialist-showcase .specialists-stage { aspect-ratio: 1920 / 952; }
-.specialist-showcase .specialist-primary {
-  left: 66.5625%;
-  top: 3.046%;
-  --head-height: calc(735 / 1.81 / 19.2 * 1cqw);
-  /* Allow for the fixed-width actions as the 1920px artboard shrinks. */
-  margin-top: clamp(0px, 222px - 11.5625cqw, 2.916667cqw);
-}
-.specialist-showcase .specialist-home-tags {
-  color: var(--color-primary-dark);
-  font: var(--font-weight-figma-regular) min(.833333cqw, var(--text-figma-body-medium))/1.5 var(--font-figma-base), sans-serif;
-  letter-spacing: var(--tracking-figma-body-medium);
-  font-variation-settings: 'CRSV' 0, 'SHRP' 0;
-}
-.specialist-showcase .specialist-home-tags > span { opacity: var(--figma-Opacity-secondary); }
-.specialist-showcase .specialist-home-book {
-  background: none;
-  padding: 0;
-  color: inherit;
-  font-size: inherit;
-}
-
 @media (min-width: 960px) {
+  .interior-page > main > .specialist-showcase {
+    overflow: hidden;
+    padding-bottom: var(--intro-gap);
+    background: url('../assets/showcase-loop.webp') left bottom / 39.166667% auto no-repeat,
+      url('../assets/showcase-ribbon.webp') right bottom / 54.53125% auto no-repeat,
+      url('../assets/showcase-wordmark.png') center top / 100% auto no-repeat;
+    margin-top: calc(-1 * var(--intro-gap));
+  }
+  .specialist-showcase .specialists-stage { aspect-ratio: 1920 / 952; }
+  .specialist-showcase .specialist-primary {
+    left: 66.5625%;
+    top: 3.046%;
+    --head-height: calc(735 / 1.81 / 19.2 * 1cqw);
+    /* Allow for the fixed-width actions as the 1920px artboard shrinks. */
+    margin-top: clamp(0px, 222px - 11.5625cqw, 2.916667cqw);
+  }
+  .specialist-showcase .specialist-home-tags {
+    color: var(--color-primary-dark);
+    font: var(--font-weight-figma-regular) min(.833333cqw, var(--text-figma-body-medium))/1.5 var(--font-figma-base), sans-serif;
+    letter-spacing: var(--tracking-figma-body-medium);
+    font-variation-settings: 'CRSV' 0, 'SHRP' 0;
+  }
+  .specialist-showcase .specialist-home-tags > span { opacity: var(--figma-Opacity-secondary); }
+  .specialist-showcase .specialist-home-book {
+    background: none;
+    padding: 0;
+    color: inherit;
+    font-size: inherit;
+  }
+
   /* The photo viewport starts at the marquee border. The controls and copy
      occupy the lower 814px of the 879px frame on the desktop artboard. */
   :where(.home-page) .specialists-stage--home {
@@ -352,5 +353,147 @@
     top: -0.989583cqw;
     width: 17.708333cqw;
     height: 23.59375cqw;
+  }
+}
+
+@media (width < 960px) {
+  .specialists .specialists-wordmark { top: 82px; width: min(100%, 560px); }
+  :where(.home-page .specialists, .interior-page .specialist-showcase) .specialists-stage--home {
+    margin: var(--spacing-figma-xl) auto 0;
+    max-width: 568px;
+    min-height: 558px;
+    aspect-ratio: auto;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: 0;
+    gap: 350px;
+    touch-action: pan-y pinch-zoom;
+
+    .specialist-home-left { position: static; width: 100%; gap: var(--spacing-figma-l); }
+    .specialist-home-header { align-items: center; text-align: center; gap: var(--spacing-figma-l); }
+    h3 { font-size: min(24px, 6.3vw); line-height: 30px; }
+    .specialist-home-bottom { justify-content: center; }
+    .specialist-home-stats { gap: 4px; font-size: 12px; line-height: 16px; align-items: center; }
+    .specialist-home-stat { flex-direction: row; align-items: center; gap: var(--spacing-figma-m); }
+    .specialist-home-stars { gap: 4px; }
+    .specialist-home-stars img { width: 16px; height: 16px; }
+    .specialist-primary {
+      --head-height: 225px;
+      left: 65%;
+      top: auto;
+      bottom: -16px;
+      max-height: 410px;
+      object-fit: contain;
+      object-position: center bottom;
+    }
+    .specialist-video { position: absolute; left: var(--spacing-figma-xl); bottom: 148px; width: min(126px, 32cqw); }
+    .specialist-video .glass-arrow { width: 48px; height: 48px; }
+    .specialist-video .glass-arrow img { width: 24px; height: 24px; }
+    .mobile-controls { margin-top: 0; }
+  }
+
+  .interior-page[data-layout=specialists] { --intro-description-width: 220px; }
+
+  .interior-page .specialist-showcase {
+    min-height: 628px;
+    &::before {
+      content: '';
+      position: absolute;
+      inset: -24px 0 0;
+      z-index: -1;
+      background:
+        url('../../../shared/assets/catalogue-wordmark-mobile.svg') center top / 390px auto no-repeat,
+        url('../../../shared/assets/wordmark-mobile.svg') center 230px / 390px auto no-repeat;
+    }
+    .specialists-stage--home {
+      margin-top: 0;
+      overflow: visible;
+      padding: 2px 0 var(--spacing-figma-xl);
+      gap: 394px;
+      min-height: 628px;
+    }
+    .specialist-home-header h3 {
+      max-width: var(--mobile-content-width);
+      font-size: clamp(16px, var(--mobile-content-width) / (var(--name-length) * .82), 24px);
+      overflow-wrap: anywhere;
+      text-wrap: balance;
+    }
+    .specialist-home-header h3 button { cursor: pointer; text-transform: uppercase; }
+    .specialist-home-stats {
+      font-weight: var(--font-weight-figma-medium);
+      letter-spacing: var(--tracking-figma-caption-regular);
+    }
+    .specialist-primary {
+      --head-height: 188.23px;
+      left: calc(50% + min(52px, 13.33cqw));
+      top: calc(100% - 470px);
+      bottom: auto;
+      max-height: 530px;
+      object-position: center top;
+      mask-image: linear-gradient(black 80%, transparent);
+    }
+    .specialist-fade {
+      --blur-max: 16px;
+      inset: auto 0 -61px;
+      height: 263px;
+      background: none;
+    }
+    .specialist-fade::after {
+      inset: 0;
+      backdrop-filter: none;
+      mask-image: none;
+      background: linear-gradient(transparent, var(--color-secondary-background) 92%);
+    }
+    .specialist-video { bottom: 230px; width: min(126px, 33cqw); }
+    .specialist-video .glass-arrow { width: 44px; height: 44px; }
+    .specialist-video .glass-arrow img { width: 20px; height: 20px; }
+    .specialist-video-still { left: 0; top: -6%; width: 107.55%; height: 143.41%; }
+    .specialist-controls {
+      position: relative;
+      display: grid;
+      grid-template-columns: 56px minmax(0, 1fr) 56px;
+      gap: var(--spacing-figma-m);
+      width: var(--mobile-content-width);
+      margin: 0 auto;
+    }
+    .specialist-controls .glass-arrow { width: 56px; height: 56px; padding: 2px; }
+    .specialist-controls a { grid-area: 1 / 2; padding-inline: var(--spacing-figma-s); }
+  }
+}
+
+.specialist-marquee {
+  width: 100%;
+  overflow: hidden;
+  font: var(--font-weight-figma-regular) var(--text-figma-body-medium)/var(--leading-figma-body-medium) var(--font-figma-base), sans-serif;
+  opacity: var(--figma-Opacity-secondary);
+}
+.specialist-marquee-track {
+  display: flex;
+  width: max-content;
+  min-width: 200%;
+  animation: specialist-marquee 32s linear infinite;
+}
+.specialist-marquee-track > div {
+  display: flex;
+  flex: 1 0 auto;
+  justify-content: space-around;
+  gap: var(--spacing-figma-xl);
+  padding-inline: var(--spacing-figma-m);
+  white-space: nowrap;
+}
+@keyframes specialist-marquee {
+  to { transform: translateX(-50%); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .specialist-marquee-track { animation: none; width: 100%; min-width: 0; }
+  .specialist-marquee-track > [aria-hidden=true] { display: none; }
+  .specialist-marquee-track > div {
+    flex: 1 1 auto;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: var(--spacing-figma-xs) var(--spacing-figma-xl);
+    white-space: normal;
+    overflow-wrap: anywhere;
   }
 }
