@@ -90,3 +90,63 @@
   .service-prices[data-bonus] .price-table-label a::after { content: ''; position: absolute; inset: 0; }
   .service-prices[data-bonus] .interior-button { position: relative; }
 }
+
+@media (width < 960px) {
+  .service-prices[data-bonus] {
+    .section-marquee { line-height: 64px; }
+    .section-marquee + .catalogue-content { margin-top: var(--spacing-figma-xl); }
+  }
+  .service-prices[data-paginated] {
+    .catalogue-toolbar { margin-bottom: var(--spacing-figma-4xl); }
+    .price-table-label {
+      gap: var(--spacing-figma-xs);
+      font: var(--font-weight-figma-medium) var(--text-figma-caption-regular)/var(--leading-figma-caption-regular) var(--font-figma-base), sans-serif;
+      letter-spacing: var(--tracking-figma-caption-regular);
+    }
+    .price-table {
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--spacing-figma-4xl);
+      margin: 0;
+    }
+    .price-table:has(+ .pagination) { grid-template-rows: repeat(var(--price-rows), minmax(78px, auto)); }
+    .price-table li {
+      display: grid;
+      position: relative;
+      grid-template-columns: 50px minmax(0, 1fr) 54px;
+      gap: var(--spacing-figma-s);
+      padding-bottom: 28px;
+    }
+    .price-table li > img { width: 50px; }
+    .price-table img[data-consultation] {
+      /* The 50px catalogue thumbnail crops the centre of a 95px-high photo. */
+      scale: 1.9;
+      clip-path: circle(calc(50% / 1.9));
+    }
+    .price-table-label p {
+      font-size: inherit;
+      line-height: 20px;
+      white-space: nowrap;
+    }
+    .price-table-label small { display: contents; font: inherit; color: inherit; }
+    .price-new { justify-self: start; }
+    .price-code { position: absolute; bottom: 0; left: 0; opacity: var(--figma-Opacity-hint); }
+    .price-table-value {
+      position: absolute;
+      bottom: 0;
+      right: 0;
+      font-size: var(--text-figma-body-medium);
+      line-height: var(--leading-figma-body-medium);
+      color: black;
+    }
+    .price-book {
+      grid-column: 3;
+      place-self: start end;
+      display: grid;
+      place-items: center;
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      background: var(--color-primary-dark);
+    }
+  }
+}

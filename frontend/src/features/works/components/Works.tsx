@@ -1,3 +1,6 @@
+import { useDesktop } from '../../../shared/hooks/useDesktop'
+import { MobileCarousel } from '../../../shared/ui/MobileCarousel'
+import { BeforeAfterSlider } from './BeforeAfterSlider'
 import { InteriorLink } from '../../../shared/ui/InteriorLink'
 import { useState } from 'react'
 import { designCategories, workCategoryLabel } from '../data'
@@ -8,6 +11,8 @@ import { WorksCarousel } from './WorksCarousel'
 import './Works.css'
 
 export function Works({ showcase = false, serviceId }: { showcase?: boolean; serviceId?: string }) {
+  const desktop = useDesktop()
+  const mobile = showcase && !desktop
   const { items, error } = usePublishedWorks(serviceId)
   const [selectedCategory, setCategory] = useState<string>()
 
@@ -34,7 +39,14 @@ export function Works({ showcase = false, serviceId }: { showcase?: boolean; ser
       {error && <p role="status" className="px-8 text-center text-black/60">Не удалось обновить работы. Повторим загрузку автоматически.</p>}
       {(items === null && !error) || (items && items.length > 0) ? (
         <>
-          <div className="works-gallery flex flex-col gap-figma-xl">
+          {mobile && !items ? <p className="flex h-[560px] items-center justify-center" role="status">Загружаем работы…</p> : mobile ? (
+            <MobileCarousel items={items ?? []} href="/works" label="Все работы" previous="Предыдущая работа" next="Следующая работа">
+              {(item, active) => (
+                <BeforeAfterSlider before={item.before} after={item.after} title={item.service || item.title}
+                  variant="vertical" preview={!active} liveGlass={false} />
+              )}
+            </MobileCarousel>
+          ) : <div className="works-gallery flex flex-col gap-figma-xl">
             {!showcase && <div className="works-filters flex justify-center">
               <CategoryFilters
                 label="Категории работ"
@@ -45,17 +57,17 @@ export function Works({ showcase = false, serviceId }: { showcase?: boolean; ser
               />
             </div>}
             <WorksCarousel showcase={showcase} key={items === null ? undefined : category} items={showcase ? items ?? [] : visible} loading={items === null} />
-          </div>
+          </div>}
 
           <div className="works-footer flex items-center justify-between gap-8">
-            <p className="max-w-[540px] text-base font-normal leading-6 uppercase text-[#1F1F1F]/60">
-              Профессиональное обучение и детальное знание человеческого тела
+            <p className={`max-w-[540px] uppercase text-primary-dark/60 ${mobile ? 'type-caption-regular whitespace-pre-wrap' : 'text-base font-normal leading-6'}`}>
+              Профессиональное  обучение и детальное знание  человеческого тела
             </p>
 
-            <InteriorLink href="/works" className="interior-button-fixed shrink-0 max-[960px]:transition-colors max-[960px]:hover:bg-black/5 focus-visible:outline-2 focus-visible:outline-offset-4"
+            {!mobile && <InteriorLink href="/works" className="interior-button-fixed shrink-0 focus-visible:outline-2 focus-visible:outline-offset-4"
             >
               Смотреть все работы
-            </InteriorLink>
+            </InteriorLink>}
           </div>
         </>
       ) : items?.length === 0 ? (

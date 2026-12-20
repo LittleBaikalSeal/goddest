@@ -31,9 +31,9 @@ function loadReviews(signal: AbortSignal) {
   return fetchList('/api/v1/reviews', signal, isReview)
 }
 
-export function usePublishedReviews(desktop: boolean) {
+export function usePublishedReviews(multiplePreviews = true) {
   const [attempt, setAttempt] = useState(0)
   const { items, error } = usePolling(loadReviews, 60_000, attempt)
-  const cards = useMemo(() => items?.map(item => reviewCard(item, desktop)) ?? null, [items, desktop])
+  const cards = useMemo(() => items?.map(item => reviewCard(item, multiplePreviews)) ?? null, [items, multiplePreviews])
   return { items: cards, error, retry: () => setAttempt(value => value + 1) }
 }

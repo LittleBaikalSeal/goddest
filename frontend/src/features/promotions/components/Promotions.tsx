@@ -1,6 +1,7 @@
+import { MobileControls } from '../../../shared/ui/MobileCarousel'
 import { InteriorLink } from '../../../shared/ui/InteriorLink'
 import { ArrowLink } from '../../../shared/ui/ArrowLink'
-import { useRef } from 'react'
+import { useRef, type ReactNode } from 'react'
 import { SectionMarquee } from '../../../shared/ui/SectionMarquee'
 import { GlassArrows } from '../../../shared/ui/glass/GlassArrowButton'
 import { CatalogueMessage } from '../../../shared/ui/CatalogueToolbar'
@@ -9,6 +10,7 @@ import { usePromotions, type Offer } from '../data'
 import { promotionMotion } from '../promotionMotion'
 import { useCarouselDrag } from '../../../shared/hooks/useCarouselDrag'
 import { useDesktop } from '../../../shared/hooks/useDesktop'
+import mobileGlow from '../assets/promo-glow-mobile.png'
 import glow from '../assets/promo-glow.svg'
 import { drawPromotionBackdrop } from './drawPromotionBackdrop'
 import './Promotions.css'
@@ -17,15 +19,41 @@ const deadline = new Intl.DateTimeFormat('ru', {
   day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC',
 })
 
+export function PromotionContent({ offer, children, active, fullTitle, numericDate = true }: {
+  offer: Offer
+  children: ReactNode
+  active?: boolean
+  fullTitle?: boolean
+  numericDate?: boolean
+}) {
+  const Heading = active === undefined ? 'h2' : 'h3'
+  return <>
+    <div className="promo-copy">
+      {offer.expires && <time dateTime={offer.expires}>До {numericDate
+        ? offer.expires.split('-').reverse().join('.')
+        : deadline.format(new Date(offer.expires)).replace(' г.', '')}</time>}
+      <Heading aria-live={active ? 'polite' : undefined}>{fullTitle ? offer.title : offer.cardTitle ?? offer.title}</Heading>
+      <p>{offer.description}</p>
+    </div>
+    <div className="promo-footer">
+      {offer.amount !== null && <div className="promo-price">{rubles(offer.amount)} {offer.oldAmount !== null && <del>{rubles(offer.oldAmount)}</del>}</div>}
+      <div className="promo-actions scaled-actions">{children}</div>
+    </div>
+  </>
+}
+
 type PromotionsProps =
-  | { mode?: 'default' | 'home' | 'services' | 'catalogue' | 'about'; exclude?: never }
+  | { mode?: 'default' | 'home' | 'services' | 'service' | 'catalogue' | 'about'; exclude?: never }
   | { mode: 'related'; exclude: Offer }
 
-export function Promotions({ mode = 'default', exclude }: PromotionsProps) {
+export function Promotions({ mode: requestedMode = 'default', exclude }: PromotionsProps) {
   const desktop = useDesktop()
+  const mode = !desktop && requestedMode === 'about' ? 'home' : requestedMode
   const bare = mode === 'catalogue' || mode === 'about'
   const services = mode === 'services'
-  const showGlow = bare || (desktop && (mode === 'home' || services))
+  const showcase = mode === 'home' || services || mode === 'catalogue'
+  const mobileShowcase = !desktop && (showcase || mode === 'service' || mode === 'related')
+  const showGlow = mode === 'about' || (desktop && showcase)
   const { items, error } = usePromotions()
   const promotions = items?.filter(item => item.id !== exclude?.id) ?? []
   const { position: dragPosition, deck, gestures, align, step } = useCarouselDrag(promotions.length,
@@ -67,30 +95,24 @@ export function Promotions({ mode = 'default', exclude }: PromotionsProps) {
             return (
               <article key={index} className="promo-card" data-index={index}
                 data-position={center ? 'center' : offset < 0 ? 'left' : 'right'} inert={!center}>
-                {showGlow && <img className="promo-glow" src={glow} alt="" />}
+                {(mobileShowcase || showGlow) && <img className="promo-glow" src={mobileShowcase ? mobileGlow : glow} alt="" />}
                 <img className="promo-art" data-product={offer.slug} src={offer.image} alt="" loading="lazy" />
                 {(desktop || bare) && <div className="promo-blur" aria-hidden="true">
                   <img className="promo-art" data-product={offer.slug} src={offer.image} alt="" loading="lazy" />
                 </div>}
-                <div className="promo-copy">
-                  {offer.expires && <time dateTime={offer.expires}>До {desktop
-                    ? offer.expires.split('-').reverse().join('.')
-                    : deadline.format(new Date(offer.expires)).replace(' г.', '')}</time>}
-                  <h3 aria-live={center ? 'polite' : undefined}>{desktop && mode !== 'about' ? offer.cardTitle ?? offer.title : offer.title}</h3>
-                  <p>{offer.description}</p>
-                </div>
-                <div className="promo-footer">
-                  {offer.amount !== null && <div className="promo-price">{rubles(offer.amount)} {offer.oldAmount !== null && <del>{rubles(offer.oldAmount)}</del>}</div>}
-                  <div className="promo-actions scaled-actions">
-                    <InteriorLink className={`interior-button-fixed promo-terms ${center ? 'button-feedback-light' : ''}`} href={`/promotions/${offer.slug}`}>{desktop ? 'Подробнее' : 'Условия'}</InteriorLink>
-                    <ArrowLink href="#booking" light={center}>Записаться</ArrowLink>
-                  </div>
-                </div>
+                <PromotionContent offer={offer} active={center} numericDate={desktop || mobileShowcase}
+                  fullTitle={mode === 'about' || (!desktop && !mobileShowcase)}>
+                  <InteriorLink className={`interior-button-fixed promo-terms ${center ? 'button-feedback-light' : ''}`} href={`/promotions/${offer.slug}`}>{desktop || mobileShowcase ? 'Подробнее' : 'Условия'}</InteriorLink>
+                  {!mobileShowcase && <ArrowLink href="#booking" light={center}>Записаться</ArrowLink>}
+                </PromotionContent>
               </article>
             )
           })}
         </div>
-        {multiple && <div className="promo-navigation glass-arrows-scaled">
+        {mobileShowcase ? (
+          <MobileControls href="#booking" dark label="Записаться" previous="Предыдущая акция"
+            next="Следующая акция" onMove={multiple ? turn : undefined} />
+        ) : multiple && <div className="promo-navigation glass-arrows-scaled">
           <GlassArrows plain
             mutationInterval={desktop ? 50 : 0}
             backgroundRef={stage} drawBackdrop={drawPromotionBackdrop}

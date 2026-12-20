@@ -55,19 +55,6 @@
 .about-team-fade::before { height: 100em; filter: blur(50em); }
 .about-team-fade::after { height: 269em; filter: blur(250em); opacity: .43; }
 
-.about-carousel { min-width: 0; isolation: isolate; }
-.about-carousel:focus-visible { outline: 2px solid var(--color-primary-dark); outline-offset: 6px; }
-.about-carousel-deck { position: relative; width: 100%; height: 100%; touch-action: pan-y pinch-zoom; }
-.about-carousel-slide { position: absolute; inset: 0; }
-.about-carousel-arrows {
-  position: absolute;
-  inset: 50% var(--glass-arrow-frame-inset) auto;
-  display: flex;
-  justify-content: space-between;
-  translate: 0 -50%;
-  pointer-events: none;
-}
-
 .about-equipment { height: 705em; }
 .about-equipment .about-carousel-deck {
   -webkit-user-select: none;
@@ -146,11 +133,6 @@
   font: var(--font-weight-figma-regular) 22em/1.272727 var(--font-figma-header), sans-serif;
   opacity: var(--figma-Opacity-hint);
 }
-.about-diplomas .about-carousel-deck { overflow: clip; border-radius: 96em; background: var(--color-secondary-surface); }
-.about-diplomas .about-carousel-slide a, .about-diplomas .about-carousel-slide img { display: block; width: 100%; height: 100%; }
-.about-diplomas .about-carousel-slide img { object-fit: cover; }
-.about-diplomas .about-carousel-slide a:focus-visible { outline: 2px solid currentColor; outline-offset: -6px; }
-
 .about-care { isolation: isolate; height: 1133em; text-transform: uppercase; }
 /* The ribbons extend through both 32px gutters to the artboard edges. */
 .about-care-ribbons {
@@ -186,18 +168,6 @@
 }
 .about-care-heading { position: relative; display: flex; justify-content: space-between; align-items: flex-start; gap: 40em; padding: 40em; }
 .about-care-heading p { max-width: 100%; margin-top: .75em; }
-.about-shop, .about-care-price { border-radius: var(--radius-figma-max); color: var(--color-primary-white); background: var(--color-primary-dark); }
-.about-shop {
-  display: flex;
-  align-items: center;
-  gap: var(--spacing-figma-xl);
-  padding: var(--spacing-figma-x0) var(--spacing-figma-x0) var(--spacing-figma-x0) var(--spacing-figma-2xl);
-  font: var(--font-weight-figma-semibold) var(--text-figma-button-large)/var(--leading-figma-button-large) var(--font-figma-base), sans-serif;
-  letter-spacing: var(--tracking-figma-button-large);
-  text-transform: uppercase;
-}
-.about-shop span { display: grid; place-items: center; width: 52px; aspect-ratio: 1; border-radius: 50%; background: var(--color-primary-white); }
-.about-shop img { width: 24px; height: 24px; }
 .about-care-price { position: absolute; }
 .about-care-price span {
   display: block;

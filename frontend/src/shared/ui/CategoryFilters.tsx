@@ -34,14 +34,14 @@ export function CategoryFilters({
               rounded-full border px-5 py-2.5 sm:px-8
               text-center text-figma-button-medium leading-figma-button-medium sm:text-figma-button-large sm:leading-figma-button-large
               font-semibold tracking-figma-button-large uppercase
-              button-feedback max-[960px]:transition-colors
+              button-feedback
               focus-visible:outline-2
               focus-visible:outline-offset-2
               focus-visible:outline-primary-dark
               ${
                 isActive
                   ? 'button-feedback-dark border-primary-dark bg-primary-dark text-primary-white'
-                  : 'border-primary-dark bg-transparent text-primary-dark max-[960px]:hover:bg-black/5'
+                  : 'border-primary-dark bg-transparent text-primary-dark'
               }
             `}
           >

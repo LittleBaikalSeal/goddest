@@ -1,5 +1,5 @@
-import { InteriorLink } from '../../../shared/ui/InteriorLink'
-import { ArrowLink } from '../../../shared/ui/ArrowLink'
+import { BlurLayers } from '../../../shared/ui/BlurLayers'
+import { MobileControls } from '../../../shared/ui/MobileCarousel'
 import desktopRibbon from '../assets/ribbon-desktop.webp'
 import { useDesktop } from '../../../shared/hooks/useDesktop'
 import { useRef, useState, type CSSProperties } from 'react'
@@ -10,17 +10,17 @@ import { useCarouselDrag } from '../../../shared/hooks/useCarouselDrag'
 import { useArticles, type Card } from '../api'
 import { articlePosition } from '../carousel'
 import { drawArticleBackdrop, drawVideoBackdrop } from './drawArticleBackdrop'
+import pinnedPreview from '../assets/pinned-video-preview.webp'
 import pin from '../assets/pin.svg'
 import play from '../../../shared/assets/play-large.svg'
 import ribbonLeft from '../assets/ribbon-left.svg'
-import ribbonRight from '../assets/ribbon-right.svg'
 import './Articles.css'
 
 export function Articles() {
   const desktop = useDesktop()
   const { feed } = useArticles()
   const articles = feed?.items ?? []
-  const { position: dragPosition, deck, gestures, align } = useCarouselDrag(articles.length, () => -.3)
+  const { position: dragPosition, deck, gestures, align } = useCarouselDrag(articles.length, () => desktop ? -.3 : -1)
   const stage = useRef<HTMLDivElement>(null)
   if (!articles.length) return null
   const multiple = articles.length > 1
@@ -44,15 +44,17 @@ export function Articles() {
             {Array.from({ length: multiple ? 6 : 1 }, (_, slot) => {
               const index = multiple ? Math.floor(position) - 2 + slot : 0
               const offset = index - position
-              const layout = articlePosition(offset, desktop)
+              const layout = desktop ? articlePosition(offset, true) : null
               const center = index === active
               const item = articles[wrap(index)]
               return (
-                <article key={index} data-article-photo data-active={center} className="article-card" inert={!center} style={{
-                  '--article-x': `${layout.x}em`, '--article-angle': `${layout.angle}deg`,
-                  width: `${layout.width}em`, height: `${layout.height}em`,
-                  opacity: Math.max(0, Math.min(1, 3 - Math.abs(offset))), zIndex: Math.round(100 - Math.abs(offset) * 20),
-                } as CSSProperties}>
+                <article key={index} data-article-photo data-pinned={item.pinned || undefined}
+                  data-active={center} className="article-card" inert={!center}
+                  style={layout ? {
+                    '--article-x': `${layout.x}em`, '--article-angle': `${layout.angle}deg`,
+                    width: `${layout.width}em`, height: `${layout.height}em`,
+                    opacity: Math.max(0, Math.min(1, 3 - Math.abs(offset))), zIndex: Math.round(100 - Math.abs(offset) * 20),
+                  } as CSSProperties : { translate: `${offset * 100}%` }}>
                   <img className="article-photo" src={item.image} alt="" loading="lazy" draggable={false} />
                   {center && <a draggable={false} className="absolute inset-0 z-10" href={`/articles/${item.slug}`}>
                     <div className="article-card-copy" style={{ opacity: Math.max(0, 1 - Math.abs(offset) * 5) }}>
@@ -64,7 +66,7 @@ export function Articles() {
               )
             })}
           </div>
-          {multiple && <div className="article-navigation glass-arrows-scaled">
+          {desktop && multiple && <div className="article-navigation glass-arrows-scaled">
             <GlassArrows
               backgroundRef={stage} drawBackdrop={drawArticleBackdrop}
               previousLabel="Предыдущая статья" nextLabel="Следующая статья"
@@ -74,10 +76,8 @@ export function Articles() {
           <span className="sr-only" role="status">Публикация {wrap(active) + 1} из {articles.length}</span>
         </div>}
 
-        {!desktop && <div className="article-actions scaled-actions">
-          <InteriorLink className="interior-button-fixed" href="/articles">Все статьи</InteriorLink>
-          <ArrowLink href="#booking">Записаться</ArrowLink>
-        </div>}
+        {!desktop && <MobileControls href="/articles" label="Все новости" previous="Предыдущая статья"
+          next="Следующая статья" onMove={multiple ? step => align(active + step) : undefined} />}
       </div>
     </section>
   )
@@ -87,17 +87,20 @@ export function PinnedArticle({ first, home = false }: { first: Card; home?: boo
   const desktop = useDesktop()
   const pinned = useRef<HTMLElement>(null)
   const preview = useRef<HTMLImageElement>(null)
-  const usePreview = home && desktop
+  const previewBackdrop = home || !desktop
+  const still = first.preview ?? (!desktop && !first.video ? pinnedPreview : first.image)
   const [playing, setPlaying] = useState(false)
 
   return (
     <article ref={pinned} className="article-pinned">
       <div className="article-pinned-art" aria-hidden="true">
-        <img src={ribbonLeft} alt="" className="article-pinned-ribbon article-pinned-ribbon--left" />
-        <img src={desktop ? desktopRibbon : ribbonRight} alt="" className="article-pinned-ribbon article-pinned-ribbon--right" />
-        <img className="article-pinned-portrait" data-card={first.cover === first.image} src={first.cover} alt="" loading="lazy" />
+        {desktop && <>
+          <img src={ribbonLeft} alt="" className="article-pinned-ribbon article-pinned-ribbon--left" />
+          <img src={desktopRibbon} alt="" className="article-pinned-ribbon article-pinned-ribbon--right" />
+        </>}
+        <img className="article-pinned-portrait" data-card={first.cover === first.image} src={first.cover} alt="" loading={home ? 'lazy' : 'eager'} />
       </div>
-      <div className="article-pinned-fade" aria-hidden="true" />
+      <div className="article-pinned-fade" aria-hidden="true">{!desktop && <BlurLayers />}</div>
 
       <div className="article-pinned-layout">
         <div className="article-pinned-label">
@@ -111,8 +114,8 @@ export function PinnedArticle({ first, home = false }: { first: Card; home?: boo
             <p>{first.description}</p>
           </div>
 
-          {first.video && <div className="article-pinned-video">
-            <video
+          {(first.video || !desktop) && <div className="article-pinned-video">
+            {first.video && <video
               className="article-player"
               src={playing ? first.video : undefined}
               autoPlay={playing}
@@ -120,18 +123,18 @@ export function PinnedArticle({ first, home = false }: { first: Card; home?: boo
               hidden={!playing}
               playsInline
               preload="none"
-            />
-            <img ref={preview} className="article-pinned-video-still" hidden={playing} src={first.preview ?? first.image} alt="" loading="lazy" />
-            <div className="article-play" hidden={playing}>
+            />}
+            <img ref={preview} className="article-pinned-video-still" hidden={playing} src={still} alt="" loading="lazy" />
+            {first.video && <div className="article-play" hidden={playing}>
               <GlassIconButton
-                backgroundRef={usePreview ? preview : pinned}
-                drawBackdrop={usePreview ? drawVideoBackdrop : drawArticleBackdrop}
+                backgroundRef={previewBackdrop ? preview : pinned}
+                drawBackdrop={previewBackdrop ? drawVideoBackdrop : drawArticleBackdrop}
                 ariaLabel="Смотреть видео публикации"
                 onClick={() => setPlaying(true)}
               >
                 <img src={play} alt="" />
               </GlassIconButton>
-            </div>
+            </div>}
           </div>}
         </div>
       </div>

@@ -62,7 +62,7 @@
   transform: scaleX(var(--promo-facing));
 }
 .promo-copy time { opacity: .4; font: 16em/1.5 var(--font-figma-base), sans-serif; text-transform: uppercase; }
-.promo-copy h3, .promo-price { font: 28em/1.286 var(--font-figma-header), sans-serif; text-transform: uppercase; }
+.promo-copy :is(h2, h3), .promo-price { font: 28em/1.286 var(--font-figma-header), sans-serif; text-transform: uppercase; }
 .promo-copy h3 { margin-top: .143em; }
 .promo-copy p { margin-top: 1em; opacity: var(--figma-Opacity-secondary); font: 18em/1.445 var(--font-figma-base), sans-serif; white-space: pre-line; text-transform: uppercase; }
 .promo-price { display: flex; gap: .429em; align-items: center; }
@@ -195,5 +195,95 @@
       transform-origin: -40em -40em;
     }
     & > .promo-footer { transform-origin: -40em calc(100% + 40em); }
+  }
+}
+
+@media (width < 960px) {
+  :is(.home-page, .interior-page[data-catalogue]) :is(.promo-stage, .promo-feature) {
+    padding: 0;
+    gap: 0;
+    .promo-deck { width: var(--mobile-content-width); overflow: visible; }
+    .promo-card {
+      --surface: var(--color-primary-brand);
+      --ink: var(--color-primary-white);
+      transform: translateX(calc((100% + 8px) * var(--promo-offset)));
+      border-radius: 36px;
+      min-height: 470px;
+      text-align: center;
+      gap: var(--spacing-figma-m);
+    }
+    .promo-card::before {
+      inset: auto 0 0;
+      height: 111px;
+      background: linear-gradient(transparent, var(--promo-fade-color, #97a697) var(--promo-fade-stop, 35.928%));
+      backdrop-filter: blur(6px);
+      mask-image: linear-gradient(transparent, black 35.928%);
+    }
+    .promo-card::after { display: none; }
+    .promo-glow {
+      inset: 0;
+      width: auto;
+      height: 100%;
+      transform: none;
+      opacity: 1;
+    }
+    .promo-copy time {
+      display: inline-block;
+      padding: var(--spacing-figma-xs) var(--spacing-figma-m);
+      opacity: var(--figma-Opacity-secondary);
+      border: 1px solid;
+      border-radius: var(--radius-figma-max);
+    }
+    .promo-copy :is(h2, h3) {
+      font-size: clamp(16px, calc((100vw - 96px) / 13.8), 20px);
+      line-height: 28px;
+      margin-top: var(--spacing-figma-m);
+      overflow-wrap: anywhere;
+      text-wrap: balance;
+    }
+    .promo-copy p {
+      font-size: var(--text-figma-caption-regular);
+      line-height: var(--leading-figma-caption-regular);
+      font-weight: var(--font-weight-figma-medium);
+      letter-spacing: var(--tracking-figma-caption-regular);
+    }
+    .promo-footer { display: contents; }
+    .promo-price {
+      font-size: 20px;
+      line-height: 28px;
+      justify-content: center;
+      gap: var(--spacing-figma-m);
+    }
+    .promo-price del {
+      font: var(--font-weight-figma-semibold) var(--text-figma-button-large)/var(--leading-figma-button-large) var(--font-figma-base), sans-serif;
+      letter-spacing: var(--tracking-figma-button-large);
+    }
+    .promo-card > .promo-art[data-product] {
+      order: 1;
+      position: relative;
+      inset: auto;
+      align-self: center;
+      flex: 1 0 96px;
+      height: 0;
+      min-height: 0;
+      width: 100%;
+      object-fit: contain;
+    }
+    /* Extend the base of the device into the fade behind the button. */
+    .promo-card > .promo-art[data-product=machine] {
+      flex-basis: 164px;
+      margin-bottom: -68px;
+      object-position: center top;
+    }
+    .promo-card > .promo-art[data-product=brush] {
+      flex: none;
+      width: 158px;
+      height: 320px;
+      margin-block: -28px -140px;
+      object-fit: fill;
+      transform: translateX(59px) rotate(-38.57deg);
+    }
+    .promo-actions { order: 2; margin: auto 0 0; }
+    .promo-actions .interior-button { width: 100%; font-size: var(--text-figma-button-large); }
   }
 }

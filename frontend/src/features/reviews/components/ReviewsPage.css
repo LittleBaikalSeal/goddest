@@ -1,5 +1,10 @@
 .review-platform-stage { container-type: inline-size; }
 .review-platforms li { display: grid; justify-items: center; }
+.review-platforms li:nth-child(1) { --arc-slot: 0; }
+.review-platforms li:nth-child(2) { --arc-slot: 1; }
+.review-platforms li:nth-child(3) { --arc-slot: 2; }
+.review-platforms li:nth-child(4) { --arc-slot: 3; }
+.review-platforms li:nth-child(5) { --arc-slot: 4; }
 .platform-logo { display: grid; place-items: center; }
 .platform-logo img { max-width: none; }
 .platform-logo > img { height: auto; }
@@ -55,11 +60,6 @@
     ) rotateY(calc((2 * var(--arc-distance) * var(--arc-distance) - 34) * var(--review-arc-position) * 1deg));
     transform-style: preserve-3d;
   }
-  .review-platforms li:nth-child(1) { --arc-slot: 0; }
-  .review-platforms li:nth-child(2) { --arc-slot: 1; }
-  .review-platforms li:nth-child(3) { --arc-slot: 2; }
-  .review-platforms li:nth-child(4) { --arc-slot: 3; }
-  .review-platforms li:nth-child(5) { --arc-slot: 4; }
   /* Render SVGs above display resolution before the arc magnifies its outer slots. */
   .review-platforms a {
     --platform-unit: calc(100cqw / 960);
@@ -86,39 +86,128 @@
   .review-platforms:has(a:hover) li { animation-play-state: paused; }
   .review-platforms:has(a:focus-visible) li { animation: none; }
 }
-.review-filters { display: flex; gap: var(--spacing-figma-l); width: min(54.05%, 1003px); }
-.review-filters label { flex: 1; }
-.review-catalogue .catalogue-toolbar { align-items: flex-end; --wide-search-width: min(35%, 466px); }
-.review-catalogue-grid { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: var(--spacing-figma-l); }
+@media (min-width: 960px) {
+  .review-filters { display: flex; gap: var(--spacing-figma-l); width: min(54.05%, 1003px); }
+  .review-filters label { flex: 1; }
+  .review-catalogue .catalogue-toolbar { align-items: flex-end; --wide-search-width: min(35%, 466px); }
+  .review-catalogue-grid { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: var(--spacing-figma-l); }
+}
 .review-pin { display: inline-block; vertical-align: middle; margin-right: var(--spacing-figma-xs); }
 .review-tile { position: relative; min-width: 0; }
 .review-open { position: absolute; inset: 0; width: 100%; border-radius: 48px; cursor: pointer; }
 .review-open:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
 .review-tile .review-card { isolation: isolate; width: 100%; }
 .review-tile .review-body { min-width: 0; }
-@media (max-width: 1100px) { .review-catalogue-grid { grid-template-columns: repeat(2,minmax(0,1fr)); } }
-@media (max-width: 959px) {
-  .review-tile .review-card { height: 256px; }
-  .review-tile .review-video { width: min(32%,153px); height: 72px; border-radius: 12px; }
-  .review-tile .review-card--video .review-video { width: 153px; }
-  .review-catalogue .catalogue-toolbar { flex-direction: column; align-items: stretch; --wide-search-width: 100%; }
-  .review-filters { width: 100%; }
-  .review-platforms { display: flex; justify-content: center; gap: 18px 24px; flex-wrap: wrap; height: auto; transform: none; }
-  .review-platforms li:nth-child(n) { position: static; transform: none; width: auto; gap: 4px; }
-  .platform-logo { height: 24px; }
-  .review-platforms .review-source { zoom: 1; }
-  .review-platforms .platform-logo > img { width: auto; max-width: 92px; }
-  .review-platforms .platform-rating { font-size: 14px; line-height: 20px; gap: 5px; }
-  .review-platforms .review-stars { gap: 2px; }
-  .review-platforms .review-star,.review-platforms .review-star img { width: 16px; height: 16px; }
+@media (960px <= width <= 1100px) { .review-catalogue-grid { grid-template-columns: repeat(2,minmax(0,1fr)); } }
+@keyframes review-platform-slide {
+  from { transform: translateX(calc(-2.5 * var(--platform-step))); }
+  to { transform: translateX(calc(2.5 * var(--platform-step))); }
 }
-@media (max-width: 650px) {
-  .review-catalogue-grid { grid-template-columns: 1fr; }
-  .review-tile .review-card { padding: 20px; height: auto; min-height: 230px; gap: 32px; border-radius: 32px; }
-  .review-tile .review-body { gap: 12px; }
-  .review-tile .review-card .review-photos { max-width: 32%; }
-  .review-filters { gap: var(--spacing-figma-s); }
-  .review-filters select { padding-inline: var(--spacing-figma-l) 36px; }
+@media (width < 960px) {
+  .review-platform-stage {
+    margin: var(--spacing-figma-xl) calc(-1 * var(--spacing-figma-xl)) 0;
+    overflow: clip;
+    touch-action: pan-y pinch-zoom;
+    user-select: none;
+  }
+  .review-platforms {
+    --platform-unit: 1px;
+    /* Wrap a platform only when its full width has cleared the edge. */
+    --platform-step: max(170px + var(--spacing-figma-xl), (100cqw + 170px) / 5);
+    --platform-interval: 10s;
+    display: grid;
+    justify-content: center;
+  }
+  .review-platforms li {
+    grid-area: 1 / 1;
+    width: 170px;
+    animation: review-platform-slide calc(5 * var(--platform-interval)) linear infinite paused;
+    /* One extra lap keeps the delay negative through a swipe in either direction. */
+    animation-delay: calc((var(--platform-drag, 0) - 5.5 - var(--arc-slot)) * var(--platform-interval));
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .review-platform-stage:not(:active) .review-platforms li { animation-play-state: running; }
+  }
+  @media (hover: hover) {
+    .review-platform-stage:hover .review-platforms li { animation-play-state: paused; }
+  }
+  .review-platforms:has(a:focus-visible) li {
+    animation: none;
+    transform: translateX(calc((var(--arc-slot) - var(--platform-focus)) * var(--platform-step)));
+  }
+  .review-platforms a {
+    display: grid;
+    justify-items: center;
+    gap: var(--spacing-figma-xs);
+  }
+  .review-platforms a:focus-visible { outline-offset: -2px; }
+  .platform-logo { height: 24px; }
+  .review-platforms .platform-rating {
+    gap: var(--spacing-figma-s);
+    font-size: var(--text-figma-body-large);
+    line-height: var(--leading-figma-body-large);
+  }
+  .review-filters { display: flex; }
+  .review-filters > [role=group] { display: contents; }
+  .review-filters .catalogue-select {
+    flex: none;
+    align-items: center;
+    height: 32px;
+    padding-inline: var(--spacing-figma-l) var(--spacing-figma-2xl);
+    border: 1px solid currentColor;
+    border-radius: var(--radius-figma-max);
+    font: var(--font-weight-figma-medium) var(--text-figma-caption-regular)/var(--leading-figma-caption-regular) var(--font-figma-base), sans-serif;
+    letter-spacing: var(--tracking-figma-caption-regular);
+    text-transform: uppercase;
+  }
+  .review-filters .catalogue-select::after { right: var(--spacing-figma-s); bottom: 7px; }
+  .review-filters .catalogue-select:focus-within { outline: 2px solid currentColor; outline-offset: -4px; }
+  .review-filters .catalogue-select:has([data-muted=false]) {
+    background: var(--color-primary-dark);
+    color: var(--color-primary-white);
+    width: min(220px, var(--mobile-content-width));
+    > span { opacity: 0; }
+  }
+  .review-filters select { position: absolute; inset: 0; height: 100%; padding: 0; opacity: 0; }
+  .review-filters select[data-muted=false] {
+    opacity: 1;
+    background: transparent;
+    border: 0;
+    padding-inline: inherit;
+    text-overflow: ellipsis;
+    font: inherit;
+    letter-spacing: inherit;
+    text-transform: inherit;
+  }
+  .review-catalogue[aria-busy=true] { min-height: 660px; }
+  .review-catalogue .pagination { margin-top: var(--spacing-figma-xl); }
+  .review-open { border-radius: 36px; }
+  .review-tile .review-author { gap: var(--spacing-figma-m); }
+  .review-tile .review-author-copy p {
+    font-weight: var(--font-weight-figma-medium);
+    letter-spacing: var(--tracking-figma-caption-regular);
+  }
+  .review-tile .review-play { width: 56px; height: 56px; background: #12141752; }
+  .review-tile .review-content {
+    /* Reserve the media card's full preview area, including its caption. */
+    grid-template-rows: auto 181px;
+  }
+  .review-tile .review-content .review-body {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr);
+    align-items: start;
+    .review-text { -webkit-line-clamp: 7; }
+    > :is(.review-photos, .review-video) {
+      height: 100%;
+      aspect-ratio: auto;
+    }
+    &:has(> .review-text + *) {
+      grid-template-columns: minmax(0, 1fr) min(44%, 193px);
+      > :is(.review-photos, .review-video) { border-radius: var(--radius-figma-md); }
+      .review-play { width: 42px; height: 42px; }
+    }
+  }
 }
 
 @media (min-width: 1101px) {

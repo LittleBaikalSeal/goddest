@@ -32,7 +32,8 @@ export function Header({ interior = false, active, bookingHref = '#booking' }: {
 
       <button
         type="button"
-        className="hero-menu-toggle rounded-full border border-white/60 px-5 py-2 text-sm font-medium"
+        aria-label={menuOpen ? "Закрыть меню" : "Меню"}
+        className="hero-menu-toggle button-feedback rounded-full border border-white/60 px-5 py-2 text-sm font-medium"
         aria-expanded={menuOpen}
         aria-controls="home-navigation"
         onClick={() => setMenuOpen(!menuOpen)}

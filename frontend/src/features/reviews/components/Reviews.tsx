@@ -20,12 +20,11 @@ export function Reviews({ homeDesktop = false }: { homeDesktop?: boolean }) {
   const [photo, setPhoto] = useState<{ url: string; alt: string }>()
   const [scale, setScale] = useState(1)
   const [visible, setVisible] = useState(false)
-  const [paused, setPaused] = useState(false)
-  const [reading, setReading] = useState(false)
+  const [reading, setReading] = useState<string>()
 
   useLayoutEffect(() => {
     const element = stage.current
-    if (!element) return
+    if (!element || !homeDesktop) return
     const measure = () => setScale(Math.min(1, element.clientWidth / 1920))
     measure()
     const resize = new ResizeObserver(measure)
@@ -33,7 +32,7 @@ export function Reviews({ homeDesktop = false }: { homeDesktop?: boolean }) {
     const observer = new IntersectionObserver(([entry]) => setVisible(entry.isIntersecting))
     observer.observe(element)
     return () => { resize.disconnect(); observer.disconnect() }
-  }, [])
+  }, [homeDesktop])
 
   useEffect(() => {
     const element = stage.current
@@ -83,7 +82,13 @@ export function Reviews({ homeDesktop = false }: { homeDesktop?: boolean }) {
       observer.disconnect()
       releases.forEach(release => release())
     }
-  }, [reviews])
+  }, [reviews, homeDesktop])
+
+  const selected = reading && reviews?.find(review => review.id === reading)
+  function openReviews(id: string) {
+    setReading(id)
+    dialog.current?.showModal()
+  }
 
   function openPhoto(url: string, alt: string) {
     setPhoto({ url, alt })
@@ -94,9 +99,19 @@ export function Reviews({ homeDesktop = false }: { homeDesktop?: boolean }) {
     <h2 id="reviews-heading" className="sr-only">Отзывы</h2>
     <SectionMarquee centered title="Отзывы" subtitle="Оценки" />
     {error && <p className="reviews-message" role="alert">Не удалось обновить отзывы. <button className="button-feedback" onClick={retry}>Повторить</button></p>}
-    <div ref={stage} className="reviews-stage relative" data-paused={(!homeDesktop && paused) || reading || !!photo || !visible}
-      style={{ height: 1080 * scale, '--review-scale': scale, '--review-duration': `${Math.max(1, duration)}s` } as CSSProperties}>
-      <div className="reviews-window absolute inset-0 overflow-hidden" aria-hidden="true">
+    <div ref={stage} className="reviews-stage relative" data-paused={!!reading || !!photo || !visible}
+      style={!homeDesktop ? undefined : { height: 1080 * scale, '--review-scale': scale, '--review-duration': `${Math.max(1, duration)}s` } as CSSProperties}>
+      {!homeDesktop ? (
+        <div className="reviews-mobile">
+          {reviews?.slice(0, 3).map(review => (
+            <div className="relative" key={review.id}>
+              <ReviewCard review={review} ribbon onOpenPhoto={openPhoto} />
+              <button type="button" className="button-feedback absolute inset-0 rounded-[36px]" onClick={() => openReviews(review.id)}
+                aria-label={`Прочитать отзыв полностью и посмотреть все отзывы — ${review.author}`} />
+            </div>
+          ))}
+        </div>
+      ) : <div className="reviews-window absolute inset-0 overflow-hidden" aria-hidden="true">
         <div className="reviews-canvas">
           {reviewColumns.map((column, index) => <div key={index} className="reviews-column" data-column={index} style={{ left: column.left }}>
             <div className="review-track" style={{ animationDirection: column.direction, animationDelay: `${column.delay}s` }}>
@@ -108,18 +123,17 @@ export function Reviews({ homeDesktop = false }: { homeDesktop?: boolean }) {
             </div>
           </div>)}
         </div>
-      </div>
+      </div>}
       {!reviews?.length && <p className="reviews-empty" role="status">{!reviews ? error ? 'Отзывы временно недоступны.' : 'Загружаем отзывы…' : 'Опубликованных отзывов пока нет.'}</p>}
-      {!!reviews?.length && <>
-        {!homeDesktop && <button type="button" className="reviews-pause button-feedback" onClick={() => setPaused(value => !value)} aria-pressed={paused}>
-          {paused ? 'Продолжить ленту' : 'Приостановить ленту'}
-        </button>}
-        {homeDesktop ? <a href={pagePaths.reviews} className="reviews-all button-feedback">Прочитать все отзывы</a> :
-          <button type="button" className="reviews-all button-feedback" onClick={() => { setReading(true); dialog.current?.showModal() }}>Прочитать все отзывы</button>}
-      </>}
+      {homeDesktop && !!reviews?.length && <a href={pagePaths.reviews} className="reviews-all button-feedback">Прочитать все отзывы</a>}
     </div>
-    <ReviewsDialog ref={dialog} title="Отзывы" onClose={() => setReading(false)}>
-      {reading && <div className="reviews-list">{reviews?.map(review => <ReviewCard key={review.id} review={review} full onOpenPhoto={openPhoto} />)}</div>}
+    <ReviewsDialog ref={dialog} title="Отзывы" onClose={() => setReading(undefined)}>
+      {reading && <div className="reviews-list">
+        {selected && <ReviewCard review={selected} full onOpenPhoto={openPhoto} />}
+        {reviews?.filter(review => review.id !== reading).map(review => (
+          <ReviewCard key={review.id} review={review} full onOpenPhoto={openPhoto} />
+        ))}
+      </div>}
     </ReviewsDialog>
     <ReviewPhotoDialog ref={photoDialog} ribbon src={photo?.url} alt={photo?.alt} onClose={() => setPhoto(undefined)} />
   </section>

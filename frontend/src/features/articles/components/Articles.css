@@ -142,8 +142,7 @@
 .article-card-copy h3 { font: var(--font-weight-figma-regular) 36em/1.2223 var(--font-figma-header),sans-serif; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
 .article-card-copy p { font: var(--font-weight-figma-regular) 14em/1.4286 var(--font-figma-base),sans-serif; }
 .article-navigation { position: absolute; z-index: 200; inset: 50% var(--glass-arrow-frame-inset, 32em) auto; display: flex; justify-content: space-between; transform: translateY(-50%); pointer-events: none; }
-.article-actions { display: flex; gap: 8em; align-items: center; margin-top: 64em; }
-.article-stage:focus-visible, .article-actions > *:focus-visible { outline: 2px solid var(--color-primary-dark); outline-offset: 6px; }
+.article-stage:focus-visible { outline: 2px solid var(--color-primary-dark); outline-offset: 6px; }
 .article-player {
   position: absolute;
   inset: 0;
@@ -177,8 +176,6 @@
   .articles .glass-arrow img { width: 24em; height: 24em; }
   .article-pinned .glass-arrow { width: 48px; height: 48px; padding: 3px; }
   .article-pinned .glass-arrow img { width: 18px; height: 18px; }
-  .article-stage { font-size: min(.052083333cqw, 1px); margin-top: 32px; }
-  .article-actions { margin-top: 32px; }
 }
 
 @media (min-width: 960px) {
@@ -218,4 +215,123 @@
   .article-card-copy p { font: 400 16em/1.5 Geologica, sans-serif; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
   .article-card-copy h3, .article-pinned-copy h3 { font: 400 28em/1.571429 'Gros Ventre', sans-serif; }
   .article-pinned-copy p { max-width: 40.5em; font: 400 16em/1.5 Geologica, sans-serif; }
+}
+
+@media (width < 960px) {
+  .home-page .articles-body {
+    --portrait-size: min(calc(var(--mobile-content-width) - 2px), 420px);
+    .article-pinned-portrait {
+      left: 2.1%;
+      top: -.96%;
+      width: 111.59%;
+      height: 141.08%;
+    }
+    .article-pinned::before {
+      content: '';
+      position: absolute;
+      z-index: -3;
+      bottom: -199px;
+      left: calc(50% - 195px);
+      width: 380px;
+      height: 484px;
+      background: url('../assets/ribbon-mobile.png') center / contain no-repeat;
+      pointer-events: none;
+    }
+  }
+  :is(.home-page .articles-body, .article-banner--list .articles-body, .article-list .mobile-carousel) {
+    text-align: center;
+    text-transform: uppercase;
+    font-variation-settings: 'CRSV' 0, 'SHRP' 0;
+
+    .article-pinned {
+      width: var(--mobile-content-width);
+      overflow: visible;
+      padding: 0 0 calc(var(--portrait-size) + var(--spacing-figma-m));
+      border-radius: 0;
+    }
+    .article-pinned-layout { align-items: center; gap: var(--pinned-gap, var(--spacing-figma-m)); }
+    .article-pinned-label img { width: 24px; height: 24px; }
+    .article-pinned-label span, .article-pinned-copy h3, .article-card-copy h3 {
+      font: var(--font-weight-figma-regular) var(--text-figma-body-medium)/var(--leading-figma-body-medium) var(--font-figma-base), sans-serif;
+    }
+    .article-pinned-copy p, .article-card-copy p {
+      font: var(--font-weight-figma-medium) var(--text-figma-caption-regular)/var(--leading-figma-caption-regular) var(--font-figma-base), sans-serif;
+      letter-spacing: var(--tracking-figma-caption-regular);
+      opacity: var(--figma-Opacity-secondary);
+    }
+    .article-pinned-art {
+      inset: auto auto 0 50%;
+      translate: -50% 0;
+      width: var(--portrait-width, var(--portrait-size));
+      height: var(--portrait-size);
+      overflow: hidden;
+      opacity: 1;
+    }
+    .article-pinned-portrait {
+      object-fit: contain;
+      object-position: center top;
+      transform: none;
+    }
+    .article-pinned-portrait[data-card=true] {
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      border-radius: var(--radius-figma-2xl);
+    }
+    .article-pinned-fade {
+      inset-inline: calc((100% - 100vw) / 2);
+      height: var(--fade-height, 91px);
+      --blur-max: 20px;
+      background: linear-gradient(transparent, var(--color-secondary-background) 92.368%);
+    }
+    .article-pinned-video {
+      position: absolute;
+      top: calc(100% + var(--spacing-figma-m) + var(--preview-offset, var(--portrait-size) * 112 / 340));
+      width: calc(min(var(--mobile-content-width) - 2px, 420px) * 126 / 340);
+      height: auto;
+      aspect-ratio: 1;
+    }
+    .article-pinned-video-still { left: 0; top: -6%; width: 107.56%; height: 143.4%; }
+    .article-pinned-video .glass-arrow { width: 46px; height: 46px; }
+    .article-pinned-video .glass-arrow img { width: 20px; height: 20px; }
+    .article-stage {
+      margin-top: 0;
+      width: var(--mobile-content-width);
+      height: 480px;
+      overflow: clip;
+      font-size: 1px;
+      border-radius: var(--radius-figma-2xl);
+    }
+    .article-pinned + .article-stage { margin-top: var(--spacing-figma-xl); }
+    .article-card { width: 100%; height: 100%; transform: none; inset: 0; border-radius: var(--radius-figma-2xl); }
+    .article-card:focus-visible, .article-card a:focus-visible { outline: 2px solid white; outline-offset: -6px; border-radius: inherit; }
+    .article-card > .article-photo { inset: 0; transform: none; width: 100%; height: 100%; }
+    /* The featured 3:4 photo is cropped at (-216, -296) on a 342px card. */
+    .article-card[data-pinned] > .article-photo {
+      width: 625px;
+      height: 833px;
+      left: 76.33%;
+      top: -296px;
+      transform: translateX(-76.33%);
+    }
+    .article-card[data-active=true]::before { background: none; }
+    .article-card[data-active=true]::after {
+      height: 278px;
+      bottom: -81px;
+      backdrop-filter: blur(6px);
+      mask-image: linear-gradient(transparent, black 44%);
+    }
+    .article-card-copy {
+      width: calc(100% - 2 * var(--spacing-figma-xl));
+      bottom: var(--spacing-figma-xl);
+      gap: var(--spacing-figma-m);
+    }
+    .article-card-copy :is(h3, p) {
+      display: -webkit-box;
+      -webkit-box-orient: vertical;
+      -webkit-line-clamp: 3;
+      overflow: hidden;
+    }
+  }
 }

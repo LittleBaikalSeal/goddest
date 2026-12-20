@@ -1,0 +1,26 @@
+.mobile-carousel, .mobile-controls {
+  width: var(--mobile-content-width);
+  margin: var(--spacing-figma-xl) auto 0;
+}
+.mobile-carousel {
+  display: grid;
+  touch-action: pan-y pinch-zoom;
+}
+.mobile-carousel > div { grid-area: 1 / 1; min-width: 0; }
+.mobile-controls {
+  display: flex;
+  gap: var(--spacing-figma-m);
+  position: relative;
+  z-index: 1;
+}
+.mobile-controls button {
+  flex: none;
+  width: 56px;
+  height: 56px;
+  display: grid;
+  place-items: center;
+  border: 1px solid;
+  border-radius: 50%;
+}
+.mobile-controls button img { filter: brightness(.12); }
+.mobile-controls a { flex: 1; padding-inline: var(--spacing-figma-s); }

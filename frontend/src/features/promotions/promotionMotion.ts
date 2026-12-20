@@ -30,6 +30,7 @@ export const promotionMotion = {
       style.setProperty('--promo-right-neighbour', String(rightNeighbour))
       style.setProperty('--promo-angle', `${interpolate(angles, offset)}deg`)
       style.setProperty('--promo-facing', offset > 0 ? '-1' : '1')
+      style.setProperty('--promo-offset', String(offset))
       style.setProperty('--promo-mobile-x', `${offset * 104}%`)
       style.setProperty('--promo-distance', String(progress))
       style.opacity = String(Math.min(1, Math.max(0, 3 - distance)))

@@ -1,19 +1,23 @@
 import { useLayoutEffect, useRef } from 'react'
+import { useDesktop } from '../../../shared/hooks/useDesktop'
 import { ArrowLink } from '../../../shared/ui/ArrowLink'
 import { GlassArrows } from '../../../shared/ui/glass/GlassArrowButton'
 import { CatalogueIntro } from '../../../shared/ui/PageHeading'
 import { SectionMarquee } from '../../../shared/ui/SectionMarquee'
 import { InfoRow } from '../../../shared/ui/InfoRows'
 import question from '../../../shared/assets/question.svg'
+import info from '../../../shared/assets/info.svg'
 import alert from '../../../shared/assets/alert.svg'
 import chevron from '../../../shared/assets/chevron-up.svg'
 import type { Program } from '../../loyalty'
 import { Gradient } from './Gradient'
 import { metals } from './cards'
 import { mountCarousel } from './carousel'
+import mobileReferral from './assets/referral-mobile.webp'
 import './BonusIntro.css'
 
 function CardCarousel({ cards }: Pick<Program, 'cards'>) {
+  const desktop = useDesktop()
   const scene = useRef<HTMLDivElement>(null)
   const carousel = useRef<ReturnType<typeof mountCarousel> | null>(null)
   useLayoutEffect(() => {
@@ -40,19 +44,21 @@ function CardCarousel({ cards }: Pick<Program, 'cards'>) {
         </span>
       </span>
     </button>)}
-    <div className="bonus-arrows">
+    {desktop && <div className="bonus-arrows">
       <GlassArrows previousLabel="Предыдущая карта" nextLabel="Следующая карта"
         onMove={step => carousel.current?.move(step)} />
-    </div>
+    </div>}
   </div>
 }
 
 export function BonusIntro({ program }: { program: Program }) {
+  const desktop = useDesktop()
   const { referral } = program
+  const detailsIcon = desktop ? alert : info
   return <>
     <div className="bonus-intro">
-      <CatalogueIntro title={program.title} subtitle="Информация"
-        description={program.description} />
+      <CatalogueIntro spacious={!desktop} title={program.title} subtitle="Информация"
+        description={desktop ? program.description : 'Современные решения для вашей красоты'} />
       <div className="bonus-badge">
         <div className="bonus-badge-heading">
           <h2>Виртуальные бонусные<br />карты сети «Богиня»</h2>
@@ -65,19 +71,20 @@ export function BonusIntro({ program }: { program: Program }) {
       </div>
     </div>
     <section className="bonus-gifts" aria-label="Бонусы и подарки">
-      <SectionMarquee centered title="Бонусы" subtitle="Подарки" />
+      {desktop && <SectionMarquee centered title="Бонусы" subtitle="Подарки" />}
       <div className="catalogue-content info-rows info-rows--prominent info-rows--detail">
         <article className="bonus-referral">
-          {program.image && <img src={program.image} alt="" loading="lazy" />}
+          {desktop && program.image && <img src={program.image} alt="" loading="lazy" />}
           <span>{referral.period}</span>
           <div>
             <span>{referral.label}</span>
             <h2>{referral.title}</h2>
-            <p>{referral.text}</p>
+            {!desktop && <img src={mobileReferral} alt="" width="684" height="872" />}
+            <p className={desktop ? undefined : 'type-caption-regular'}>{referral.text}</p>
           </div>
         </article>
         {program.details.map(({ title, text }, index) =>
-          <InfoRow key={index} title={title} icon={index === 0 ? question : alert} indicator={chevron} summary={text}><p>{text}</p></InfoRow>)}
+          <InfoRow key={index} title={title} icon={index === 0 ? question : detailsIcon} indicator={chevron} summary={text}><p>{text}</p></InfoRow>)}
       </div>
     </section>
   </>

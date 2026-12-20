@@ -206,3 +206,41 @@
   line-height: var(--leading-figma-button-large);
   letter-spacing: var(--tracking-figma-button-large);
 }
+
+.before-after[data-variant=vertical] {
+  height: 480px;
+  border-radius: var(--radius-figma-2xl);
+
+  /* Preserve the editor's 10:7 frame and crop the sides on portrait cards. */
+  .before-after__photos {
+    position: absolute;
+    height: 100%;
+    aspect-ratio: 10 / 7;
+    left: 50%;
+    translate: -50% 0;
+  }
+  .before-after__labels { inset: var(--spacing-figma-xl); flex-direction: column; align-items: center; }
+  .before-after__label {
+    --label-padding-y: var(--spacing-figma-m);
+    padding-inline: var(--spacing-figma-xl);
+    font: 600 16px/20px var(--font-figma-base), sans-serif;
+    text-transform: uppercase;
+  }
+  .before-after__watermark { bottom: 50%; translate: 0 50%; }
+  .before-after__divider {
+    width: 100%;
+    height: 2px;
+    translate: 0 -50%;
+    background: linear-gradient(to right, #fff9 calc(50% - 50px), transparent 0 calc(50% + 50px), #fff9 0);
+  }
+  .before-after__handle { width: 100px; height: 56px; }
+  .before-after__move { transform: rotate(90deg); }
+  .before-after-range {
+    writing-mode: vertical-lr;
+    cursor: ns-resize;
+    touch-action: none;
+    left: 50%;
+    width: 100px;
+    translate: -50% 0;
+  }
+}

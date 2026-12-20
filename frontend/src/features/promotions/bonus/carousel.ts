@@ -39,7 +39,8 @@ export function mountCarousel(scene: HTMLElement, content: Program['cards']) {
       // The enlarged card already fits at the badge's 60% center.
       const drop = i === selected ? (desktop.matches ? 0 : .075) : .22
       const y = radius * (1 - Math.cos(angle)) + height * zoom * drop
-      const scale = 1 + (i === selected ? .49 * zoom : 0)
+      // Leave the mobile card inside the content gutters when flipped.
+      const scale = 1 + (i === selected ? (desktop.matches ? .49 : .18) * zoom : 0)
 
       // Only the unframed mobile carousel uses asymmetric side positions.
       const side = desktop.matches ? 0 : Math.sin(Math.PI * Math.min(Math.abs(d), 3 - 2 * Math.abs(d)) / 2) * (1 - zoom)

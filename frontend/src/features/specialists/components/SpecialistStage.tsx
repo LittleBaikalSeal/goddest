@@ -1,13 +1,18 @@
+import { MobileControls } from '../../../shared/ui/MobileCarousel'
 import { ArrowLink } from '../../../shared/ui/ArrowLink'
 import { useRef } from 'react'
 import type { CSSProperties, RefObject } from 'react'
-import { SectionActions } from '../../../shared/ui/SectionActions'
+import { GlassArrows } from '../../../shared/ui/glass/GlassArrowButton'
+import { BlurLayers } from '../../../shared/ui/BlurLayers'
+import { InteriorLink } from '../../../shared/ui/InteriorLink'
+import { DetailsDialog, SectionActions } from '../../../shared/ui/SectionActions'
 import { GlassIconButton } from '../../../shared/ui/glass/GlassIconButton'
 import type { SpecialistProfile, PortraitRole, Placement } from '../profiles'
 import savedSettings from '../portrait-settings.json'
 import { catalogue } from '../catalogue'
 import star from '../../../shared/assets/rating-star.svg'
 import preview from '../assets/preview.webp'
+import mobilePreview from '../assets/preview-mobile.webp'
 import play from '../../../shared/assets/play-large.svg'
 import arrow from '../../../shared/assets/arrow-right.svg'
 import { drawPortraitBackdrop } from './drawPortraitBackdrop'
@@ -58,7 +63,8 @@ function desktopPortrait(profile: SpecialistProfile, role: 'primary' | 'secondar
   }
 }
 
-function Portraits({ profile, next, settings, entering, finish, showcase, desktopHome }: {
+function Portraits({ profile, next, settings, entering, finish, showcase, desktopHome, mobile }: {
+  mobile: boolean
   desktopHome: boolean
   showcase: boolean
   profile: SpecialistProfile; next?: SpecialistProfile; settings: PortraitSettings
@@ -67,7 +73,7 @@ function Portraits({ profile, next, settings, entering, finish, showcase, deskto
   const motion = finish ? 'portrait-exit' : entering ? 'portrait-enter' : ''
   function portrait(person: SpecialistProfile, role: 'primary' | 'secondary') {
     const style = portraitStyle(person, role, settings, undefined, showcase)
-    const frame = desktopHome || showcase ? desktopPortrait(person, role, settings, showcase) : undefined
+    const frame = !mobile && (desktopHome || showcase) ? desktopPortrait(person, role, settings, showcase) : undefined
     return { style: { ...style, ...frame }, 'data-framed': desktopHome ? !!frame : person.homePortrait?.role === role }
   }
   return <>
@@ -93,12 +99,14 @@ function homeTags(tags: string[]) {
   return sorted
 }
 
-export function SpecialistStage({ profile, next, advance, outgoing, stage, side, showcase = false, desktopHome = false, settings = savedSettings }: {
+export function SpecialistStage({ mobile = false, profile, next, advance, outgoing, stage, side, showcase = false, desktopHome = false, settings = savedSettings }: {
+  mobile?: boolean
   profile: SpecialistProfile; next?: SpecialistProfile; advance?: (direction: -1 | 1) => void;
   outgoing?: { profile: SpecialistProfile; next?: SpecialistProfile; finish: () => void }
   showcase?: boolean; desktopHome?: boolean; stage: RefObject<HTMLDivElement | null>; side?: 'left' | 'right'; settings?: PortraitSettings
 }) {
   const title = profile.surname + ' ' + profile.given
+  const mobileCatalogue = mobile && showcase
   const original = artwork(profile)
   const fallback = side === 'right' ? catalogue['Тегерлина'] : catalogue['Якубовская']
   const card = side ? original ?? fallback : undefined
@@ -106,8 +114,11 @@ export function SpecialistStage({ profile, next, advance, outgoing, stage, side,
     ? original.heading : [profile.surname, profile.given]
   const description = profile.description ?? original?.description ?? profile.tags?.join(', ')
   const tags = profile.tags ?? original?.tags.map(tag => tag.label) ?? []
+  const touchStart = useRef<number | null>(null)
+  const details = useRef<HTMLDialogElement>(null)
   const player = useRef<HTMLDialogElement>(null)
   const clip = typeof profile.video === 'string' ? profile.video : undefined
+  const still = profile.video && profile.id ? profile.photo : mobileCatalogue ? mobilePreview : preview
   const actions = (
     <SectionActions title={title} description={description}>
       <ArrowLink href="#booking">Записаться</ArrowLink>
@@ -116,7 +127,7 @@ export function SpecialistStage({ profile, next, advance, outgoing, stage, side,
 
   const video = (profile.video || original) && (
     <div className="specialist-video">
-      <img className="specialist-video-still" src={profile.video && profile.id ? profile.photo : preview} alt="" loading="lazy" />
+      <img className="specialist-video-still" src={still} alt="" loading="lazy" />
       <GlassIconButton backgroundRef={stage} drawBackdrop={drawPortraitBackdrop} disabled={!clip}
         onClick={() => player.current?.showModal()} ariaLabel={clip ? 'Открыть видео специалиста' : 'Видео специалиста пока недоступно'}>
         <img src={play} alt="" />
@@ -130,18 +141,42 @@ export function SpecialistStage({ profile, next, advance, outgoing, stage, side,
   )
 
   if (!card) {
+    const roles = (desktopHome || mobile) && original ? homeTags(tags) : tags
+    const name = <>{heading[0]}<br />{heading[1]}</>
+    const labels = roles.map(role => <span key={role}>{role}</span>)
     return (
-      <div ref={stage} className="specialists-stage specialists-stage--home">
-        {outgoing && <Portraits showcase={showcase} desktopHome={desktopHome} key={outgoing.profile.photo} {...outgoing} settings={settings} />}
-        <Portraits showcase={showcase} desktopHome={desktopHome} key={profile.photo} profile={profile} next={next} settings={settings} entering={!!outgoing} />
-        <div className="specialist-fade" aria-hidden="true" />
+      <div ref={stage} className="specialists-stage specialists-stage--home"
+        onPointerDown={mobile ? event => {
+          if (event.isPrimary && event.pointerType === 'touch') touchStart.current = event.clientX
+        } : undefined}
+        onPointerCancel={mobile ? () => { touchStart.current = null } : undefined}
+        onPointerUp={mobile ? event => {
+          if (touchStart.current === null) return
+          const delta = event.clientX - touchStart.current
+          touchStart.current = null
+          if (Math.abs(delta) > 48) advance?.(delta < 0 ? 1 : -1)
+        } : undefined}>
+        {outgoing && <Portraits mobile={mobile} showcase={showcase} desktopHome={desktopHome} key={outgoing.profile.photo} {...outgoing} settings={settings} />}
+        <Portraits mobile={mobile} showcase={showcase} desktopHome={desktopHome} key={profile.photo} profile={profile} next={next} settings={settings} entering={!!outgoing} />
+        <div className="specialist-fade" aria-hidden="true">{mobileCatalogue && <BlurLayers />}</div>
 
         <div className="specialist-home-left">
           <div className="specialist-home-header" aria-live={advance ? 'polite' : undefined}>
-            <div className="specialist-home-tags">
-              {(desktopHome && original ? homeTags(tags) : tags).map(role => <span key={role}>{role}</span>)}
-            </div>
-            <h3>{heading[0]}<br />{heading[1]}</h3>
+            {mobile ? (
+              <div className="specialist-marquee">
+                <div className="specialist-marquee-track" key={profile.id ?? title}>
+                  {/* Three repeats per half keep even a single specialty in view. */}
+                  {[0, 1, 2, 3, 4, 5].map(copy => (
+                    <div key={copy} aria-hidden={copy !== 0}>{labels}</div>
+                  ))}
+                </div>
+              </div>
+            ) : <div className="specialist-home-tags">{labels}</div>}
+            <h3 style={mobileCatalogue ? { '--name-length': Math.max(heading[0].length, heading[1].length) } as CSSProperties : undefined}>
+              {mobileCatalogue && description
+                ? <button className="button-feedback" type="button" aria-haspopup="dialog" onClick={() => details.current?.showModal()}>{name}</button>
+                : name}
+            </h3>
           </div>
 
           <div className="specialist-home-bottom">
@@ -165,11 +200,20 @@ export function SpecialistStage({ profile, next, advance, outgoing, stage, side,
           </div>
         </div>
 
-        {advance && !next
+        {mobileCatalogue && description && <DetailsDialog ref={details} title={title} description={description} />}
+        {mobileCatalogue && advance ? (
+          <div className="specialist-controls">
+            <GlassArrows plain previousLabel="Предыдущий специалист" nextLabel="Следующий специалист" onMove={advance} />
+            <InteriorLink href="#booking" dark className="interior-button-fixed">Записаться</InteriorLink>
+          </div>
+        ) : mobile ? (
+          <MobileControls href="#booking" dark label="Записаться" previous="Предыдущий специалист"
+            next="Следующий специалист" onMove={advance} />
+        ) : advance && !next
           ? <div className="specialist-home-book">{actions}</div>
           : <ArrowLink href="#booking" className="specialist-home-book">Записаться</ArrowLink>}
 
-        {advance && (
+        {!mobile && advance && (
           <>
             <div className="specialist-prev">
               <GlassIconButton

@@ -2,6 +2,12 @@
 @import "./shared/styles/tokens.css";
 @import "./shared/ui/ButtonFeedback.css";
 
+@media (width < 960px) {
+  :is(.home-page, .interior-page[data-catalogue]) {
+    --mobile-content-width: min(calc(100vw - 2 * var(--spacing-figma-xl)), 520px);
+  }
+}
+
 @font-face {
   font-family: 'Gros Ventre';
   src: url('./shared/assets/fonts/Gros-Ventre-Regular.woff2') format('woff2');

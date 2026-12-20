@@ -1,20 +1,16 @@
 import { useDesktop } from '../../shared/hooks/useDesktop'
-import { useState } from 'react'
+import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { useContacts } from './useContacts'
 import { openingHours } from './hours'
 import type { Contact } from '../../../../shared/contacts.mjs'
 import { CategoryFilters } from '../../shared/ui/CategoryFilters'
 import { RoomCarousel } from './RoomCarousel'
 import star from './assets/star.svg'
-import { CatalogueIntro, PageHeading } from '../../shared/ui/PageHeading'
+import { CatalogueIntro } from '../../shared/ui/PageHeading'
 import { SectionMarquee } from '../../shared/ui/SectionMarquee'
 import { YandexMap } from '../../shared/ui/YandexMap'
 import { clinicMapUrl } from './mapConfig'
-import city from './assets/ulyanovsk.webp'
-import plus from './assets/plus.svg'
-import minus from './assets/minus.svg'
-import location from './assets/location.svg'
-import { InteriorLink } from '../../shared/ui/InteriorLink'
+import '../../shared/ui/CatalogueToolbar.css'
 import './ContactsPage.css'
 
 const phoneLink = (clinic: Contact) => 'tel:' + clinic.phone.replace(/[^+\d]/g, '')
@@ -28,64 +24,58 @@ function useClinicSelection() {
   return { active, filters, rooms: active?.interiorPhotos.map(photo => photo.url) ?? [] }
 }
 
-function roomOffsets(count: number) {
-  return [0, 1, -1, 2, -2].slice(0, count).sort((a,b) => a-b)
+function BranchFilters({ activeId, children }: { activeId: string; children: ReactNode }) {
+  const toolbar = useRef<HTMLDivElement>(null)
+  useLayoutEffect(() => {
+    const button = toolbar.current?.querySelector('[aria-pressed=true]')
+    const row = button?.parentElement
+    if (!button || !row) return
+    const { left, right } = button.getBoundingClientRect()
+    const bounds = row.getBoundingClientRect()
+    if (left < bounds.left || right > bounds.right) row.scrollLeft += left - bounds.left
+  }, [activeId])
+  return <div ref={toolbar} className="catalogue-toolbar catalogue-content">{children}</div>
 }
 
 export function ContactsPage() {
   const desktop = useDesktop()
   const { active, filters, rooms } = useClinicSelection()
-  const [zoom, setZoom] = useState(1)
+  const addresses = !desktop && active ? <BranchFilters activeId={active.id}>{filters}</BranchFilters> : filters
 
   return <>
-    {desktop ? <CatalogueIntro title="Контакты" subtitle="Адреса" description="Красота начинается с нашего знакомства" /> : <PageHeading title="Контакты" subtitle="Инфо" />}
+    <CatalogueIntro spacious={!desktop} title="Контакты" subtitle="Адреса" description="Красота начинается с нашего знакомства" />
     {active && <>
-    <section className="clinic-section interior-content" aria-label="Филиалы клиники">
-      {filters}
-      {!!rooms.length && (desktop ? <RoomCarousel key={active.id} rooms={rooms} initial={0} />
-        : <div className="clinic-room-stage">
-        {roomOffsets(rooms.length).map(offset => <img key={offset} data-slot={offset + 2}
-          src={rooms[(rooms.length + offset) % rooms.length]} alt={offset === 0 ? 'Интерьер клиники' : ''} />)}
-      </div>)}
+    <section className="clinic-section clinic-info interior-content" aria-label="Филиалы клиники">
+      {addresses}
+      {!!rooms.length && <RoomCarousel key={active.id} rooms={rooms} mobile={!desktop} />}
       <dl className="clinic-hours">
         <div><dt>Телефон для связи</dt><dd><a href={phoneLink(active)}>{active.phone}</a></dd></div>
         {active.hours && <div><dt>Время работы</dt><dd>{openingHours(active.hours).map(line => <div key={line}>{line}</div>)}</dd></div>}
       </dl>
     </section>
     <section className="clinic-section clinic-map-section interior-section" aria-label="Карта проезда">
-      <SectionMarquee title="Карта" subtitle="До нас" />
-      {filters}
+      <SectionMarquee title="Карта" subtitle="До нас" centered={!desktop} />
+      {addresses}
       <div className="clinic-map-grid interior-content">
         <article className="clinic-directions">
           <div>
-            <h2>{desktop ? active.address.replace(/^Клиника /, 'Клиника\n') : active.address}</h2>
-            {desktop && active.slug === 'ablukova' && <a className="clinic-rating" href="/reviews">
+            <h2>{desktop ? active.address.replace(/^Клиника /, 'Клиника\n') :
+              <a href={active.mapUrl} target="_blank" rel="noreferrer" title="Проложить маршрут">
+                {active.address.replace(/^(Клиника|Косметология) /, '$1\n')}
+              </a>}</h2>
+            {active.slug === 'ablukova' && <a className="clinic-rating" href="/reviews">
               <span>5</span>
               {Array.from({ length: 5 }, (_, i) => <img key={i} src={star} alt="" />)}
               <span>34 отзыва</span>
             </a>}
           </div>
           {active.directions.length || active.entrance ? <div className="clinic-instructions">
-            {active.directions.map(({title, text}, index) => <div key={index}><h3>{title}</h3><p>{!desktop && active.entrance ? text + ' ' + active.entrance : text}</p></div>)}
+            {active.directions.map(({title, text}, index) => <div key={index}><h3>{title}</h3><p>{text}</p></div>)}
             {!active.directions.length && <p>{active.entrance}</p>}
           </div> : <a className="underline" href={phoneLink(active)}>{active.phone}</a>}
-          {!desktop && <div className="flex flex-wrap gap-2">
-            <InteriorLink href={active.mapUrl} target="_blank" rel="noreferrer">Проложить маршрут</InteriorLink>
-          </div>}
         </article>
         <div className="clinic-map">
-          {desktop ? (
-            <YandexMap src={clinicMapUrl(active)} title={`Яндекс Карты — Ульяновск, ${active.address}`} />
-          ) : <>
-            <img className="clinic-map-art" src={city} alt="Ульяновск на карте" style={{ scale: zoom }} />
-            <div className="clinic-map-controls">
-              <div>
-                <button type="button" onClick={() => setZoom(value => Math.min(2, value + .25))} disabled={zoom === 2} aria-label="Увеличить карту"><img src={plus} alt="" /></button>
-                <button type="button" onClick={() => setZoom(value => Math.max(1, value - .25))} disabled={zoom === 1} aria-label="Уменьшить карту"><img src={minus} alt="" /></button>
-              </div>
-              <a href={active.mapUrl} target="_blank" rel="noreferrer" aria-label="Проложить маршрут" title="Проложить маршрут"><img src={location} alt="" /></a>
-            </div>
-          </>}
+          <YandexMap src={clinicMapUrl(active)} title={`Яндекс Карты — Ульяновск, ${active.address}`} />
         </div>
       </div>
     </section>

@@ -112,7 +112,9 @@
   .hero-header-booking, .hero-menu-toggle { padding-inline: 8px; }
 }
 
-.hero-nav-link:hover { opacity: 1; }
+@media (hover: hover) {
+  .hero-nav-link:hover { opacity: 1; }
+}
 .hero-header--interior { background: rgb(240 241 243 / 55%); backdrop-filter: blur(20px); }
 .hero-header-booking.button-feedback-dark { color: var(--color-primary-white); background: var(--color-primary-dark); }
 
@@ -121,14 +123,12 @@
   .hero-header--interior .hero-menu-toggle { border-color: #1f1f1f99; }
 }
 
-@media (min-width: 960px) {
-  @media (prefers-reduced-motion: no-preference) {
-    .hero-nav-link { transition: opacity 200ms ease; }
-    .hero-nav-link:active { transition-duration: 90ms; }
-  }
-  .hero-nav-link:focus-visible { opacity: 1; outline: 2px solid currentColor; outline-offset: 3px; }
-  .hero-nav-link:active { opacity: .8; }
+@media (prefers-reduced-motion: no-preference) {
+  .hero-nav-link { transition: opacity 200ms ease; }
+  .hero-nav-link:is(:active, [data-touch-pressed]) { transition-duration: 90ms; }
 }
+.hero-nav-link:focus-visible { opacity: 1; outline: 2px solid currentColor; outline-offset: 3px; }
+.hero-nav-link:is(:active, [data-touch-pressed]) { opacity: .8; }
 
 @media (min-width: 960px) {
   /* Keep the home header over the hero without limiting it to the hero bounds. */
@@ -200,4 +200,25 @@
   .home-header, .hero-header--interior { --header-inset: var(--spacing-figma-xl); }
   .hero-header:not([data-scroll="top"]) .hero-menu-toggle { border-color: rgb(31 31 31 / 60%); }
   .hero-header:not(.hero-header--interior) .hero-navigation { color: var(--color-primary-white); }
+}
+
+@media (width < 960px) {
+  :is(.home-page, .interior-page[data-catalogue]) .hero-header { padding-inline: 0; min-height: 60px; }
+  :is(.home-page, .interior-page[data-catalogue]) .hero-header > a:first-child img { width: 194px; }
+  :is(.home-page, .interior-page[data-catalogue]) .hero-header-booking { display: none; }
+  :is(.home-page, .interior-page[data-catalogue]) .hero-menu-toggle[aria-expanded=false] {
+    width: 44px;
+    height: 44px;
+    margin-right: -6px;
+    border: 0;
+    font-size: 0;
+    background: url('./assets/menu.svg') center no-repeat;
+  }
+
+  .interior-page[data-catalogue] > .hero-header {
+    margin: 0 auto;
+    width: var(--mobile-content-width);
+    background: transparent;
+  }
+  .interior-page[data-catalogue] .hero-menu-toggle[aria-expanded=false] { filter: brightness(.12); }
 }

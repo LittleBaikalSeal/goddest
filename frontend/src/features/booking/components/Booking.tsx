@@ -25,7 +25,7 @@ export function Booking({ decorated = false, compact = false, catalogue = false 
         <div className="booking-intro">
           <div className="booking-intro-copy">
             <h3>Если вы затрудняетесь<br />с выбором услуги</h3>
-            <p>Оставьте заявку и мы свяжемся с вами,<br />чтобы помочь и ответить на все вопросы</p>
+            <p>Оставьте заявку и мы свяжемся с вами, <br />чтобы помочь и ответить на все вопросы</p>
           </div>
           <address className="booking-contacts" aria-label="Адреса и телефоны клиник">
             {clinics.map(clinic => <div key={clinic.id} className="booking-clinic">

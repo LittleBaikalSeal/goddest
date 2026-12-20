@@ -33,3 +33,17 @@
   .pagination button { min-width: 42px; }
   .pagination span { width: auto; }
 }
+
+@media (width < 960px) {
+  .pagination[data-compact] {
+    display: flex;
+    justify-content: space-between;
+    max-width: 334px;
+    margin-inline: auto;
+    gap: var(--spacing-figma-xs);
+  }
+  .pagination[data-compact] > div { gap: clamp(4px, 10vw - 28px, 8px); }
+  .pagination[data-compact] button { min-width: 42px; }
+  .pagination[data-compact] span { width: min(24px, 5vw); }
+  .pagination[data-compact] button:disabled { opacity: 1; }
+}

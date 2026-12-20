@@ -6,20 +6,23 @@ type PaginationProps = {
   label: string
   page: number
   pageCount: number
-  onChange: (page: number) => void
+  onChange: (page: number, direction?: -1 | 1) => void
   loop?: boolean
+  compact?: boolean
 }
 
-export function Pagination({ label, page, pageCount, onChange, loop = false }: PaginationProps) {
+export function Pagination({ label, page, pageCount, onChange, loop = false, compact = false }: PaginationProps) {
   if (pageCount < 2) return null
-  const pages = pageCount <= 5
+  const pages = compact && pageCount > 3
+    ? [1, Math.max(2, Math.min(page, pageCount - 1)), pageCount]
+    : pageCount <= 5
     ? Array.from({ length: pageCount }, (_, index) => index + 1)
     : [1, ...[page - 1, page, page + 1].filter(number => number > 1 && number < pageCount), pageCount]
 
   return (
-    <nav className="pagination" aria-label={label}>
+    <nav className="pagination" data-compact={compact || undefined} aria-label={label}>
       <button className="button-feedback" type="button" aria-label="Предыдущая страница" disabled={!loop && page === 1}
-        onClick={() => onChange(page === 1 ? pageCount : page - 1)}>
+        onClick={() => onChange(page === 1 ? pageCount : page - 1, -1)}>
         <img src={chevron} alt="" className="-rotate-90" />
       </button>
       <div>
@@ -34,7 +37,7 @@ export function Pagination({ label, page, pageCount, onChange, loop = false }: P
         ))}
       </div>
       <button className="button-feedback" type="button" aria-label="Следующая страница" disabled={!loop && page === pageCount}
-        onClick={() => onChange(page === pageCount ? 1 : page + 1)}>
+        onClick={() => onChange(page === pageCount ? 1 : page + 1, 1)}>
         <img src={chevron} alt="" className="rotate-90" />
       </button>
     </nav>

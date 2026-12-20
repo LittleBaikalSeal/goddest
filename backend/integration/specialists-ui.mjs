@@ -16,7 +16,7 @@ test('Specialist editor, video, carousel and mobile catalogue', async t => {
   for (const page of [admin,site]) {
     page.setDefaultTimeout(6000)
     page.on('pageerror',error=>errors.push(error.message))
-    await page.route('https://**',route=>route.abort())
+    await page.route(/^https:/,route=>route.abort())
   }
   await admin.addInitScript(initData => {
     window.Telegram = { WebApp:{ initData, colorScheme:'light', ready(){}, expand(){}, onEvent(){}, offEvent(){},
@@ -52,7 +52,8 @@ test('Specialist editor, video, carousel and mobile catalogue', async t => {
   await button('Опубликовать').waitFor()
   assert.equal(await publicRow(),undefined)
   await button('Опубликовать').click()
-  await button('Скрыть').waitFor()
+  const actions = admin.locator('summary').filter({hasText:'Другие действия'})
+  await actions.waitFor()
   const first = await publicRow()
   assert.ok(first.video)
   const range = await fetch(origin+first.video,{headers:{Range:'bytes=0-31'}})
@@ -80,17 +81,19 @@ test('Specialist editor, video, carousel and mobile catalogue', async t => {
     await site.getByText(surname,{exact:false}).first().waitFor({state:'hidden'})
   }
   await site.setViewportSize({width:390,height:844})
-  await site.locator('.specialist-catalogue .specialist-intro > h3').filter({hasText:surname}).waitFor()
+  await site.locator('.specialist-showcase .specialist-home-header h3').filter({hasText:surname}).waitFor()
   assert.ok(await site.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
-  await button('Скрыть').click()
+  await actions.click()
+  await button('Снять с публикации').click()
+  await admin.getByRole('dialog').getByRole('button',{name:'Снять с публикации'}).click()
   await button('Опубликовать').waitFor()
   assert.equal(await publicRow(),undefined)
   for (const url of [row.portrait,row.video]) assert.equal((await fetch(origin+url)).status,404)
   await button('Убрать видео').click()
   await button('Сохранить').click()
   await admin.getByText('Карточка сохранена.').waitFor()
-  admin.once('dialog',dialog=>dialog.accept())
-  await button('Удалить специалиста').click()
+  await button('Удалить').click()
+  await admin.getByRole('dialog').getByRole('button',{name:'Удалить'}).click()
   await button('Добавить специалиста').waitFor()
   assert.equal((await fetch(origin+'/api/admin/v1/specialists/'+row.id,{headers:{authorization:auth(1)}})).status,404)
   assert.deepEqual(errors,[])

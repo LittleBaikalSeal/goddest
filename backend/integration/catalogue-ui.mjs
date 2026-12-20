@@ -13,7 +13,7 @@ test('Services and prices from mobile Mini App to public site', async (t) => {
   for (const page of [admin, site]) {
     page.setDefaultTimeout(6000)
     page.on('pageerror', (error) => errors.push(error.message))
-    await page.route('https://**', (route) => route.abort())
+    await page.route(/^https:/, (route) => route.abort())
   }
   await admin.addInitScript((initData) => {
     window.Telegram = {
@@ -46,7 +46,6 @@ test('Services and prices from mobile Mini App to public site', async (t) => {
     await admin.locator('summary').filter({ hasText: 'Другие действия' }).waitFor()
     await button('← Назад').click()
   }
-  admin.on('dialog', (dialog) => dialog.accept())
   await admin.goto(origin + '/admin/')
   await admin.locator('#services').click()
   await button('Категории').click()
@@ -55,7 +54,7 @@ test('Services and prices from mobile Mini App to public site', async (t) => {
   await save()
   await publish()
   await button('← Назад').click()
-  await button('+ Добавить услугу').click()
+  await button('Добавить услугу').click()
   await field('Название').fill('Услуга ' + token)
   await admin.getByLabel('Категория').selectOption({ label: token })
   const codeField = field('Медицинский код')
@@ -95,7 +94,9 @@ test('Services and prices from mobile Mini App to public site', async (t) => {
     assert.match(await site.locator('.consultation-price').innerText(), amount)
     assert.deepEqual(await site.locator('.consultation-code').allTextContents(), code ? [code] : [])
     // The uploaded solid green photo has no transparent background.
-    await site.locator('.consultation-doctor img').waitFor()
+    const photo = site.locator('.service-hero-photo img')
+    await photo.waitFor()
+    assert.ok((await photo.getAttribute('src')).includes(item.heroImageId))
     await site.locator('.consultation-portraits img').evaluateAll((images) => Promise.all(images.map((el) => el.decode())))
   }
   await check(/1\s234,56/, 'B01.008.003')
@@ -113,9 +114,11 @@ test('Services and prices from mobile Mini App to public site', async (t) => {
   }
   const remove = async () => {
     await fold('Другие действия')
-    await button('Скрыть').click()
+    await button('Снять с публикации').click()
+    await admin.getByRole('dialog').getByRole('button', { name: 'Снять с публикации' }).click()
     await button('Опубликовать').waitFor()
     await button('Удалить').click()
+    await admin.getByRole('dialog').getByRole('button', { name: 'Удалить' }).click()
     await button('Удалить').waitFor({ state: 'hidden' })
   }
   await admin.getByText('Услуга ' + token, { exact: true }).click()

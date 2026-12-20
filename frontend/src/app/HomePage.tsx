@@ -17,7 +17,7 @@ export default function HomePage() {
       {desktop && <div className="home-header"><Header /></div>}
       <main>
         <Hero header={!desktop && <Header />} />
-        <Works showcase={desktop} />
+        <Works showcase />
         <Specialists />
         <Services />
         <Reviews homeDesktop={desktop} />

@@ -8,9 +8,6 @@
   border-radius: var(--radius-figma-max);
   font: var(--font-weight-figma-semibold) clamp(14px, .8333vw, 16px)/1.25 var(--font-figma-base), sans-serif;
 }
-@media (width < 960px) {
-  .interior-button:not(.interior-button-fixed):hover { opacity: .8; }
-}
 @media (min-width: 960px) {
   .interior-button { letter-spacing: var(--tracking-figma-button-large); }
 }

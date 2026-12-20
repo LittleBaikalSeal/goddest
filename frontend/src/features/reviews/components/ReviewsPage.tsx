@@ -1,10 +1,12 @@
 import { matchesSearch, searchText, searchTerms } from '../../../../../shared/search.mjs'
 import { useDesktop } from '../../../shared/hooks/useDesktop'
 import { useMemo, useRef, useState } from 'react'
+import { useCarouselDrag } from '../../../shared/hooks/useCarouselDrag'
 import { pinnedFirst, type Review } from '../data'
 import { useSpecialists } from '../../specialists/site'
-import { useServices } from '../../services'
-import { CatalogueIntro, PageHeading } from '../../../shared/ui/PageHeading'
+import { useCatalogue } from '../../services'
+import { CatalogueIntro } from '../../../shared/ui/PageHeading'
+import { CategoryFilters } from '../../../shared/ui/CategoryFilters'
 import { CatalogueMessage, CatalogueToolbar } from '../../../shared/ui/CatalogueToolbar'
 import { usePublishedReviews } from '../usePublishedReviews'
 import { ReviewCard, ReviewSource, ReviewStars } from './ReviewCard'
@@ -17,22 +19,23 @@ import prodoctorov from '../assets/prodoctorov.svg'
 import './Reviews.css'
 import './ReviewsPage.css'
 
-const pageSize = 9
-
 export function ReviewsPage() {
-  const services = useServices()
+  const { services, 'service-categories': categories } = useCatalogue()
   const desktop = useDesktop()
+  const pageSize = desktop ? 9 : 2
   const specialistProfiles = useSpecialists()
-  const { items, error, retry } = usePublishedReviews(desktop)
+  const { items, error, retry } = usePublishedReviews()
   const [query, setQuery] = useState('')
   const [person, setPerson] = useState('')
   const [service, setService] = useState('')
+  const [category, setCategory] = useState('')
   const dialog = useRef<HTMLDialogElement>(null)
   const [selected, setSelected] = useState<Review | null>(null)
   const [photo, setPhoto] = useState('')
   const photoDialog = useRef<HTMLDialogElement>(null)
   const [page, setPage] = useState(1)
 
+  const categoryServices = !desktop && category ? services.filter(item => item.categoryId === category) : null
   const terms = searchTerms(query)
   const indexed = useMemo(() => {
     const people = new Map(specialistProfiles.map(p => [p.id, p.surname + ' ' + p.given]))
@@ -44,6 +47,7 @@ export function ReviewsPage() {
     }))
   }, [items, specialistProfiles, services])
   const matching = indexed.filter(({ review, text }) =>
+    (!categoryServices || categoryServices.some(item => review.serviceIds.includes(item.id))) &&
     (!person || review.specialistIds.includes(person)) &&
     (!service || review.serviceIds.includes(service)) &&
     matchesSearch(text, terms)
@@ -61,44 +65,64 @@ export function ReviewsPage() {
     { name: 'ПроДокторов', href: 'https://prodoctorov.ru/ulyanovsk/set/4683-kosmetologiya-_boginya/', logo: <img src={prodoctorov} alt="ПроДокторов" /> },
   ]
 
-  const platforms = <div className="review-platform-stage interior-content"><ul className="review-platforms" aria-label="Площадки отзывов">
-      {providers.map(({ name, href, logo, reviews }) => {
+  const { deck, gestures } = useCarouselDrag(desktop ? 0 : providers.length, width => -194 / width, {
+    mouseDrag: true,
+    motion: {
+      draw: (element, position) => element.style.setProperty('--platform-drag', String(position % providers.length)),
+      renderKey: () => 0,
+    },
+  })
+
+  const platforms = <div className="review-platform-stage interior-content" ref={deck} {...(!desktop && gestures)}>
+    <ul className="review-platforms" aria-label="Площадки отзывов">
+      {providers.map(({ name, href, logo, reviews }, index) => {
         const rating = reviews?.length ? reviews.reduce((sum, review) => sum + review.rating, 0) / reviews.length : 4.7
-        const content = <><span className="platform-logo">{logo}</span>
-          <div className="platform-rating" title={reviews?.length ? 'Средняя оценка опубликованных отзывов' : 'Оценка из макета'}><span>{rating.toLocaleString('ru', { maximumFractionDigits: 1 })}</span><ReviewStars rating={rating} /></div>
-        </>
-        return <li key={name}>{desktop ? (
-          <a href={href} target="_blank" rel="noopener noreferrer" aria-label={`Отзывы о клинике на ${name} (новая вкладка)`}>
-            {content}
+        return <li key={name}>
+          <a href={href} target="_blank" rel="noopener noreferrer" aria-label={`Отзывы о клинике на ${name} (новая вкладка)`}
+            draggable={desktop} onFocus={() => deck.current?.style.setProperty('--platform-focus', String(index))}>
+            <span className="platform-logo">{logo}</span>
+            <div className="platform-rating" title={reviews?.length ? 'Средняя оценка опубликованных отзывов' : 'Оценка из макета'}><span>{rating.toLocaleString('ru', { maximumFractionDigits: 1 })}</span><ReviewStars rating={rating} /></div>
           </a>
-        ) : content}</li>
+        </li>
       })}
     </ul></div>
 
   return <>
-    {desktop ? <CatalogueIntro title="Отзывы" subtitle="Оценки" description="Ваши слова — наша лучшая награда">{platforms}</CatalogueIntro> : <>{platforms}<PageHeading title="Отзывы" subtitle="Оценки" /></>}
-    <section className="catalogue-content review-catalogue" aria-label="Опубликованные отзывы">
-      <CatalogueToolbar wideSearch label="Найти отзыв" query={query} onChange={value => { setQuery(value); setPage(1) }}>
-        <div className="review-filters">
-          <label className="catalogue-select">Специалист<select data-muted={!person} value={person} onChange={event => { setPerson(event.target.value); setPage(1) }}>
+    <CatalogueIntro spacious={!desktop} title="Отзывы" subtitle="Оценки" description="Ваши слова — наша лучшая награда">{platforms}</CatalogueIntro>
+    <section className="catalogue-content review-catalogue" aria-label="Опубликованные отзывы" aria-busy={!items && !error}>
+      <CatalogueToolbar wideSearch={desktop} label="Найти отзыв" query={query} onChange={value => { setQuery(value); setPage(1) }}>
+        <div className="review-filters" role={desktop ? undefined : 'group'} aria-label={desktop ? undefined : 'Фильтры отзывов'}>
+          {!desktop && categories.length > 0 && <CategoryFilters label="Категории услуг" categories={['', ...categories.map(c => c.id)]}
+            getLabel={id => categories.find(c => c.id === id)?.title ?? 'Все'} active={category}
+            onChange={id => { setCategory(id); setService(''); setPage(1) }} />}
+          <label className="catalogue-select"><span>Специалист</span><select data-muted={!person} value={person} onChange={event => { setPerson(event.target.value); setPage(1) }}>
             <option value="">Все</option>
             {specialistProfiles.map(p => <option key={p.id} value={p.id}>{p.surname} {p.given}</option>)}
           </select></label>
-          <label className="catalogue-select">Услуга<select data-muted={!service} value={service} onChange={event => { setService(event.target.value); setPage(1) }}>
+          <label className="catalogue-select"><span>Услуга</span><select data-muted={!service} value={service} onChange={event => {
+            const value = event.target.value
+            if (value) setCategory('')
+            setService(value)
+            setPage(1)
+          }}>
             <option value="">Все</option>
             {services.map(s => <option key={s.id} value={s.id}>{s.title}</option>)}
           </select></label>
         </div>
       </CatalogueToolbar>
       {error && <CatalogueMessage>Не удалось обновить отзывы. <button className="button-feedback underline" onClick={retry}>Повторить</button></CatalogueMessage>}
-      <div className="review-catalogue-grid">
-        {matching.slice((current - 1) * pageSize, current * pageSize).map(review => <div className="review-tile" key={review.id}>
-          <div><ReviewCard review={review} pinned={desktop && !!review.pinPosition} /></div>
-          <button className="review-open button-feedback" aria-label={`Открыть отзыв: ${review.author}`} onClick={() => { setSelected(review); dialog.current?.showModal() }} />
-        </div>)}
+      <div className="review-catalogue-grid reviews-mobile">
+        {matching.slice((current - 1) * pageSize, current * pageSize).map(review => {
+          const specialist = !desktop && specialistProfiles.find(profile => review.specialistIds.includes(profile.id))
+          return <div className="review-tile" key={review.id}>
+            <ReviewCard review={review} pinned={desktop && !!review.pinPosition}
+              specialistName={specialist ? `${specialist.surname} ${specialist.given}` : undefined} />
+            <button className="review-open button-feedback" aria-label={`Открыть отзыв: ${review.author}`} onClick={() => { setSelected(review); dialog.current?.showModal() }} />
+          </div>
+        })}
       </div>
       {!error && !matching.length && <CatalogueMessage>{items ? 'Отзывы не найдены.' : 'Загружаем отзывы…'}</CatalogueMessage>}
-      <Pagination label="Страницы отзывов" page={current} pageCount={last} onChange={setPage} />
+      <Pagination compact={!desktop} label="Страницы отзывов" page={current} pageCount={last} onChange={setPage} />
       <ReviewsDialog ref={dialog} title="Отзыв" onClose={() => setSelected(null)}>
         {selected && <ReviewCard review={selected} full onOpenPhoto={url => { setPhoto(url); photoDialog.current?.showModal() }} />}
       </ReviewsDialog>

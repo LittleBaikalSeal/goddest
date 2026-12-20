@@ -21,6 +21,7 @@
   background: var(--color-primary-dark);
 }
 .site-search input { min-width: 0; flex: 1; text-transform: uppercase; }
+.site-search input:focus::placeholder { opacity: 0; }
 .site-search input::placeholder {
   color: var(--color-primary-dark);
   opacity: var(--figma-Opacity-hint);
@@ -31,7 +32,6 @@
 @media (min-width: 960px) {
   .site-search { padding-right: var(--spacing-figma-2xl); }
   .site-search input:focus { outline: none; }
-  .site-search input:focus::placeholder { opacity: 0; }
   .site-search:not([data-wide]) {
     width: clamp(296px, 19.375vw, 372px);
     gap: var(--spacing-figma-m);

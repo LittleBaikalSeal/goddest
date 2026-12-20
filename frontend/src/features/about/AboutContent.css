@@ -1,0 +1,34 @@
+.about-carousel { min-width: 0; isolation: isolate; }
+.about-carousel:focus-visible { outline: 2px solid var(--color-primary-dark); outline-offset: 6px; }
+.about-carousel-deck { position: relative; width: 100%; height: 100%; touch-action: pan-y pinch-zoom; }
+.about-carousel-slide { position: absolute; inset: 0; }
+.about-carousel-arrows {
+  position: absolute;
+  inset: 50% var(--glass-arrow-frame-inset, -19px) auto;
+  display: flex;
+  justify-content: space-between;
+  translate: 0 -50%;
+  pointer-events: none;
+}
+
+.about-diplomas .about-carousel-deck { overflow: clip; }
+.about-diplomas .about-carousel-slide a { width: 100%; height: 100%; }
+.about-diplomas .about-carousel-slide a:focus-visible { outline: 2px solid currentColor; outline-offset: -6px; }
+@media (min-width: 960px) {
+  .about-diplomas .about-carousel-deck { border-radius: 96em; background: var(--color-secondary-surface); }
+  .about-diplomas .about-carousel-slide a { display: block; }
+  .about-diplomas .about-carousel-slide img { display: block; width: 100%; height: 100%; object-fit: cover; }
+}
+
+.about-shop, .about-care-price { border-radius: var(--radius-figma-max); color: var(--color-primary-white); background: var(--color-primary-dark); }
+.about-shop {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-figma-xl);
+  padding: var(--spacing-figma-x0) var(--spacing-figma-x0) var(--spacing-figma-x0) var(--spacing-figma-2xl);
+  font: var(--font-weight-figma-semibold) var(--text-figma-button-large)/var(--leading-figma-button-large) var(--font-figma-base), sans-serif;
+  letter-spacing: var(--tracking-figma-button-large);
+  text-transform: uppercase;
+}
+.about-shop span { display: grid; place-items: center; width: 52px; aspect-ratio: 1; border-radius: 50%; background: var(--color-primary-white); }
+.about-shop img { width: 24px; height: 24px; }

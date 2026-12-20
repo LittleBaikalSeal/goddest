@@ -34,3 +34,16 @@
   .interior-page > main:has(> .catalogue-intro) { padding-top: var(--intro-gap); }
   .interior-page > main > .catalogue-intro { margin-bottom: calc(-1 * var(--intro-gap)); }
 }
+
+@media (width < 960px) {
+  .interior-page[data-catalogue] > main:has(.catalogue-intro) {
+    padding-top: var(--spacing-figma-xl);
+  }
+  .interior-page[data-catalogue] > main > .catalogue-intro {
+    margin-bottom: calc(var(--spacing-figma-xl) - var(--page-gap));
+  }
+  .interior-page[data-catalogue] .catalogue-content {
+    --edge: calc((100vw - var(--mobile-content-width)) / 2);
+    margin-inline: var(--edge);
+  }
+}

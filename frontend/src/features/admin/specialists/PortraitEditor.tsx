@@ -47,10 +47,9 @@ export function PortraitEditor({ data, photo, tags, id, people, onChange }: Prop
   // Keep the neighbouring photo URL alive when switching to the single-card preview.
   const neighbour = !others.length ? undefined : others[(index + (role === 'secondary' ? others.length-1 : 0)) % others.length]
   const adjacent = useAdminImage(neighbour?.portraitId ? '/v1/media/'+neighbour.portraitId+'/portrait' : undefined)
-  const other = !catalogue && neighbour && adjacent?.src ? profile(neighbour,adjacent.src,neighbour.tags,neighbour.id) : undefined
+  const other = desktop && !catalogue && neighbour && adjacent?.src ? profile(neighbour,adjacent.src,neighbour.tags,neighbour.id) : undefined
   const self = profile(data,photo,tags,id)
   const secondary = role === 'secondary'
-  const mobileCard = catalogue && !desktop
 
   // Mount immediately in the same-origin frame. Reusing the loaded CSS avoids a
   // second stylesheet request and a zero-height preview while waiting for load.
@@ -104,28 +103,28 @@ export function PortraitEditor({ data, photo, tags, id, people, onChange }: Prop
     <label className="work-field">Предпросмотр
       <select value={role} onChange={e=>setRole(e.target.value as PortraitRole)}>
         <option value="primary">Главная · основной</option>
-        {!!others.length && <option value="secondary">Главная · следующий</option>}
+        {desktop && !!others.length && <option value="secondary">Главная · следующий</option>}
         <option value="catalogue">Специалисты</option>
       </select>
     </label>
-    <PhotoViewport desktop={desktop} setDesktop={setDesktop} />
+    <PhotoViewport desktop={desktop} setDesktop={value => {
+      if (!value && secondary) setRole('primary')
+      setDesktop(value)
+    }} />
     {secondary && adjacent?.error && <p role="alert">{adjacent.error}</p>}
     <div ref={holder} role="group" tabIndex={0} aria-label="Положение портрета"
       className="relative w-full touch-none cursor-grab overflow-hidden rounded-xl select-none active:cursor-grabbing"
       style={{height:height*ratio,visibility:secondary && !other ? 'hidden' : undefined}} {...gestures}>
-      {/* Transform scaling mirrors the edges of the mobile card's backdrop blur in Chromium. */}
       <iframe ref={mountFrame} title="Предпросмотр портрета" tabIndex={-1}
         className="pointer-events-none absolute top-0 left-1/2 origin-top"
-        style={{width:viewport,height,maxWidth:'none',zoom:mobileCard ? ratio : 1,
-          transform:mobileCard ? 'translateX(-50%)' : 'translateX(-50%) scale('+ratio+')'}} />
+        style={{width:viewport,height,maxWidth:'none',transform:'translateX(-50%) scale('+ratio+')'}} />
     </div>
-    {doc && createPortal(<div inert className={catalogue ? 'interior-page' : 'home-page'}>
+    {doc && createPortal(<div inert data-catalogue={catalogue || undefined} className={catalogue ? 'interior-page' : 'home-page'}>
       <main>
-        <section className={mobileCard ? 'specialist-catalogue' : catalogue ? 'specialist-showcase' : 'specialists'}>
+        <section className={catalogue ? 'specialist-showcase relative isolate' : 'specialists'}>
           <SpecialistStage stage={stage} profile={secondary && other ? other : self}
             next={secondary ? self : other} showcase={catalogue} desktopHome={desktop && !catalogue}
-            side={mobileCard ? index%2 ? 'right' : 'left' : undefined}
-            advance={!mobileCard && (others.length || secondary) ? noop : undefined} />
+            mobile={!desktop} advance={others.length ? noop : undefined} />
         </section>
       </main>
     </div>,doc.body)}

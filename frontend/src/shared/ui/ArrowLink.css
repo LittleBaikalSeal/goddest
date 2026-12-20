@@ -26,10 +26,13 @@
 .arrow-link[data-light="true"] { color: var(--color-primary-dark); background: var(--color-primary-white); }
 @media (min-width: 960px) {
   .arrow-link { min-width: 13.875em; }
-  :is(a, button:enabled):is(:hover, :active, :focus-visible) .arrow-icon { rotate: 45deg; }
-  @media (prefers-reduced-motion: no-preference) {
-    .arrow-icon { transition: rotate 200ms ease; }
-  }
+}
+:is(a, button:enabled):is(:active, [data-touch-pressed], :focus-visible) .arrow-icon { rotate: 45deg; }
+@media (hover: hover) {
+  :is(a, button:enabled):hover .arrow-icon { rotate: 45deg; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .arrow-icon { transition: rotate 200ms ease; }
 }
 @media (max-width: 1279px) {
   .section-actions .arrow-link { height: 44px; font-size: var(--text-figma-button-medium); gap: var(--spacing-figma-l); }

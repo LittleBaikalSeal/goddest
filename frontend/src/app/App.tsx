@@ -1,3 +1,5 @@
+import './layout/MobilePage.css'
+import { useTouchFeedback } from '../shared/hooks/useTouchFeedback'
 import { lazy, useLayoutEffect } from 'react'
 import { ChunkBoundary } from '../shared/ui/ChunkBoundary'
 import { InteriorPage } from './layout/InteriorPage'
@@ -21,6 +23,7 @@ function CurrentPage() {
 }
 
 export default function App() {
+  useTouchFeedback()
   return (
     <ChunkBoundary className="grid min-h-dvh place-content-center gap-6 text-center">
       <CurrentPage />

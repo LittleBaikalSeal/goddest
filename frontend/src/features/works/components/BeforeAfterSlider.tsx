@@ -1,5 +1,5 @@
 
-import { useId, useRef, useState } from 'react'
+import { Fragment, useId, useRef, useState } from 'react'
 import { frameAspectRatio } from '../../../../../shared/work-frame.mjs'
 import { FramedPhoto, type FramedImage } from './FramedPhoto'
 import { GlassSurface } from './GlassSurface'
@@ -16,7 +16,7 @@ type BeforeAfterProps = {
   onComparisonChange?: (value: number) => void
   preview?: boolean
   liveGlass?: boolean
-  variant?: 'default' | 'grid' | 'showcase'
+  variant?: 'default' | 'grid' | 'showcase' | 'vertical'
 }
 
 function hasCrop(photo: string | FramedImage) {
@@ -40,6 +40,9 @@ export function BeforeAfterSlider({
   const position = comparison ?? localPosition
   const captionId = useId()
   const figure = useRef<HTMLElement>(null)
+  const vertical = variant === 'vertical'
+  const PhotoFrame = vertical ? 'div' : Fragment
+  const clipPath = vertical ? `inset(0 0 ${100 - position}% 0)` : `inset(0 ${100 - position}% 0 0)`
   const isGrid = variant !== 'default'
 
   // Keep the pair aligned if either photo was framed in the editor.
@@ -55,32 +58,30 @@ export function BeforeAfterSlider({
       style={isGrid ? undefined : { aspectRatio: frameAspectRatio }}
       className="before-after relative isolate w-full overflow-hidden rounded-[min(5vw,96px)] bg-primary-brand"
     >
-      {/* Фотография ДО — справа */}
-      {typeof before === 'string' ? <img
-        src={before}
-        alt={`${title}: до процедуры`}
-        loading={lazy ? 'lazy' : 'eager'}
-        decoding="async"
-        draggable={false}
-        className="before-after__image before-after__image--before"
-      /> : <FramedPhoto photo={before} alt={`${title}: до процедуры`} lazy={lazy} grid={variant === 'grid'} />}
+      <PhotoFrame {...(vertical ? { className: 'before-after__photos' } : {})}>
+        {typeof before === 'string' ? <img
+          src={before}
+          alt={`${title}: до процедуры`}
+          loading={lazy ? 'lazy' : 'eager'}
+          decoding="async"
+          draggable={false}
+          className="before-after__image before-after__image--before"
+        /> : <FramedPhoto photo={before} alt={`${title}: до процедуры`} lazy={lazy} grid={variant === 'grid'} />}
 
-      {/* Фотография ПОСЛЕ — слева */}
-      {typeof after === 'string' ? <img
-        src={after}
-        alt={`${title}: после процедуры`}
-        loading={lazy ? 'lazy' : 'eager'}
-        decoding="async"
-        draggable={false}
-        className="before-after__image before-after__image--after"
-        style={{
-          clipPath: `inset(0 ${100 - position}% 0 0)`,
-        }}
-      /> : (
-        <div data-photo-layer className="pointer-events-none absolute inset-0" style={{ clipPath: `inset(0 ${100 - position}% 0 0)` }}>
-          <FramedPhoto photo={after} alt={`${title}: после процедуры`} lazy={lazy} grid={variant === 'grid'} />
-        </div>
-      )}
+        {typeof after === 'string' ? <img
+          src={after}
+          alt={`${title}: после процедуры`}
+          loading={lazy ? 'lazy' : 'eager'}
+          decoding="async"
+          draggable={false}
+          className="before-after__image before-after__image--after"
+          style={{ clipPath }}
+        /> : (
+          <div data-photo-layer className="pointer-events-none absolute inset-0" style={{ clipPath }}>
+            <FramedPhoto photo={after} alt={`${title}: после процедуры`} lazy={lazy} grid={variant === 'grid'} />
+          </div>
+        )}
+      </PhotoFrame>
 
       {/* Затемнение снизу */}
       <div
@@ -124,7 +125,7 @@ export function BeforeAfterSlider({
       <div
         aria-hidden="true"
         className="pointer-events-none absolute inset-y-0 z-20 -translate-x-1/2 w-[2px] before-after__divider"
-        style={{ left: `${position}%` }}
+        style={vertical ? { top: `${position}%` } : { left: `${position}%` }}
       >
         {variant !== 'grid' && <span className="before-after__handle absolute left-1/2 top-1/2 flex -translate-x-1/2 -translate-y-1/2 items-center justify-center">
           {liveGlass && <GlassSurface source={figure} variant="handle" />}
@@ -134,6 +135,8 @@ export function BeforeAfterSlider({
 
       {/* Невидимый интерактивный ползунок */}
       {!preview && <input
+        onPointerDown={vertical ? event => event.stopPropagation() : undefined}
+        aria-orientation={vertical ? "vertical" : "horizontal"}
         className="before-after-range absolute inset-0 z-30 m-0 size-full cursor-ew-resize opacity-0"
         type="range"
         min="0"
