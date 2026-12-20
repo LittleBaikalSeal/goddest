@@ -2,9 +2,9 @@
 services:
   postgres:
     networks: [private, local]
-    ports: ["127.0.0.1:55432:5432"]
+    ports: ["127.0.0.1:${LOCAL_PG_PORT:-55432}:5432"]
   minio:
     networks: [private, local]
-    ports: ["127.0.0.1:59000:9000"]
+    ports: ["127.0.0.1:${LOCAL_MINIO_PORT:-59000}:9000"]
 networks:
   local: {}
