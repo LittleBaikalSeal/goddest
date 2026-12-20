@@ -12,8 +12,56 @@
   .catalogue-toolbar { flex-direction: column-reverse; }
 }
 
-.catalogue-message { padding: var(--spacing-figma-4xl) var(--spacing-figma-l); text-align: center; color: #1f1f1f99; }
+.catalogue-message { padding: var(--spacing-figma-4xl) var(--spacing-figma-l); text-align: center; color: color-mix(in srgb, var(--color-primary-dark) var(--figma-Opacity-secondary), transparent); }
 
 @media (min-width: 960px) {
-  .catalogue-toolbar > [role="group"] { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+  .catalogue-toolbar > [role="group"] { flex: 1; min-width: 0; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+  .catalogue-toolbar > [role="group"] button { white-space: nowrap; }
+}
+
+.catalogue-select {
+  display: grid;
+  position: relative;
+  min-width: 0;
+  gap: var(--spacing-figma-s);
+  font: var(--font-weight-figma-regular) var(--text-figma-body-medium)/var(--leading-figma-body-medium) var(--font-figma-base), sans-serif;
+}
+.catalogue-select select {
+  appearance: none;
+  width: 100%;
+  min-width: 0;
+  height: 52px;
+  padding-inline: var(--spacing-figma-2xl) var(--spacing-figma-4xl);
+  border: 1px solid var(--color-primary-dark);
+  border-radius: var(--radius-figma-max);
+  font-size: var(--text-figma-button-medium);
+  cursor: pointer;
+}
+.catalogue-select::after {
+  content: '';
+  position: absolute;
+  right: var(--spacing-figma-m);
+  bottom: var(--spacing-figma-l);
+  width: 20px;
+  height: 20px;
+  background: currentColor;
+  mask: url('../assets/chevron-up.svg') center / contain no-repeat;
+  rotate: 180deg;
+  pointer-events: none;
+}
+.catalogue-select select[data-muted="true"] {
+  color: color-mix(in srgb, var(--color-primary-dark) var(--figma-Opacity-hint), transparent);
+}
+.catalogue-select :is(option, optgroup) { color: var(--color-primary-dark); }
+@media (min-width: 960px) {
+  .catalogue-select { text-transform: uppercase; }
+  .catalogue-select select {
+    font-weight: var(--font-weight-figma-medium);
+    line-height: var(--leading-figma-button-medium);
+    letter-spacing: var(--tracking-figma-button-medium);
+    text-transform: uppercase;
+  }
+}
+@media (max-width: 959px) {
+  .catalogue-select::after { width: 16px; height: 16px; right: 16px; bottom: 18px; }
 }

@@ -49,7 +49,5 @@
 
   .works-catalogue .catalogue-toolbar {
     align-items: center;
-    --search-padding-end: var(--spacing-figma-2xl);
-    --search-icon-size: 38px;
   }
 }

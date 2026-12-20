@@ -8,7 +8,7 @@ import type { Client } from 'minio'
 import type { Pool } from 'pg'
 import { logger } from '../../logger.js'
 
-export type Media = { pool: Pool; storage: Client; bucket: string; tmpDir: string }
+export type Media = { pool: Pool; storage: Client; bucket: string; tmpDir: string; onVideoQueued?: () => void }
 export class MediaError extends Error {
   constructor(public status: number, public code: string, message: string, public currentRevision?: string) { super(message) }
 }

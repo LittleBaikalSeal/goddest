@@ -1,13 +1,15 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
+import { pagePaths } from '../../../../../shared/site-routes.mjs'
 import { SectionMarquee } from '../../../shared/ui/SectionMarquee'
 import { usePublishedReviews } from '../usePublishedReviews'
 import { reviewColumns, ribbonDuration, ribbonItems } from '../reviewRibbon'
 import { ReviewCard } from './ReviewCard'
+import { ReviewsDialog } from './ReviewsDialog'
 import { ReviewPhotoDialog } from './ReviewPhotoDialog'
 import './Reviews.css'
 
 export function Reviews({ homeDesktop = false }: { homeDesktop?: boolean }) {
-  const { items: reviews, error, retry } = usePublishedReviews()
+  const { items: reviews, error, retry } = usePublishedReviews(homeDesktop)
   const { items, duration } = useMemo(() => {
     const items = ribbonItems(reviews ?? [])
     return { items, duration: ribbonDuration(items, reviews ?? [], homeDesktop) }
@@ -112,13 +114,13 @@ export function Reviews({ homeDesktop = false }: { homeDesktop?: boolean }) {
         {!homeDesktop && <button type="button" className="reviews-pause" onClick={() => setPaused(value => !value)} aria-pressed={paused}>
           {paused ? 'Продолжить ленту' : 'Приостановить ленту'}
         </button>}
-        <button type="button" className="reviews-all" onClick={() => { setReading(true); dialog.current?.showModal() }}>Прочитать все отзывы</button>
+        {homeDesktop ? <a href={pagePaths.reviews} className="reviews-all">Прочитать все отзывы</a> :
+          <button type="button" className="reviews-all" onClick={() => { setReading(true); dialog.current?.showModal() }}>Прочитать все отзывы</button>}
       </>}
     </div>
-    <dialog ref={dialog} className="reviews-dialog" aria-labelledby="reviews-dialog-heading" onClose={() => { setReading(false); dialog.current?.querySelectorAll('video').forEach(video => video.pause()) }}>
-      <div className="reviews-dialog-header"><h2 id="reviews-dialog-heading">Отзывы</h2><form method="dialog"><button type="submit">Закрыть</button></form></div>
+    <ReviewsDialog ref={dialog} title="Отзывы" onClose={() => setReading(false)}>
       {reading && <div className="reviews-list">{reviews?.map(review => <ReviewCard key={review.id} review={review} full onOpenPhoto={openPhoto} />)}</div>}
-    </dialog>
+    </ReviewsDialog>
     <ReviewPhotoDialog ref={photoDialog} ribbon src={photo?.url} alt={photo?.alt} onClose={() => setPhoto(undefined)} />
   </section>
 }

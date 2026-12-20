@@ -1,10 +1,19 @@
 import type { DrawBackdrop } from '../../../shared/ui/glass/glassLens'
 
-export const drawPromotionBackdrop: DrawBackdrop = (ctx, stage, bounds) => {
-  const cards = [...stage.querySelectorAll<HTMLElement>('.promo-card')]
-    .sort((a, b) => Number(a.style.zIndex) - Number(b.style.zIndex))
-  for (const card of cards) {
-    const box = card.getBoundingClientRect()
+// Both arrows sample the same stage in a single animation frame.
+const frames = new WeakMap<HTMLElement, { time: number; cards: { card: HTMLElement; box: DOMRect }[] }>()
+
+export const drawPromotionBackdrop: DrawBackdrop = (ctx, stage, bounds, frameTime) => {
+  let frame = frames.get(stage)
+  if (!frame || frame.time !== frameTime) {
+    const cards = [...stage.querySelectorAll<HTMLElement>('.promo-card')]
+      .filter(card => card.style.opacity !== '0')
+      .sort((a, b) => Number(a.style.zIndex) - Number(b.style.zIndex))
+      .map(card => ({ card, box: card.getBoundingClientRect() }))
+    frame = { time: frameTime, cards }
+    frames.set(stage, frame)
+  }
+  for (const { card, box } of frame.cards) {
     if (box.right < bounds.left - bounds.width || box.left > bounds.right + bounds.width || !box.width) continue
     const style = getComputedStyle(card)
     ctx.save()

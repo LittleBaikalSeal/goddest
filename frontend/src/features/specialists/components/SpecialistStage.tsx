@@ -1,6 +1,6 @@
+import { ArrowLink } from '../../../shared/ui/ArrowLink'
 import { useRef } from 'react'
 import type { CSSProperties, RefObject } from 'react'
-import bookingArrow from '../../../shared/assets/booking-arrow.svg'
 import { SectionActions } from '../../../shared/ui/SectionActions'
 import { GlassIconButton } from '../../../shared/ui/glass/GlassIconButton'
 import type { SpecialistProfile, PortraitRole, Placement } from '../profiles'
@@ -23,57 +23,96 @@ function artwork(profile: SpecialistProfile) {
 function portraitStyle(profile: SpecialistProfile, role: PortraitRole, settings: PortraitSettings, fallback?: typeof catalogue[string], showcase = false) {
   const adjustment = profile.portraitPlacements?.[showcase ? 'catalogue' : role]
   const placement = settings[profile.surname]?.[role]
-  const frame = profile.homePortrait?.role === role ? profile.homePortrait : undefined
   const scale = (placement?.scale ?? 100) / 100
   const design = role === 'catalogue' ? (artwork(profile) ?? fallback)?.portrait : undefined
   return {
     translate: adjustment && `${adjustment.x}cqw ${adjustment.y}cqw`,
     scale: adjustment && adjustment.scale / 100,
     '--portrait-width': profile.portraitWidth * scale,
-    '--home-left': frame && `${frame.x / 19.2}cqw`,
-    '--home-top': frame && `${frame.y / 19.2}cqw`,
-    '--home-width': frame && `${frame.width * scale / 19.2}cqw`,
-    '--home-height': frame && `${frame.height * scale / 19.2}cqw`,
     '--catalogue-width': design && `${design.width * scale / 19.2}cqw`,
     '--catalogue-left': design && `${design.x / 19.2}%`,
     '--catalogue-top': design && `${design.y / 10.8}%`,
     '--face-offset': `-${profile.faceCenter}%`,
     marginLeft: `${placement?.x ?? 0}cqw`,
-    marginTop: `${placement?.y ?? 0}cqw`,
+    marginTop: placement && `${placement.y}cqw`,
   } as CSSProperties
 }
 
-function Portraits({ profile, next, settings, entering, finish, showcase }: {
+function desktopPortrait(profile: SpecialistProfile, role: 'primary' | 'secondary', settings: PortraitSettings, showcase: boolean) {
+  const design = artwork(profile)
+  const saved = showcase ? undefined : profile.homePortrait
+  // Older API frames start at the text column, 65px below the photo viewport.
+  const frame = (showcase ? design?.showcase : design?.home[role]) ?? (saved?.role === role
+    ? [saved.x, saved.y + 65, saved.width, saved.height] as const
+    : undefined)
+  if (!frame) return undefined
+  const [x, y, width, height] = frame
+  const scale = (settings[profile.surname]?.[role]?.scale ?? 100) / 100
+  return {
+    left: `${x / 19.2}cqw`,
+    top: `${y / 19.2}cqw`,
+    width: `${width * scale / 19.2}cqw`,
+    height: height && `${height * scale / 19.2}cqw`,
+    transformOrigin: 'top center',
+    transform: !showcase && design?.home.mirrored ? 'scaleX(-1)' : 'none',
+  }
+}
+
+function Portraits({ profile, next, settings, entering, finish, showcase, desktopHome }: {
+  desktopHome: boolean
   showcase: boolean
   profile: SpecialistProfile; next?: SpecialistProfile; settings: PortraitSettings
   entering?: boolean; finish?: () => void
 }) {
   const motion = finish ? 'portrait-exit' : entering ? 'portrait-enter' : ''
+  function portrait(person: SpecialistProfile, role: 'primary' | 'secondary') {
+    const style = portraitStyle(person, role, settings, undefined, showcase)
+    const frame = desktopHome || showcase ? desktopPortrait(person, role, settings, showcase) : undefined
+    return { style: { ...style, ...frame }, 'data-framed': desktopHome ? !!frame : person.homePortrait?.role === role }
+  }
   return <>
-    {next && <img className={`specialist-secondary ${motion}`} data-framed={next.homePortrait?.role === 'secondary'} style={portraitStyle(next, 'secondary', settings)}
+    {next && <img className={`specialist-secondary ${motion}`} {...portrait(next, 'secondary')}
       src={next.photo} alt="" loading={motion ? 'eager' : 'lazy'} />}
-    <img className={`specialist-primary ${motion}`} data-framed={profile.homePortrait?.role === 'primary'} style={portraitStyle(profile, 'primary', settings, undefined, showcase)}
+    <img className={`specialist-primary ${motion}`} {...portrait(profile, 'primary')}
       src={profile.photo} alt={finish ? '' : profile.surname + ' ' + profile.given}
       loading={motion ? 'eager' : 'lazy'} onAnimationEnd={finish} />
   </>
 }
 
-export function SpecialistStage({ profile, next, advance, outgoing, stage, side, showcase = false, settings = savedSettings }: {
+const tagOrder = ['Врач-косметолог', 'Косметолог', 'Педиатр', 'Дерматолог', 'Терапевт']
+
+function homeTags(tags: string[]) {
+  const rank = (tag: string) => {
+    const index = tagOrder.indexOf(tag)
+    return index < 0 ? tagOrder.length : index
+  }
+  const sorted = [...tags].sort((a, b) => rank(a) - rank(b))
+  if (sorted.length === 2 && sorted[0] === 'Косметолог' && sorted[1] === 'Медицинская сестра') {
+    return [sorted.join('- ')]
+  }
+  return sorted
+}
+
+export function SpecialistStage({ profile, next, advance, outgoing, stage, side, showcase = false, desktopHome = false, settings = savedSettings }: {
   profile: SpecialistProfile; next?: SpecialistProfile; advance?: (direction: -1 | 1) => void;
   outgoing?: { profile: SpecialistProfile; next?: SpecialistProfile; finish: () => void }
-  showcase?: boolean; stage: RefObject<HTMLDivElement | null>; side?: 'left' | 'right'; settings?: PortraitSettings
+  showcase?: boolean; desktopHome?: boolean; stage: RefObject<HTMLDivElement | null>; side?: 'left' | 'right'; settings?: PortraitSettings
 }) {
   const title = profile.surname + ' ' + profile.given
   const original = artwork(profile)
   const fallback = side === 'right' ? catalogue['Тегерлина'] : catalogue['Якубовская']
   const card = side ? original ?? fallback : undefined
-  const heading = card?.heading && original?.heading && [title, profile.given+' '+profile.surname].includes(original.heading.join(' '))
+  const heading = (card || desktopHome) && original?.heading && [title, profile.given+' '+profile.surname].includes(original.heading.join(' '))
     ? original.heading : [profile.surname, profile.given]
   const description = profile.description ?? original?.description ?? profile.tags?.join(', ')
   const tags = profile.tags ?? original?.tags.map(tag => tag.label) ?? []
   const player = useRef<HTMLDialogElement>(null)
   const clip = typeof profile.video === 'string' ? profile.video : undefined
-  const actions = <SectionActions title={title} description={description} />
+  const actions = (
+    <SectionActions title={title} description={description}>
+      <ArrowLink href="#booking">Записаться</ArrowLink>
+    </SectionActions>
+  )
 
   const video = (profile.video || original) && (
     <div className="specialist-video">
@@ -93,14 +132,14 @@ export function SpecialistStage({ profile, next, advance, outgoing, stage, side,
   if (!card) {
     return (
       <div ref={stage} className="specialists-stage specialists-stage--home">
-        {outgoing && <Portraits showcase={showcase} key={outgoing.profile.photo} {...outgoing} settings={settings} />}
-        <Portraits showcase={showcase} key={profile.photo} profile={profile} next={next} settings={settings} entering={!!outgoing} />
+        {outgoing && <Portraits showcase={showcase} desktopHome={desktopHome} key={outgoing.profile.photo} {...outgoing} settings={settings} />}
+        <Portraits showcase={showcase} desktopHome={desktopHome} key={profile.photo} profile={profile} next={next} settings={settings} entering={!!outgoing} />
         <div className="specialist-fade" aria-hidden="true" />
 
         <div className="specialist-home-left">
           <div className="specialist-home-header" aria-live={advance ? 'polite' : undefined}>
             <div className="specialist-home-tags">
-              {tags.map((role) => <span key={role}>{role}</span>)}
+              {(desktopHome && original ? homeTags(tags) : tags).map(role => <span key={role}>{role}</span>)}
             </div>
             <h3>{heading[0]}<br />{heading[1]}</h3>
           </div>
@@ -126,10 +165,9 @@ export function SpecialistStage({ profile, next, advance, outgoing, stage, side,
           </div>
         </div>
 
-        {advance && !next ? <div className="specialist-home-book">{actions}</div> : <a href="#booking" className="specialist-home-book">
-          <span>Записаться</span>
-          <span><img src={bookingArrow} alt="" width="24" height="24" /></span>
-        </a>}
+        {advance && !next
+          ? <div className="specialist-home-book">{actions}</div>
+          : <ArrowLink href="#booking" className="specialist-home-book">Записаться</ArrowLink>}
 
         {advance && (
           <>

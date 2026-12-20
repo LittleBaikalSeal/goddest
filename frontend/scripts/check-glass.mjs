@@ -57,10 +57,10 @@ await testLens.evaluate(() => window.glassLoss.restoreContext());
 await page.waitForFunction(() => document.querySelector('.lens canvas').dataset.ready === 'true');
 let publish;
 const published = new Promise(resolve => { publish = resolve });
-await page.route('**/api/works', async route => {
+await page.route('**/api/v1/works', async route => {
   await published;
   await route.fulfill({ json: Array.from({length: 8}, (_, index) => ({
-    id: `glass-test-${index}`, category: 'Консультации', title: `Проверка стекла ${index + 1}`,
+    id: `glass-test-${index}`, categoryId: 'consultations', category: 'Консультации', title: `Проверка стекла ${index + 1}`,
     before: '/src/features/works/assets/after.png', after: '/src/features/works/assets/before.png',
   })) });
 });
@@ -152,8 +152,8 @@ await page.emulateMedia({reducedMotion:'reduce'});await left.click();
 await waitForGrid(1);
 await page.locator('#works').screenshot({path:join(outputDir, 'works-mobile.png')});
 }
-await page.unroute('**/api/works');
-await page.route('**/api/works', route => route.abort());
+await page.unroute('**/api/v1/works');
+await page.route('**/api/v1/works', route => route.abort());
 await page.goto(`${baseUrl}/`);
 await works.getByText(/Не удалось обновить работы/).waitFor();
 assert.equal(await activeCard.count(), 0);

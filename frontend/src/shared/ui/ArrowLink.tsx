@@ -1,9 +1,18 @@
 import arrow from '../assets/booking-arrow.svg'
+import lightArrow from '../assets/booking-light.svg'
+import './ArrowLink.css'
 
-export function ArrowLink({ href, className, children }: { href: string; className: string; children: string }) {
+type ArrowLinkProps = { href: string; className?: string; light?: boolean; children: string }
+
+export function ArrowIcon({ light }: { light?: boolean }) {
+  return <img className="arrow-icon shrink-0" src={light ? lightArrow : arrow} alt="" width="24" height="24" />
+}
+
+export function ArrowLink({ href, className = '', light, children }: ArrowLinkProps) {
   return (
-    <a href={href} className={`flex items-center rounded-full bg-primary-dark font-semibold text-white ${className}`}>
-      {children} <span className="grid h-full aspect-square place-items-center rounded-full bg-white"><img src={arrow} alt="" width="24" height="24" /></span>
+    <a href={href} className={`arrow-link ${className}`} data-light={light}>
+      {children}
+      <span><ArrowIcon light={light} /></span>
     </a>
   )
 }

@@ -1,14 +1,26 @@
 import { useCarouselDrag } from '../../../shared/hooks/useCarouselDrag'
 import { useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
+import { ArrowLink } from '../../../shared/ui/ArrowLink'
 import { SectionActions } from '../../../shared/ui/SectionActions'
 import { SectionMarquee } from '../../../shared/ui/SectionMarquee'
 import { GlassArrows } from '../../../shared/ui/glass/GlassArrowButton'
-import { consultations } from '../data'
+import { useServices } from '../catalogue'
 import { servicePose, serviceScroll, serviceScrollDistance, serviceProgress } from '../serviceMotion'
 import { drawServiceBackdrop } from './drawServiceBackdrop'
 import './Services.css'
 
+type Card = { title: string; description: string; image: string; slug: string }
+
 export function Services() {
+  const cards = useServices().flatMap(s=>{
+    if (!s.cardImage || ['integrative','acne','trichology'].includes(s.slug)) return []
+    return [{title:s.cardTitle||s.title,description:s.summary,image:s.cardImage,slug:s.slug}]
+  })
+  // The original six-face carousel repeats hair removal after the massage card.
+  const repeat = cards.find(c=>c.slug==='hair-removal')
+  const massage = cards.findIndex(c=>c.slug==='massage-ulyanovsk')
+  if (repeat && massage===cards.indexOf(repeat)+1) cards.splice(massage+1,0,repeat)
+  if (!cards.length) return null
   return (
     <section
       id="services"
@@ -19,17 +31,18 @@ export function Services() {
         Услуги
       </h2>
       <SectionMarquee centered title="Услуги" subtitle="Инфо" />
-      <ServiceCarousel cards={consultations} />
+      <ServiceCarousel cards={cards} />
     </section>
   )
 }
 
-function ServiceCarousel({ cards }: { cards: typeof consultations }) {
+function ServiceCarousel({ cards }: { cards: Card[] }) {
   const scrollSection = useRef<HTMLDivElement>(null)
   const [progress, setProgress] = useState(0)
   const expanded = progress === 1
   const interactive = expanded
   const face = useRef<HTMLDivElement>(null)
+  const activeCard = useRef<HTMLAnchorElement>(null)
   const row = cards
   const count = row.length
   const { fold, rockingTime } = serviceScroll(progress)
@@ -46,6 +59,12 @@ function ServiceCarousel({ cards }: { cards: typeof consultations }) {
   const wrap = (index: number) => ((index % count) + count) % count
   const selected = row[wrap(origin + center)]
   const sides = count === 1 ? 0 : Math.max(visibleSides, Math.ceil(count / 2) + 1)
+
+  useLayoutEffect(() => {
+    if (interactive && face.current?.contains(document.activeElement)) {
+      activeCard.current?.focus({ preventScroll: true })
+    }
+  }, [center, interactive])
 
   useLayoutEffect(() => {
     const stage = deck.current
@@ -137,7 +156,10 @@ function ServiceCarousel({ cards }: { cards: typeof consultations }) {
                 const nearestCopy = offset >= -count / 2 && offset < count / 2
                 const [x, y, z, angle] = servicePose(offset, count, nearestCopy ? fold : 0)
                 return (
-                  <button type="button" className="service-card" key={index}
+                  <a className="service-card" key={index}
+                    ref={index === center ? activeCard : undefined}
+                    href={interactive ? `/services/${service.slug}` : undefined}
+                    draggable={false} data-active={index === center}
                     data-copy={!nearestCopy} tabIndex={interactive && index === center ? 0 : -1}
                     aria-hidden={!nearestCopy || undefined}
                     style={{
@@ -145,16 +167,15 @@ function ServiceCarousel({ cards }: { cards: typeof consultations }) {
                       '--card-y': `${y}em`,
                       '--card-z': `${z}em`,
                       '--card-angle': `${angle}deg`,
-                    } as CSSProperties}
-                    aria-pressed={index === center} onClick={() => { if (interactive) align(index) }}>
-                    <span className="service-photo"><img src={service.image} alt="" loading="lazy" /></span>
+                    } as CSSProperties}>
+                    <span className="service-photo"><img src={service.image} alt="" loading="lazy" draggable={false} /></span>
                     <span className="service-caption"><strong>{service.title}</strong><span>{service.description}</span></span>
-                  </button>
+                  </a>
                 )
               })}
             </div>
           </div>
-          {row.length > 1 && <div className="services-row-controls" inert={!interactive}>
+          {row.length > 1 && <div className="services-row-controls glass-arrows-scaled" inert={!interactive}>
             <GlassArrows plain
               backgroundRef={deck} drawBackdrop={drawServiceBackdrop}
               previousLabel="Предыдущая услуга" nextLabel="Следующая услуга"
@@ -170,7 +191,9 @@ function ServiceCarousel({ cards }: { cards: typeof consultations }) {
         description={selected.description}
         detailsHref="/services"
         detailsLabel="Все услуги"
-      />
+      >
+        <ArrowLink href="#booking">Записаться</ArrowLink>
+      </SectionActions>
     </div></>
   )
 }

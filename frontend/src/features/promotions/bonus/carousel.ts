@@ -1,16 +1,18 @@
-import { bonusCards } from './cards'
+import type { Program } from '../../loyalty'
+import { metals } from './cards'
 
-const count = bonusCards.length
+const count = metals.length
 const indexOf = (value: number) => ((value % count) + count) % count
 const wrap = (distance: number) => indexOf(distance + count / 2) - count / 2
 const step = Math.PI / 16
 const span = .49
 
-export function mountCarousel(scene: HTMLElement) {
+export function mountCarousel(scene: HTMLElement, content: Program['cards']) {
   const cards = Array.from(scene.querySelectorAll<HTMLButtonElement>('.bonus-card'))
   const controller = new AbortController()
   const { signal } = controller
   const reduce = matchMedia('(prefers-reduced-motion: reduce)')
+  const desktop = matchMedia('(min-width: 960px)')
   let position = 1
   let target = 1
   let zoom = 0
@@ -34,12 +36,13 @@ export function mountCarousel(scene: HTMLElement) {
       // Move the outer edge fully beyond the viewport before wrapping.
       const edge = Math.max(0, Math.abs(d) - 1)
       const x = radius * Math.sin(angle) + Math.sign(d) * edge ** 2 * width * .14
-      const y = radius * (1 - Math.cos(angle)) + height * zoom * (i === selected ? .075 : .22)
+      // The enlarged card already fits at the badge's 60% center.
+      const drop = i === selected ? (desktop.matches ? 0 : .075) : .22
+      const y = radius * (1 - Math.cos(angle)) + height * zoom * drop
       const scale = 1 + (i === selected ? .49 * zoom : 0)
 
-      // Figma places the two side cards asymmetrically around the central card.
-      // Blend the layout adjustment out at the wrap boundary and during zoom.
-      const side = Math.sin(Math.PI * Math.min(Math.abs(d), 3 - 2 * Math.abs(d)) / 2) * (1 - zoom)
+      // Only the unframed mobile carousel uses asymmetric side positions.
+      const side = desktop.matches ? 0 : Math.sin(Math.PI * Math.min(Math.abs(d), 3 - 2 * Math.abs(d)) / 2) * (1 - zoom)
       const sideCenter = d < 0 ? 82 : 1785.3
       const offsetX = side * width * (sideCenter / 1856 - .5 - Math.sign(d) * span)
       const offsetY = side * (71 / 1856 * width - radius * (1 - Math.cos(step)))
@@ -49,7 +52,7 @@ export function mountCarousel(scene: HTMLElement) {
       card.style.zIndex = String(100 - Math.round(Math.abs(d) * 40))
       const expanded = String(i === selected && opened)
       if (card.getAttribute('aria-expanded') !== expanded) {
-        const { name, condition, cashback } = bonusCards[i]
+        const { name, condition, cashback } = content[i]
         card.setAttribute('aria-expanded', expanded)
         card.setAttribute('aria-label', opened && i === selected ? `${name}. ${condition}. Кэшбэк ${cashback}` : name)
       }

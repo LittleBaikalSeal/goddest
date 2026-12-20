@@ -33,20 +33,14 @@
 .offer-hero-copy :is(h1, h2) { max-width: 24em; margin-top: 12px; font: var(--font-weight-figma-regular) clamp(26px, 2.5vw, 48px)/1.167 var(--font-figma-header), sans-serif; }
 .offer-hero-copy p { margin-top: 20px; max-width: 50em; opacity: .75; font-size: clamp(15px, .938vw, 18px); }
 .offer-hero-art, .offer-hero-mask { position: absolute; z-index: -1; max-width: none; pointer-events: none; }
-.offer-hero--loyalty .offer-hero-art { width: 82.75%; left: 30.28%; top: 15.12%; mask-image: linear-gradient(black 40%, transparent 98%); }
 .offer-hero--featured .offer-hero-art { width: 53%; left: 51%; top: 29%; mask-image: linear-gradient(black 43%, transparent 80%); }
 .offer-hero-mask { width: 32.8%; left: 34.1%; top: 45%; rotate: 7.37deg; mask-image: linear-gradient(black 36%, transparent 73%); }
 .offer-hero-actions { display: grid; gap: var(--spacing-figma-m); }
 .offer-hero-actions > div { display: flex; flex-wrap: wrap; gap: var(--spacing-figma-s); }
 .offer-hero-actions > p { font: var(--font-weight-figma-regular) clamp(30px, 3.333vw, 64px)/1.125 var(--font-figma-header), sans-serif; }
 .offer-hero-actions del { opacity: .45; font-size: .75em; }
-.offer-hero-actions .interior-button-dark { gap: 20px; padding-right: var(--spacing-figma-x0); }
-.offer-hero-actions .interior-button-dark span { display: grid; place-items: center; width: clamp(36px, 2.71vw, 52px); aspect-ratio: 1; background: var(--color-primary-white); border-radius: 50%; }
-.offer-hero--featured .interior-button-dark { background: var(--color-primary-white); color: var(--color-primary-dark); border-color: var(--color-primary-white); }
-.offer-hero--featured .interior-button-dark span { background: var(--color-primary-dark); }
 @media (max-width: 767px) {
   .offer-hero { min-height: 530px; }
-  .offer-hero--loyalty .offer-hero-art { width: 108%; left: 9%; top: auto; bottom: 32px; }
   .offer-hero--featured .offer-hero-art { width: 77%; left: 36%; top: auto; bottom: 25px; }
   .offer-hero-mask { width: 60%; left: 10%; top: auto; bottom: 15px; }
 }
@@ -57,13 +51,14 @@
 @media (min-width: 960px) {
   .offer-hero--featured { padding: var(--intro-gap); min-height: min(44.791667vw, 860px); }
   .offer-hero--featured .offer-hero-copy { width: 100%; }
-  .offer-hero--featured .offer-hero-copy::before { content: ""; position: absolute; inset: 0 0 auto; height: 35.7%; background: linear-gradient(#8c9a8c, transparent); z-index: -1; }
+  .offer-hero--featured .offer-hero-copy::before { content: ""; position: absolute; inset: 0 0 auto; height: 35.7%; background: linear-gradient(var(--color-primary-brand), transparent); z-index: -1; }
   .offer-hero--featured time { float: right; }
   .offer-hero--featured h2 { margin: 0; max-width: 70%; }
   .offer-hero--featured .offer-hero-copy p { max-width: 40%; opacity: var(--figma-Opacity-secondary); margin-top: 24px; }
   .offer-hero--featured .offer-hero-actions { gap: var(--spacing-figma-xl); }
   .offer-hero--featured del { margin-left: 16px; }
   .offer-hero--featured .offer-hero-art { width: 53.207%; height: 95.23%; left: 51.63%; top: 29.07%; mask-image: none; }
+  .offer-hero-art:not([data-product=brush], [data-product=mask], [data-product=machine]) { object-fit: contain; object-position: top; }
   .offer-hero-mask { width: 33.086%; height: 74.78%; left: 36.5%; top: 46.44%; mask-image: none; }
 }
 @media (max-width: 959px) {

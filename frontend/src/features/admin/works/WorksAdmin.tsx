@@ -1,14 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { createRequestId } from '../../../shared/api/createRequestId'
-import { telegram } from '../telegram'
+import { useEditorBack, type Props } from '../useEditorBack'
+import { useConfirmation } from '../useConfirmation'
 import { listWorks, removeWork, saveWork, useWorkMedia, type Draft, type SavedWork } from './api'
 import { WorkEditor } from './WorkEditor'
-import { WorkDialog, WorkPreview } from './WorkDialogs'
+import { WorkPreview } from './WorkDialogs'
 
-type Dialog =
-  | { kind: 'preview'; work: Draft; publish: boolean }
-  | { kind: 'delete' | 'unpublish'; work: SavedWork }
-  | { kind: 'discard' }
+type Dialog = { work: Draft; publish: boolean }
 
 const dateFormat = new Intl.DateTimeFormat('ru-RU', { dateStyle: 'medium' })
 
@@ -29,10 +27,7 @@ function createThumbnailObserver() {
   }
 }
 
-export function WorksAdmin({ goHome, registerBack }: {
-  goHome: () => void
-  registerBack: (action: () => void) => () => void
-}) {
+export function WorksAdmin({ goHome, registerBack }: Props) {
   const [observeCard] = useState(createThumbnailObserver)
   const [works, setWorks] = useState<SavedWork[]>()
   const [reload, setReload] = useState(0)
@@ -71,36 +66,14 @@ export function WorksAdmin({ goHome, registerBack }: {
     }
   }, [draftId, reload])
 
-  const protectChanges = dirty || uploading
-  useEffect(() => {
-    if (!protectChanges) return
-    const warn = (event: BeforeUnloadEvent) => {
-      event.preventDefault()
-      event.returnValue = ''
-    }
-    window.addEventListener('beforeunload', warn)
-    telegram?.enableClosingConfirmation?.()
-    return () => {
-      window.removeEventListener('beforeunload', warn)
-      telegram?.disableClosingConfirmation?.()
-    }
-  }, [protectChanges])
-
+  const confirm = useConfirmation()
   const leaveEditor = useCallback(() => {
     setDraft(undefined)
     setDirty(false)
     setError(undefined)
   }, [])
 
-  const back = useCallback(() => {
-    if (busy) return
-    if (dialog) setDialog(undefined)
-    else if (draftId && protectChanges) setDialog({ kind: 'discard' })
-    else if (draftId) leaveEditor()
-    else goHome()
-  }, [busy, dialog, draftId, goHome, leaveEditor, protectChanges])
-
-  useEffect(() => registerBack(back), [back, registerBack])
+  const back = useEditorBack({ registerBack, goHome: draftId ? leaveEditor : goHome }, dirty, busy || uploading)
 
   function edit(work: Draft) {
     setNotice(undefined)
@@ -116,7 +89,7 @@ export function WorksAdmin({ goHome, registerBack }: {
       return
     }
     edit({
-      id, title: '', service: '', category: '',
+      id, title: '', service: '', categoryId: null, serviceIds: [],
       description: '', status: 'draft', position: 0, revision: null,
     })
   }
@@ -132,7 +105,7 @@ export function WorksAdmin({ goHome, registerBack }: {
     setError(undefined)
     try {
       await saveWork(work, status)
-      setNotice(status === 'published' ? 'Работа опубликована.' : work.status === 'published' ? 'Работа снята с публикации.' : 'Черновик сохранён.')
+      setNotice(status === 'published' ? 'Работа опубликована.' : work.status === 'published' ? 'Работа снята с публикации.' : status === 'hidden' ? 'Работа сохранена.' : 'Черновик сохранён.')
       setDialog(undefined)
       leaveEditor()
       refresh()
@@ -163,22 +136,20 @@ export function WorksAdmin({ goHome, registerBack }: {
   const heading = draft ? (draft.revision ? 'Редактировать работу' : 'Новая работа') : 'Работы'
 
   return (
-    <section className="admin-card space-y-5 rounded-3xl p-4 sm:p-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <button type="button" className="work-button" disabled={busy} onClick={back}>← Назад</button>
-        {!draft && <button type="button" className="work-button admin-action" disabled={busy} onClick={add}>Добавить работу</button>}
-      </div>
-      <h1 ref={headingRef} tabIndex={-1} className="text-2xl font-medium">{heading}</h1>
+    <section className="admin-card admin-panel">
+      <button type="button" className="work-button" disabled={busy || uploading} onClick={back}>← Назад</button>
+      <h1 ref={headingRef} tabIndex={-1}>{heading}</h1>
+      {!draft && <button type="button" className="work-button admin-action" disabled={busy} onClick={add}>Добавить работу</button>}
       {notice && <p role="status" className="text-sm">{notice}</p>}
-      {error && <p role="alert" className="work-error text-sm">{error}</p>}
+      {error && <p role="alert">{error}</p>}
       {draft ? (
-        <WorkEditor key={draft.id} draft={draft} busy={busy} onUpload={setUploading} patch={(change) => {
+        <WorkEditor key={draft.id} draft={draft} dirty={dirty} busy={busy} onUpload={setUploading} patch={(change) => {
           setDirty(true)
           setDraft((previous) => previous ? change(previous) : previous)
         }} onSave={() => {
-          if (draft.status === 'published') setDialog({ kind: 'preview', work: draft, publish: true })
-          else void commit(draft, 'draft')
-        }} onPreview={(publish) => setDialog({ kind: 'preview', work: draft, publish })} />
+          if (draft.status === 'published') setDialog({ work: draft, publish: true })
+          else void commit(draft, draft.status)
+        }} onPreview={(publish) => setDialog({ work: draft, publish })} />
       ) : (
         <>
           {!works && !error && <p role="status">Загружаем работы…</p>}
@@ -188,46 +159,19 @@ export function WorksAdmin({ goHome, registerBack }: {
             <ul className="grid gap-3">
               {works.map((work) => (
                 <WorkCard key={work.id} observeCard={observeCard} work={work} busy={busy} onEdit={() => edit(work)}
-                  onDelete={() => setDialog({ kind: 'delete', work })}
-                  onUnpublish={() => setDialog({ kind: 'unpublish', work })}
-                  onPreview={(publish) => setDialog({ kind: 'preview', work, publish })} />
+                  onDelete={() => confirm({ title: 'Удалить работу «' + work.title + '» и её фотографии?', accept: () => void remove(work) })}
+                  onUnpublish={() => confirm({ title: 'Снять «' + work.title + '» с публикации?', label: 'Снять с публикации', accept: () => void commit(work, 'hidden') })}
+                  onPreview={(publish) => setDialog({ work, publish })} />
               ))}
             </ul>
           )}
         </>
       )}
 
-      {dialog?.kind === 'preview' && (
+      {dialog && (
         <WorkPreview draft={dialog.work} publish={dialog.publish} busy={busy} onClose={() => {
           if (!busy) setDialog(undefined)
         }} onPublish={() => void commit(dialog.work, 'published')} />
-      )}
-      {dialog?.kind === 'discard' && (
-        <WorkDialog title="Выйти из редактора?" onCancel={() => setDialog(undefined)}>
-          <p>Несохранённые изменения пропадут.</p>
-          <div className="flex flex-wrap gap-2">
-            <button type="button" className="work-button" onClick={() => setDialog(undefined)}>Продолжить редактирование</button>
-            <button type="button" className="work-button work-danger" onClick={() => {
-              setDialog(undefined)
-              setUploading(false)
-              leaveEditor()
-            }}>Выйти без сохранения</button>
-          </div>
-        </WorkDialog>
-      )}
-      {dialog && (dialog.kind === 'delete' || dialog.kind === 'unpublish') && (
-        <WorkDialog title={dialog.kind === 'delete' ? 'Удалить работу?' : 'Снять с публикации?'} onCancel={() => {
-          if (!busy) setDialog(undefined)
-        }}>
-          <p>«{dialog.work.title}» {dialog.kind === 'delete' ? 'и её фотографии будут удалены.' : 'перейдёт в черновики.'}</p>
-          <div className="flex flex-wrap gap-2">
-            <button type="button" className="work-button" disabled={busy} onClick={() => setDialog(undefined)}>Отмена</button>
-            <button type="button" className="work-button work-danger" disabled={busy} onClick={() => {
-              if (dialog.kind === 'delete') void remove(dialog.work)
-              else void commit(dialog.work, 'draft')
-            }}>{dialog.kind === 'delete' ? 'Подтвердить удаление' : 'Снять с публикации'}</button>
-          </div>
-        </WorkDialog>
       )}
     </section>
   )
@@ -244,21 +188,21 @@ function WorkCard({ observeCard, work, busy, onEdit, onDelete, onUnpublish, onPr
   }, [observeCard])
 
   return (
-    <li ref={attach} className="work-input space-y-3">
+    <li ref={attach} className="admin-item space-y-3">
       <div className="grid h-23 grid-cols-2 gap-2">
         {nearby && <WorkThumbnails work={work} />}
       </div>
       <div>
         <h2 className="text-lg font-medium">{work.title}</h2>
-        <p className="admin-muted mt-1 text-sm">{work.status === 'published' ? 'Опубликовано' : 'Черновик'} · Порядок {work.position}</p>
+        <p className="admin-muted mt-1 text-sm">{work.status === 'published' ? 'Опубликовано' : work.status === 'hidden' ? 'Скрыто' : 'Черновик'} · Порядок {work.position}</p>
         <p className="admin-muted mt-1 text-xs">Обновлено {dateFormat.format(new Date(work.updatedAt))}</p>
       </div>
       <div className="flex flex-wrap gap-2">
         <button type="button" className="work-button" disabled={busy} onClick={onEdit}>Редактировать</button>
-        <button type="button" className="work-button" disabled={busy} onClick={() => onPreview(false)}>Предпросмотр</button>
+        <button type="button" className="work-button" disabled={busy || !work.before || !work.after} onClick={() => onPreview(false)}>Предпросмотр</button>
         {work.status === 'published'
           ? <button type="button" className="work-button" disabled={busy} onClick={onUnpublish}>Снять с публикации</button>
-          : <button type="button" className="work-button" disabled={busy} onClick={() => onPreview(true)}>Опубликовать</button>}
+          : <button type="button" className="work-button" disabled={busy || !work.before || !work.after} onClick={() => onPreview(true)}>Опубликовать</button>}
         <button type="button" className="work-button work-danger" disabled={busy} onClick={onDelete}>Удалить</button>
       </div>
     </li>
@@ -266,14 +210,14 @@ function WorkCard({ observeCard, work, busy, onEdit, onDelete, onUnpublish, onPr
 }
 
 function WorkThumbnails({ work }: { work: SavedWork }) {
-  const before = useWorkMedia(work.id, work.before.asset.id, 'thumb')
-  const after = useWorkMedia(work.id, work.after.asset.id, 'thumb')
+  const before = useWorkMedia(work.before?.asset.id, 'thumb')
+  const after = useWorkMedia(work.after?.asset.id, 'thumb')
   const images = [{ title: 'До', media: before }, { title: 'После', media: after }]
 
   return images.map(({ title, media }) => (
     <figure key={title} className="relative grid h-23 place-items-center overflow-hidden rounded-xl bg-[var(--admin-bg)]">
       {media?.src && <img className="size-full object-cover" src={media.src} alt={title} />}
-      {media?.error && <span className="text-xs">Фото недоступно</span>}
+      {media?.error && <span role="alert">Фото недоступно</span>}
       <figcaption className="absolute bottom-1 left-1 rounded-full bg-black/70 px-2 py-1 text-[0.65rem] text-white">{title}</figcaption>
     </figure>
   ))

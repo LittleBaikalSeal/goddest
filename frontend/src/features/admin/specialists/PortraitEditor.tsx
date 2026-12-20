@@ -144,7 +144,7 @@ export function PortraitEditor({ data, photo, tags, id, people, onChange }: Prop
       <main>
         <section className={mobileCard ? 'specialist-catalogue' : catalogue ? 'specialist-showcase' : 'specialists'}>
           <SpecialistStage stage={stage} profile={secondary && other ? other : self}
-            next={secondary ? self : other} showcase={catalogue}
+            next={secondary ? self : other} showcase={catalogue} desktopHome={desktop && !catalogue}
             side={mobileCard ? index%2 ? 'right' : 'left' : undefined}
             advance={!mobileCard && (others.length || secondary) ? noop : undefined} />
         </section>

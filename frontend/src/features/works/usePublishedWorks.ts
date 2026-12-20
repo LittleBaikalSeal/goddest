@@ -1,3 +1,4 @@
+import { useCallback } from 'react'
 import { fillsFrame, type ImageTransform } from '../../../../shared/work-frame.mjs'
 import { hasImageSize, isMediaUrl, isRecord, isText } from '../../shared/api/validation'
 import { fetchList } from '../../shared/api/fetchList'
@@ -15,16 +16,16 @@ function isPhoto(value: unknown): value is Work['before'] {
 }
 
 function isWork(value: unknown): value is Work {
-  return isRecord(value) && isText(value.id) && isText(value.category) && isText(value.title) &&
+  return isRecord(value) && isText(value.id) && isText(value.categoryId) && isText(value.category) && isText(value.title) &&
     (value.service === undefined || typeof value.service === 'string') &&
     (value.description === undefined || typeof value.description === 'string') &&
     isPhoto(value.before) && isPhoto(value.after)
 }
 
-function loadWorks(signal: AbortSignal) {
-  return fetchList('/api/works', signal, isWork)
-}
-
-export function usePublishedWorks() {
+export function usePublishedWorks(serviceId?: string) {
+  const loadWorks = useCallback((signal: AbortSignal) => {
+    const query = serviceId ? '?serviceId=' + encodeURIComponent(serviceId) : ''
+    return fetchList('/api/v1/works' + query, signal, isWork)
+  }, [serviceId])
   return usePolling(loadWorks, 15_000)
 }

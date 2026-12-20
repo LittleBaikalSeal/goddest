@@ -125,9 +125,12 @@ test('ordered gallery, atomic rejection, visibility, shared images and last unli
   assert.ok(await expiry(a))
 })
 
-test('legacy review sources prevent deleting a referenced branch', async () => {
-  const branch = await result(await admin('', 'POST', { ...fields, slug: 'ablukova' }), 201)
+test('review sources prevent deleting a referenced branch', async () => {
+  const branch = await result(await admin('', 'POST', { ...fields, slug: randomUUID() }), 201)
+  await pool.query("INSERT INTO review_sources(provider,organization_key,branch_id) VALUES('yandex',$1,$2)",[String(Date.now()),branch.id])
   const error = await result(await admin('/'+branch.id, 'DELETE', undefined, branch.revision), 409)
+  assert.equal(error.error.fields.reviewSources,1)
+  await pool.query('DELETE FROM review_sources WHERE branch_id=$1',[branch.id])
   assert.equal(error.error.code, 'IN_USE')
   await pool.query('DELETE FROM branches WHERE id=$1', [branch.id])
 })

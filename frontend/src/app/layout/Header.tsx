@@ -1,8 +1,7 @@
 import { useState } from 'react'
 import logo from './assets/logo-header.svg'
 import interiorLogo from './assets/logo-header-interior.svg'
-import bookingDark from '../../shared/assets/booking-arrow.svg'
-import bookingLight from '../../shared/assets/booking-light.svg'
+import { ArrowIcon } from '../../shared/ui/ArrowLink'
 import './Header.css'
 
 const navigation = [
@@ -49,7 +48,7 @@ export function Header({ interior = false, active, bookingHref = '#booking' }: {
 
       <a href={bookingHref} className="hero-header-booking flex h-14 shrink-0 items-center justify-center gap-4 rounded-full bg-white px-8 text-base font-semibold leading-5 tracking-[0.2px] uppercase text-primary-dark">
         Записаться
-        <img src={interior ? bookingLight : bookingDark} alt="" width="24" height="24" className="shrink-0" />
+        <ArrowIcon light={interior} />
       </a>
     </header>
   )

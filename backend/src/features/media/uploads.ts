@@ -1,3 +1,4 @@
+import type { Readable } from 'node:stream'
 import { createHash, randomUUID } from 'node:crypto'
 import { join } from 'node:path'
 import type { Request } from 'express'
@@ -8,7 +9,7 @@ import { maxVideoBytes, MediaError, receive, withTemp, type Media } from './file
 import { maxImageBytes, renderImage } from './images.js'
 import { inspectVideo } from './video.js'
 
-export type Actor = { actor: 'telegram' | 'development'; telegramId?: string; requestId: string }
+export type Actor = { actor: 'telegram' | 'development' | 'bot'; telegramId?: string; requestId: string }
 const params = z.strictObject({
   purpose: z.enum(['work', 'review', 'portrait', 'card', 'article', 'interior', 'video', 'review-video']),
   fileName: z.string().trim().min(1).max(255).regex(/^[^\p{Cc}\\/]+$/u).optional(),
@@ -20,14 +21,18 @@ export async function upload(media: Media, req: Request, actor: Actor) {
   if (req.get('Content-Encoding') && req.get('Content-Encoding') !== 'identity') {
     throw new MediaError(415, 'INVALID_MEDIA', 'Отправьте файл без сжатия HTTP.')
   }
-  const { purpose, fileName } = input.data
+  return uploadStream(media, req, actor, input.data, req.get('Content-Length'))
+}
+
+export async function uploadStream(media: Media, stream: Readable, actor: Actor,
+  { purpose, fileName }: z.infer<typeof params>, length?: string) {
   const video = purpose === 'video' || purpose === 'review-video'
   const id = randomUUID()
   const key = 'originals/' + id + '/source'
   const { pool, storage, bucket } = media
   return withTemp(media.tmpDir, async dir => {
     const path = join(dir, 'source')
-    const { bytes, sha } = await receive(req, path, video ? maxVideoBytes : maxImageBytes, req.get('Content-Length'))
+    const { bytes, sha } = await receive(stream, path, video ? maxVideoBytes : maxImageBytes, length)
     const image = video ? null : await renderImage(path, purpose)
     const info = image ?? await inspectVideo(path)
     const variants = (image?.variants ?? []).map(({ data, profile, info }) => ({
@@ -56,7 +61,9 @@ export async function upload(media: Media, req: Request, actor: Actor) {
         newRevision: revision, fields: ['kind', 'state', 'bytes'] })
       return revision
     })
-    return { assetId: id, state, revision, bytes, width: info.width, height: info.height }
+    const preview = variants.find(v => v.profile === 'work-preview')
+    return { assetId: id, state, revision, bytes, width: info.width, height: info.height,
+      ...(purpose === 'work' && preview && { preview: { width: preview.info.width, height: preview.info.height } }) }
   })
 }
 

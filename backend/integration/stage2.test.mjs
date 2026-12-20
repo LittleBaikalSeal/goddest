@@ -22,7 +22,7 @@ const reject = (sql, code = '23514', values) => assert.rejects(query(sql, values
 
 test('schema, FK coverage, application grants and internal health', async () => {
   const count = await query("SELECT count(*) FROM pg_tables WHERE schemaname='public' AND tablename<>'pgmigrations'")
-  assert.equal(Number(count.rows[0].count), 36)
+  assert.equal(Number(count.rows[0].count), 30)
   const missing = await query(`SELECT conname FROM pg_constraint c
     WHERE contype='f' AND connamespace='public'::regnamespace
     AND NOT EXISTS (SELECT FROM pg_index i WHERE i.indrelid=c.conrelid
@@ -69,62 +69,28 @@ test('commit, rollback including audit, and concurrent optimistic edits', async 
   assert.deepEqual((await Promise.all([update(),update()])).sort(), [0,1])
 })
 
-test('all price formats, category tree, slug lock, placements and deferred option count', async () => {
-  const add = "INSERT INTO price_items(title,price_kind,amount,amount_max) VALUES ('Test',"
-  for (const tuple of ["'fixed',0,NULL", "'from',110000,NULL", "'range',350000,500000", "'unspecified',NULL,NULL"]) {
-    await query(add + tuple + ')')
-  }
-  for (const tuple of ["'fixed',NULL,NULL","'from',-1,NULL","'range',100,99","'range',100,NULL",
-    "'unspecified',0,NULL","'alternatives',NULL,NULL","'fixed',9007199254740992,NULL"]) {
-    await reject(add + tuple + ')')
-  }
-  const child = randomUUID()
-  await query("INSERT INTO price_categories(id,title,slug,status,published_at) VALUES ($1,'Test',$1::uuid::text,'published',now())", [id])
-  await query("INSERT INTO price_categories(id,title,slug,parent_id) VALUES ($1,'Test',$1::uuid::text,$2)", [child,id])
-  await reject('UPDATE price_categories SET parent_id=$1 WHERE id=$2', '23514', [child,id])
-  await query("UPDATE price_categories SET status='hidden' WHERE id=$1", [id])
-  await reject("UPDATE price_categories SET slug='changed' WHERE id=$1", '23514', [id])
-  await transaction(pool, async c => {
-    await c.query(`INSERT INTO price_items(id,title,price_kind,status,published_at)
-      VALUES ($1,'Test','alternatives','published',now())`, [id])
-    await c.query('INSERT INTO price_item_categories VALUES ($1,$1,0),($1,$2,1)', [id,child])
-    await c.query('INSERT INTO price_item_options(price_item_id,position,amount) VALUES ($1,0,1400000),($1,1,1500000)', [id])
-  })
-  await reject('DELETE FROM price_item_options WHERE price_item_id=$1 AND position=0','23514',[id])
-  await reject('DELETE FROM price_item_categories WHERE price_item_id=$1','23514',[id])
-  await reject('DELETE FROM price_categories WHERE id=$1','23503',[child])
-  await query("INSERT INTO service_categories(id,title,slug) VALUES ($1,'Test',$1::uuid::text)",[id])
-  await query("INSERT INTO services(id,title,slug,category_id,kind) VALUES ($1,'Test',$1::uuid::text,$1,'consultation')",[id])
-  await reject("UPDATE services SET price_mode='primary',status='published',published_at=now() WHERE id=$1", '23514', [id])
-  await reject("UPDATE services SET details='[{}]' WHERE id=$1", '23514', [id])
-  await transaction(pool, async client => {
-    await client.query("UPDATE services SET price_mode='primary',status='published',published_at=now() WHERE id=$1", [id])
-    await client.query("INSERT INTO service_price_items(service_id,price_item_id,is_primary) VALUES ($1,$1,true)", [id])
-  })
-  const revision = async () => (await query('SELECT revision FROM services WHERE id=$1',[id])).rows[0].revision
-  const initial = await revision()
-  await reject('DELETE FROM service_price_items WHERE service_id=$1', '23514', [id])
-  assert.equal(await revision(), initial)
-  const other = randomUUID()
-  await query("INSERT INTO price_items(id,title,price_kind,amount) VALUES ($1,'Other','fixed',100)",[other])
-  await reject('INSERT INTO service_price_items(service_id,price_item_id,is_primary) VALUES ($1,$2,true)', '23505', [id,other])
-  await transaction(pool, async client => {
-    await client.query('UPDATE service_price_items SET is_primary=false WHERE service_id=$1', [id])
-    await client.query('INSERT INTO service_price_items(service_id,price_item_id,is_primary) VALUES ($1,$2,true)', [id,other])
-  })
-  assert.notEqual(await revision(), initial)
-  await reject('DELETE FROM price_items WHERE id=$1','23503',[other])
-  await transaction(pool, async client => {
-    await client.query("UPDATE services SET price_mode='none' WHERE id=$1", [id])
-    await client.query('DELETE FROM service_price_items WHERE service_id=$1 AND is_primary', [id])
-  })
+test('one category tree, stable slug, independent service amounts',async()=>{
+  const child=randomUUID()
+  await query("INSERT INTO service_categories(id,title,slug,status,published_at) VALUES ($1,'Test',$1::uuid::text,'published',now())",[id])
+  await query("INSERT INTO service_categories(id,title,slug,parent_id) VALUES ($1,'Test',$1::uuid::text,$2)",[child,id])
+  await reject('UPDATE service_categories SET parent_id=$1 WHERE id=$2','23514',[child,id])
+  await query("UPDATE service_categories SET status='hidden' WHERE id=$1",[id])
+  await reject("UPDATE service_categories SET slug='changed' WHERE id=$1",'23514',[id])
+  await query("INSERT INTO services(id,title,slug,category_id,amount) VALUES ($1,'Test',$1::uuid::text,$1,0),($2,'Other',$2::uuid::text,$1,500)",[id,child])
+  for(const set of ["amount=-1","amount=9007199254740992","amount=100,old_amount=99","amount=NULL,old_amount=123","details='[{}]'"])
+    await reject('UPDATE services SET '+set+' WHERE id=$1','23514',[id])
+  const revision=async()=>(await query('SELECT revision FROM services WHERE id=$1',[id])).rows[0].revision
+  const initial=await revision()
+  await query('UPDATE services SET amount=600 WHERE id=$1',[child])
+  await query('DELETE FROM services WHERE id=$1',[child])
+  assert.equal(await revision(),initial)
 })
 
 test('draft work, protected preview, private bucket and object for restore drill', async () => {
   const photo = randomUUID()
   const service = randomUUID()
   await query("INSERT INTO service_categories(id,title,slug) VALUES ($1,'Test',$1::uuid::text)",[service])
-  await query("INSERT INTO services(id,title,slug,category_id,kind) VALUES ($1,'Test',$1::uuid::text,$1,'consultation')",[service])
+  await query("INSERT INTO services(id,title,slug,category_id) VALUES ($1,'Test',$1::uuid::text,$1)",[service])
   await query("INSERT INTO works(id,title) VALUES ($1,'Draft')", [id])
   await query("INSERT INTO work_services(work_id,service_id) VALUES ($1,$2)",[id,service])
   const publish = "UPDATE works SET category_id=$2,status='published',published_at=now() WHERE id=$1"

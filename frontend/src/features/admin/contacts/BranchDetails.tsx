@@ -5,7 +5,7 @@ export function BranchDetails({ fields, change, times, changeTimes }: {
   fields: BranchFields; change: (patch: Partial<BranchFields>) => void
   times: string[]; changeTimes: (times: string[]) => void
 }) {
-  return <details>
+  return <details className="admin-fold">
     <summary className="cursor-pointer py-2">Карта, график и проезд</summary>
     <div className="grid min-w-0 gap-3 py-2">
       <label className="work-field">Название филиала

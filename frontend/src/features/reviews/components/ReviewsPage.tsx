@@ -1,15 +1,15 @@
 import { useDesktop } from '../../../shared/hooks/useDesktop'
 import { useRef, useState } from 'react'
-import type { Review } from '../data'
+import { pinnedFirst, type Review } from '../data'
 import { useSpecialists } from '../../specialists/site'
-import { serviceDetails } from '../../services'
+import { useServices } from '../../services'
 import { CatalogueIntro, PageHeading } from '../../../shared/ui/PageHeading'
 import { CatalogueMessage, CatalogueToolbar } from '../../../shared/ui/CatalogueToolbar'
 import { usePublishedReviews } from '../usePublishedReviews'
 import { ReviewCard, ReviewSource, ReviewStars } from './ReviewCard'
+import { ReviewsDialog } from './ReviewsDialog'
 import { ReviewPhotoDialog } from './ReviewPhotoDialog'
-import prev from "../assets/prev.svg"
-import next from "../assets/next.svg"
+import { Pagination } from '../../../shared/ui/Pagination'
 import google from '../assets/google.svg'
 import zoon from '../assets/zoon.svg'
 import prodoctorov from '../assets/prodoctorov.svg'
@@ -19,9 +19,10 @@ import './ReviewsPage.css'
 const pageSize = 9
 
 export function ReviewsPage() {
+  const services = useServices()
   const desktop = useDesktop()
   const specialistProfiles = useSpecialists()
-  const { items, error, retry } = usePublishedReviews()
+  const { items, error, retry } = usePublishedReviews(desktop)
   const [query, setQuery] = useState('')
   const [person, setPerson] = useState('')
   const [service, setService] = useState('')
@@ -34,45 +35,50 @@ export function ReviewsPage() {
   const branches = [...new Set(items?.map(review => review.branch).filter(Boolean))]
   const matching = (items ?? []).filter(review => {
     const text = review.text.toLocaleLowerCase('ru')
-    const personMatches = person.startsWith('branch:') ? review.branch === person.slice(7) : text.includes(person)
-    const serviceMatches = service.startsWith('source:') ? review.source === service.slice(7) : text.includes(service)
+    const personMatches = person.startsWith('branch:') ? review.branch === person.slice(7) : !person || review.specialistIds.includes(person)
+    const serviceMatches = service.startsWith('source:') ? review.source === service.slice(7) : !service || review.serviceIds.includes(service)
     return personMatches && serviceMatches && `${review.author} ${review.branch} ${text}`.toLocaleLowerCase('ru').includes(query.trim().toLocaleLowerCase('ru'))
   })
+  if (desktop) matching.sort(pinnedFirst)
   const last = Math.max(1, Math.ceil(matching.length / pageSize))
   const current = Math.min(page, last)
-  const pages = [...new Set([1, current - 1, current, current + 1, last])].filter(number => number >= 1 && number <= last).sort((a, b) => a - b)
   const yandex = items?.filter(review => review.source === 'yandex') ?? []
   const gis = items?.filter(review => review.source === '2gis') ?? []
   const providers = [
-    { name: 'Яндекс', logo: <ReviewSource source="yandex" />, reviews: yandex },
-    { name: '2ГИС', logo: <ReviewSource source="2gis" />, reviews: gis },
-    { name: 'Google', logo: <img src={google} alt="Google" /> },
-    { name: 'ZOON', logo: <img src={zoon} alt="ZOON" /> },
-    { name: 'ПроДокторов', logo: <img src={prodoctorov} alt="ПроДокторов" /> },
+    { name: 'Яндекс', href: 'https://yandex.ru/maps/org/boginya/87475383722/reviews/', logo: <ReviewSource source="yandex" />, reviews: yandex },
+    { name: '2ГИС', href: 'https://2gis.ru/ulyanovsk/firm/70000001080165598/tab/reviews', logo: <ReviewSource source="2gis" />, reviews: gis },
+    { name: 'Google', href: 'https://g.co/kgs/JLCKrPz', logo: <img src={google} alt="Google" /> },
+    { name: 'ZOON', href: 'https://zoon.ru/ulyanovsk/beauty/klinika_boginya_na_novosondetskom_bulvare/', logo: <img src={zoon} alt="ZOON" /> },
+    { name: 'ПроДокторов', href: 'https://prodoctorov.ru/ulyanovsk/set/4683-kosmetologiya-_boginya/', logo: <img src={prodoctorov} alt="ПроДокторов" /> },
   ]
 
   const platforms = <div className="review-platform-stage interior-content"><ul className="review-platforms" aria-label="Площадки отзывов">
-      {providers.map(({ name, logo, reviews }) => {
+      {providers.map(({ name, href, logo, reviews }) => {
         const rating = reviews?.length ? reviews.reduce((sum, review) => sum + review.rating, 0) / reviews.length : 4.7
-        return <li key={name}><span className="platform-logo">{logo}</span>
-          <div title={reviews?.length ? 'Средняя оценка опубликованных отзывов' : 'Оценка из макета'}><span>{rating.toLocaleString('ru', { maximumFractionDigits: 1 })}</span><ReviewStars rating={rating} /></div>
-        </li>
+        const content = <><span className="platform-logo">{logo}</span>
+          <div className="platform-rating" title={reviews?.length ? 'Средняя оценка опубликованных отзывов' : 'Оценка из макета'}><span>{rating.toLocaleString('ru', { maximumFractionDigits: 1 })}</span><ReviewStars rating={rating} /></div>
+        </>
+        return <li key={name}>{desktop ? (
+          <a href={href} target="_blank" rel="noopener noreferrer" aria-label={`Отзывы о клинике на ${name} (новая вкладка)`}>
+            {content}
+          </a>
+        ) : content}</li>
       })}
     </ul></div>
 
   return <>
     {desktop ? <CatalogueIntro title="Отзывы" subtitle="Оценки" description="Ваши слова — наша лучшая награда">{platforms}</CatalogueIntro> : <>{platforms}<PageHeading title="Отзывы" subtitle="Оценки" /></>}
     <section className="catalogue-content review-catalogue" aria-label="Опубликованные отзывы">
-      <CatalogueToolbar label="Найти отзыв" query={query} onChange={value => { setQuery(value); setPage(1) }}>
+      <CatalogueToolbar wideSearch label="Найти отзыв" query={query} onChange={value => { setQuery(value); setPage(1) }}>
         <div className="review-filters">
-          <label>Специалист<select value={person} onChange={event => { setPerson(event.target.value); setPage(1) }}>
+          <label className="catalogue-select">Специалист<select data-muted={!person} value={person} onChange={event => { setPerson(event.target.value); setPage(1) }}>
             <option value="">Все</option>
-            <optgroup label="Специалисты">{specialistProfiles.map(p => <option key={p.id} value={p.surname.toLocaleLowerCase('ru').replace(/ая$/, '')}>{p.surname} {p.given}</option>)}</optgroup>
+            <optgroup label="Специалисты">{specialistProfiles.map(p => <option key={p.id} value={p.id}>{p.surname} {p.given}</option>)}</optgroup>
             {!!branches.length && <optgroup label="Клиники">{branches.map(item => <option key={item} value={'branch:' + item}>{item}</option>)}</optgroup>}
           </select></label>
-          <label>Услуга<select value={service} onChange={event => { setService(event.target.value); setPage(1) }}>
+          <label className="catalogue-select">Услуга<select data-muted={!service} value={service} onChange={event => { setService(event.target.value); setPage(1) }}>
             <option value="">Все</option>
-            <optgroup label="Услуги">{Object.values(serviceDetails).map(s => <option key={s.title} value={s.title.toLocaleLowerCase('ru').split(' в клинике')[0]}>{s.title}</option>)}</optgroup>
+            <optgroup label="Услуги">{services.map(s => <option key={s.id} value={s.id}>{s.title}</option>)}</optgroup>
             <optgroup label="Источники"><option value="source:yandex">Яндекс</option><option value="source:2gis">2ГИС</option><option value="source:manual">Клиника</option></optgroup>
           </select></label>
         </div>
@@ -80,23 +86,15 @@ export function ReviewsPage() {
       {error && <CatalogueMessage>Не удалось обновить отзывы. <button className="underline" onClick={retry}>Повторить</button></CatalogueMessage>}
       <div className="review-catalogue-grid">
         {matching.slice((current - 1) * pageSize, current * pageSize).map(review => <div className="review-tile" key={review.id}>
-          <div><ReviewCard review={review} /></div>
+          <div><ReviewCard review={review} pinned={desktop && !!review.pinPosition} /></div>
           <button className="review-open" aria-label={`Открыть отзыв: ${review.author}`} onClick={() => { setSelected(review); dialog.current?.showModal() }} />
         </div>)}
       </div>
       {!error && !matching.length && <CatalogueMessage>{items ? 'Отзывы не найдены.' : 'Загружаем отзывы…'}</CatalogueMessage>}
-      {last > 1 && <nav className="review-pagination" aria-label="Страницы отзывов">
-        <button type="button" aria-label="Предыдущая страница" disabled={current === 1} onClick={() => setPage(current - 1)}><img src={prev} alt="" /></button>
-        {pages.map((number, index) => <span key={number}>
-          {index > 0 && number - pages[index - 1] > 1 && <span aria-hidden="true">…</span>}
-          <button type="button" aria-label={`Страница ${number}`} aria-current={current === number ? 'page' : undefined} onClick={() => setPage(number)}>{String(number).padStart(2, '0')}</button>
-        </span>)}
-        <button type="button" aria-label="Следующая страница" disabled={current === last} onClick={() => setPage(current + 1)}><img src={next} alt="" /></button>
-      </nav>}
-      <dialog ref={dialog} className="reviews-dialog" aria-label="Полный отзыв" onClose={() => setSelected(null)}>
-        <div className="reviews-dialog-header"><h2>Отзыв</h2><form method="dialog"><button>Закрыть</button></form></div>
+      <Pagination label="Страницы отзывов" page={current} pageCount={last} onChange={setPage} />
+      <ReviewsDialog ref={dialog} title="Отзыв" onClose={() => setSelected(null)}>
         {selected && <ReviewCard review={selected} full onOpenPhoto={url => { setPhoto(url); photoDialog.current?.showModal() }} />}
-      </dialog>
+      </ReviewsDialog>
       <ReviewPhotoDialog ref={photoDialog} src={photo} onClose={() => setPhoto('')} />
     </section>
   </>

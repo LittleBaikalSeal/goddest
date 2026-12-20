@@ -41,45 +41,6 @@
 
 @media (min-width: 960px) {
   .works-empty[data-loading="true"] { aspect-ratio: 1840 / 1080; }
-
-  .works-pagination {
-    display: flex;
-    align-items: flex-start;
-    justify-content: center;
-    gap: var(--spacing-figma-3xl);
-    margin-top: var(--spacing-figma-4xl);
-  }
-  .works-pagination-pages {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: center;
-    gap: var(--spacing-figma-s);
-  }
-  .works-pagination button {
-    display: grid;
-    place-items: center;
-    height: 42px;
-    border: 1px solid var(--color-primary-dark);
-    border-radius: var(--radius-figma-max);
-    cursor: pointer;
-  }
-  .works-pagination-pages button {
-    min-width: 80px;
-    padding-inline: var(--spacing-figma-xl);
-    font: var(--font-weight-figma-semibold) var(--text-figma-button-large)/var(--leading-figma-button-large) var(--font-figma-base), sans-serif;
-    letter-spacing: var(--tracking-figma-button-large);
-  }
-  .works-pagination button[aria-current='page'] {
-    color: var(--color-primary-white);
-    background: var(--color-primary-dark);
-  }
-  .works-pagination-arrow { width: 42px; flex: none; }
-  .works-pagination-arrow > span {
-    width: 24px;
-    height: 24px;
-    background: currentColor;
-    mask: url('../../../shared/assets/chevron-up.svg') center / contain no-repeat;
-  }
 }
 
 .works-carousel-frame[data-showcase=true] .works-grid {
@@ -98,7 +59,7 @@
 .works-carousel-frame[data-showcase=true] .works-empty { position: absolute; inset: 0; min-height: 0; aspect-ratio: auto; }
 .before-after[data-variant=showcase] { aspect-ratio: 10 / 7; font-size: 1rem; }
 .works-carousel-frame[data-showcase=true] .works-carousel-controls {
-  padding-inline: calc(var(--page-gutter) + var(--spacing-figma-3xl));
+  padding-inline: var(--glass-arrow-inset, calc(var(--page-gutter) + var(--spacing-figma-3xl)));
 }
 .before-after[data-variant=showcase] .before-after__labels { inset-inline: 7.1111%; top: 7.619%; text-transform: uppercase; }
 .before-after[data-variant=showcase] .before-after__watermark { bottom: -7.619%; }

@@ -14,11 +14,11 @@ export function ribbonItems<T>(reviews: T[]): T[] {
 type RibbonCard = { variant: string }
 
 export function ribbonDuration(items: RibbonCard[], reviews: RibbonCard[], homeDesktop: boolean) {
-  const videoHeight = homeDesktop ? 409 : 377
-  const height = (cards: RibbonCard[], textHeight: number) => cards.reduce((sum, card) =>
-    sum + (card.variant === 'video' ? videoHeight : textHeight) + 16, 0)
+  if (homeDesktop) return items.length * (409 + 16) / 32
 
-  if (homeDesktop) return height(items, 288) / 32
+  const height = (cards: RibbonCard[], textHeight: number) => cards.reduce((sum, card) =>
+    sum + (card.variant === 'video' ? 377 : textHeight) + 16, 0)
+
   // The original clock outside desktop home used 256px for a 288px card.
   // Preserve its actual speed even if the sample has a different share of videos.
   if (reviews.length <= items.length) return height(items, 256) / 32

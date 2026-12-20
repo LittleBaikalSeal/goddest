@@ -2,7 +2,6 @@ import { randomUUID } from 'node:crypto'
 import { json, Router, type Response } from 'express'
 import type { Pool } from 'pg'
 import { z } from 'zod'
-import { readReviews, withReviewLock } from '../reviews/store.js'
 import { contentErrors as errors, ContentError as BranchError } from '../../content-errors.js'
 import { branchSlug, branchStatus, createBranch, gallery, updateBranch } from './branch-input.js'
 import { type BranchChange, missingBranch, readBranches, writeBranch } from './branches.js'
@@ -48,10 +47,6 @@ export function branchRouter(pool: Pool | undefined, admin: boolean) {
   router.put('/:id', body, (req, res) => save(res, { action: 'update', data: updateBranch.parse(req.body) }))
   router.put('/:id/media', body, (req, res) => save(res, { action: 'gallery', data: gallery.parse(req.body) }))
   router.patch('/:id/status', body, (req, res) => save(res, { action: 'status', data: publication.parse(req.body) }))
-  router.delete('/:id', (_req, res) => withReviewLock(async () => {
-    const { reviews, sources } = await readReviews()
-    const linked = new Set([...reviews, ...sources].map(item => item.contactId))
-    await save(res, { action: 'delete', data: null, linked })
-  }))
+  router.delete('/:id', (_req, res) => save(res, { action: 'delete', data: null }))
   return router.use(errors)
 }

@@ -1,13 +1,16 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import type { AdminBranch, BranchFields } from '../../../../../shared/contacts.mjs'
 import { createRequestId } from '../../../shared/api/createRequestId'
-import { telegram } from '../telegram'
-import { changeStatus, getBranch, listBranches, removeBranch, saveBranch, saveGallery, uploadPhoto } from './api'
+import { useEditorBack, type Props } from '../useEditorBack'
+import { useConfirmation } from '../useConfirmation'
+import { Actions, AdminItem } from '../ContentControls'
+import { useMediaUpload } from '../useMediaUpload'
+import { UploadProgress } from '../MediaControls'
+import { changeStatus, getBranch, listBranches, removeBranch, saveBranch, saveGallery } from './api'
 import { BranchDetails } from './BranchDetails'
 import { parseSchedule, schedule } from './schedule'
 import { Gallery } from './Gallery'
 
-type Props = { goHome: () => void; registerBack: (action: () => void) => () => void }
 const statuses = { draft: 'Черновик', published: 'Опубликован', hidden: 'Скрыт' }
 const empty: BranchFields = {
   slug: '', name: null, address: '', phone: '', mapUrl: '', mapOid: null, latitude: null, longitude: null,
@@ -38,9 +41,9 @@ export function ContactsAdmin({ goHome, registerBack }: Props) {
     setAttempt(n => n + 1)
   }, [])
   if (editing) return <Editor initial={editing === 'new' ? undefined : editing} close={close} registerBack={registerBack} />
-  return <section className="admin-card space-y-5 rounded-3xl p-4 sm:p-6">
+  return <section className="admin-card admin-panel">
     <button type="button" className="work-button" onClick={goHome}>← Назад</button>
-    <h1 className="text-2xl font-medium">Контакты</h1>
+    <h1>Контакты</h1>
     {error ? <div role="alert">Не удалось загрузить контакты. <button className="work-button" onClick={() => {
       setError(false)
       setAttempt(n => n+1)
@@ -48,11 +51,8 @@ export function ContactsAdmin({ goHome, registerBack }: Props) {
     {branches && <>
       <button className="work-button admin-action" onClick={() => edit('new')}>Добавить контакт</button>
       {!branches.length && <p className="admin-muted">Контактов пока нет.</p>}
-      {branches.map(branch => <div key={branch.id} className="grid gap-2 border-t border-[var(--admin-border)] pt-4">
-        <h2 className="text-lg font-medium wrap-anywhere">{branch.address}</h2>
-        <p className="admin-muted">{statuses[branch.status]} · Фото: {branch.interiorPhotos.length}</p>
-        <button className="work-button justify-self-start" onClick={() => edit(branch)}>Редактировать</button>
-      </div>)}
+      {branches.map(branch => <AdminItem key={branch.id} title={branch.address}
+        description={statuses[branch.status] + ' · Фото: ' + branch.interiorPhotos.length} edit={() => edit(branch)} />)}
     </>}
   </section>
 }
@@ -67,19 +67,11 @@ function Editor({ initial, close, registerBack }: { initial?: AdminBranch; close
   const [notice, setNotice] = useState('')
   const [error, setError] = useState('')
   const [conflict, setConflict] = useState(false)
-  const upload = useRef<AbortController | null>(null)
+  const media = useMediaUpload()
+  const confirm = useConfirmation()
   const galleryChanged = ids.join() !== (saved?.interiorPhotos.map(p => p.id).join() ?? '')
   const dirty = changed || galleryChanged
-  const back = useCallback(() => {
-    if (!busy && (!dirty || window.confirm('Выйти без сохранения изменений?'))) close()
-  }, [busy, dirty, close])
-  useEffect(() => registerBack(back), [registerBack, back])
-  useEffect(() => () => upload.current?.abort(), [])
-  useEffect(() => {
-    if (!dirty && !busy) return
-    telegram?.enableClosingConfirmation?.()
-    return () => telegram?.disableClosingConfirmation?.()
-  }, [dirty, busy])
+  const back = useEditorBack({ registerBack, goHome: close }, dirty, busy)
 
   function change(patch: Partial<BranchFields>) {
     setFields(previous => ({ ...previous, ...patch }))
@@ -125,11 +117,11 @@ function Editor({ initial, close, registerBack }: { initial?: AdminBranch; close
     setNotice('Контакты сохранены.')
   }
 
-  return <section className="admin-card space-y-5 rounded-3xl p-4 sm:p-6">
+  return <section className="admin-card admin-panel">
     <button type="button" className="work-button" onClick={back} disabled={busy}>← Назад</button>
-    <h1 className="text-xl font-medium wrap-anywhere">{saved?.address ?? 'Новый контакт'}</h1>
+    <h1>{saved?.address ?? 'Новый контакт'}</h1>
     {saved && <p className="admin-muted">{statuses[saved.status]}</p>}
-    <form onSubmit={event => { event.preventDefault(); void run(save) }}>
+    <form onSubmit={event => { event.preventDefault(); if (dirty && !conflict) void run(save) }}>
       <fieldset disabled={busy} className="grid min-w-0 gap-3">
         <label className="work-field">Адрес
           <input required maxLength={200} value={fields.address} onChange={e => change({ address:e.target.value })} />
@@ -149,37 +141,35 @@ function Editor({ initial, close, registerBack }: { initial?: AdminBranch; close
         </label>
         <BranchDetails fields={fields} times={times} change={change} changeTimes={next => { setTimes(next); change({}) }} />
         <Gallery ids={ids} change={next => { setIds(next); setNotice('') }} upload={files => void run(async () => {
-          const controller = new AbortController()
-          upload.current = controller
           for (const file of files) {
-            const id = await uploadPhoto(file, controller.signal)
+            const { assetId: id } = await media.upload(file, 'interior')
             setIds(previous => [...previous, id])
           }
           setNotice('Фото загружены. Сохраните изменения.')
         })} />
         {busy && <p role="status">Подождите…</p>}
-        {error && <p className="work-error text-sm" role="alert">{error}</p>}
+        {error && <p role="alert">{error}</p>}
         {notice && <p role="status">{notice}</p>}
-        {saved && conflict && <button className="work-button" type="button" onClick={() => {
-          if (window.confirm('Загрузить актуальную версию и отменить свои изменения?')) void run(async () => {
+        {saved && conflict ? <button className="work-button" type="button" onClick={() => confirm({
+          title: 'Загрузить актуальную версию и отменить свои изменения?', label: 'Загрузить',
+          accept: () => void run(async () => {
             const latest = await getBranch(saved.id)
             show(latest)
             setIds(latest.interiorPhotos.map(p => p.id))
             setConflict(false)
-          })
-        }}>Загрузить актуальную версию</button>}
-        <button type="submit" className="work-button admin-action justify-self-start" disabled={!dirty || conflict}>Сохранить контакты</button>
-        {saved && <>
-          <button type="button" className="work-button justify-self-start" disabled={dirty || conflict} onClick={() => void run(async () => {
+          }),
+        })}>Загрузить актуальную версию</button> : <Actions
+          dirty={dirty} saved={saved && { title: saved.address, status: saved.status }}
+          publish={() => void run(async () => {
+            if (!saved) return
             const status = saved.status === 'published' ? 'hidden' : 'published'
             show(await changeStatus(saved, status))
             setNotice(status === 'published' ? 'Филиал опубликован.' : 'Филиал скрыт.')
-          })}>{saved.status === 'published' ? 'Скрыть' : 'Опубликовать'}</button>
-          <button type="button" className="work-button work-danger justify-self-start" disabled={conflict} onClick={() => {
-            if (window.confirm('Удалить филиал «' + saved.address + '»?')) void run(async () => { await removeBranch(saved); close() })
-          }}>Удалить контакт</button>
-        </>}
+          })}
+          remove={saved && (() => void run(async () => { await removeBranch(saved); close() }))}
+        />}
       </fieldset>
     </form>
+    {media.progress && <UploadProgress {...media.progress} cancel={media.cancel} />}
   </section>
 }

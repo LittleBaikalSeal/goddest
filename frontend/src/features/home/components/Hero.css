@@ -55,12 +55,6 @@
 
 .hero-top-shade { height: 120px; --blur-direction: to top; }
 .hero-bottom-shade { height: 41.944%; --blur-direction: to bottom; }
-.hero-blur-layer {
-  position: absolute; inset: 0;
-  backdrop-filter: blur(var(--blur-radius));
-  -webkit-backdrop-filter: blur(var(--blur-radius));
-  mask-image: linear-gradient(var(--blur-direction), transparent var(--blur-from), #000 var(--blur-to));
-}
 .hero-top-shade::after, .hero-bottom-shade::after { content: ''; position: absolute; inset: 0; }
 .hero-top-shade::after { background: linear-gradient(#0000000a, transparent); }
 .hero-bottom-shade::after { background: linear-gradient(transparent 7.632%, #0006 90.205%); }
@@ -199,9 +193,6 @@
     justify-content: space-between;
   }
 
-  .hero-actions > a:last-child {
-    min-width: 222px;
-  }
 }
 
   .hero-summary {
@@ -227,8 +218,10 @@
     padding-right: 20px;
   }
 
+  .hero-actions .arrow-link img { width: var(--spacing-figma-xl); }
+
   .hero-actions > :last-child {
-    justify-content: space-between;
-    gap: 12px;
+    height: 56px;
+    gap: var(--spacing-figma-m);
   }
 }

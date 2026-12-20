@@ -43,9 +43,18 @@ export async function privateFile(media: Media, req: Request, res: Response, act
     : `SELECT v.object_key,v.mime,v.bytes,v.sha256 FROM media_assets a JOIN media_variants v ON a.id=v.asset_id
        WHERE a.id=$1 AND a.state='ready' AND v.profile=$3 AND v.recipe=1
          AND (a.uploader_id IS NOT DISTINCT FROM $2 OR
+           (v.profile='image' AND EXISTS (SELECT FROM reviews WHERE avatar_id=a.id)) OR
+           EXISTS (SELECT FROM review_media m WHERE m.asset_id=a.id AND
+             v.profile=CASE m.kind WHEN 'photo' THEN 'work-preview' ELSE 'playback' END) OR
+           (v.profile IN ('work-preview','thumb') AND EXISTS (SELECT FROM work_photos WHERE asset_id=a.id)) OR
            (v.profile='portrait' AND EXISTS (SELECT FROM specialists WHERE portrait_id=a.id)) OR
            (v.profile='playback' AND EXISTS (SELECT FROM specialists s JOIN videos x ON s.video_id=x.id WHERE x.asset_id=a.id)) OR
-           (v.profile='image' AND EXISTS (SELECT FROM branch_media WHERE asset_id=a.id)))`,
+           EXISTS (SELECT FROM articles p LEFT JOIN videos x ON x.id=p.video_id WHERE
+             (v.profile='image' AND a.id IN (p.image_id,p.cover_id,x.cover_id)) OR
+             (v.profile='playback' AND a.id=x.asset_id)) OR
+           (v.profile='image' AND (EXISTS (SELECT FROM branch_media WHERE asset_id=a.id) OR
+             EXISTS (SELECT FROM promotions WHERE a.id IN (image_id,hero_image_id)) OR
+             EXISTS (SELECT FROM loyalty_program WHERE image_id=a.id) OR EXISTS (SELECT FROM loyalty_offers WHERE image_id=a.id) OR EXISTS (SELECT FROM services WHERE a.id IN (card_image_id,hero_image_id)))))`,
   original ? [id, actor.telegramId] : [id, actor.telegramId, profile])
   if (!result.rowCount) throw missing()
   if (original) {
@@ -82,7 +91,7 @@ const visible = new Map([
     AND ((v.profile='image' AND (v.asset_id IN (a.image_id,a.cover_id) OR EXISTS
       (SELECT FROM article_blocks b WHERE b.article_id=a.id AND b.image_id=v.asset_id)))
       OR (v.profile='portrait' AND a.author_portrait_id=v.asset_id))`],
-  ['videos', `SELECT FROM videos WHERE id=$4 AND status='published'
+  ['videos', `SELECT FROM videos WHERE id=$4 AND status='published' AND published_at<=now()
     AND ((asset_id=v.asset_id AND v.profile='playback') OR (cover_id=v.asset_id AND v.profile='image'))`],
 ])
 
@@ -97,7 +106,7 @@ export async function publicFile(media: Media, req: Request, res: Response) {
     WHERE a.state='ready' AND v.asset_id=$1 AND v.profile=$2 AND v.recipe=$3 AND EXISTS (${link})`,
   [id, profile, recipe, ownerId])
   if (!file || file.mime !== (ext === 'mp4' ? 'video/mp4' : 'image/webp')) throw missing()
-  if (owner !== 'specialists' && owner !== 'videos' && owner !== 'works' && owner !== 'reviews' && owner !== 'promotions') {
+  if (owner !== 'loyalty' && owner !== 'offers' && owner !== 'services' && owner !== 'specialists' && owner !== 'videos' && owner !== 'works' && owner !== 'reviews' && owner !== 'promotions' && owner !== 'articles') {
     res.set('Cache-Control', 'public, max-age=300, must-revalidate')
   }
   await send(media, req, res, file)

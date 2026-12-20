@@ -1,2 +1,2 @@
 export { ArticleDetail, ArticleList } from './ArticlePages'
-export { articles } from './data'
+export { getArticle, type Section } from './api'

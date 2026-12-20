@@ -43,7 +43,8 @@
     touch-action: pan-y;
     aspect-ratio: 1856 / 615;
   }
-  .room-track { position: absolute; inset: 0; font-size: calc(100cqw / 1856); perspective: 1959em; }
+  .room-track, .room-arrows { position: absolute; inset: 0; font-size: calc(100cqw / 1856); }
+  .room-track { perspective: 1959em; }
   .room-slide {
     position: absolute;
     left: 50%;
@@ -53,9 +54,27 @@
     pointer-events: none;
   }
   .room-slide img { width: 100%; height: 100%; object-fit: cover; scale: var(--zoom); }
-  .room-carousel button { position: absolute; inset-block: 0; width: 18%; cursor: pointer; }
+  .room-arrows {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding-inline: calc(var(--glass-arrow-inset) - var(--page-gutter));
+    pointer-events: none;
+  }
+  /* Keep the side photos clickable outside the visible arrows. */
+  .room-arrows .glass-arrow__inner::after {
+    content: '';
+    position: absolute;
+    top: 50%;
+    translate: 0 -50%;
+    width: 18cqw;
+    height: 615em;
+    pointer-events: auto;
+  }
+  .room-arrows button:first-child .glass-arrow__inner::after { left: calc(var(--page-gutter) - var(--glass-arrow-inset) - 4em); }
+  .room-arrows button:last-child .glass-arrow__inner::after { right: calc(var(--page-gutter) - var(--glass-arrow-inset) - 4em); }
   .room-carousel:active, .room-carousel:active button { cursor: grabbing; }
-  .room-carousel:focus-visible, .room-carousel button:focus-visible { outline: 2px solid currentColor; outline-offset: -3px; }
+  .room-carousel:focus-visible { outline: 2px solid currentColor; outline-offset: -3px; }
   .clinic-map-section > [role="group"] { padding-inline: var(--page-gutter); }
   .clinic-map-grid { grid-template-columns: minmax(0, 790fr) minmax(0, 1048fr); gap: min(.9375vw, 18px); }
   .clinic-gallery { grid-template-rows: repeat(2, min(22.03125vw, 423px)); }

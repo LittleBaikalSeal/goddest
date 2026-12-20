@@ -1,3 +1,4 @@
+import { useServices } from '../../services'
 import logo from '../assets/logo.svg'
 import wordmark from '../assets/wordmark.svg'
 import studio from '../assets/studio.svg'
@@ -26,6 +27,7 @@ function UnavailableLink({ children }: { children: string }) {
 }
 
 export function Footer({ variant = 'default' }: { variant?: 'default' | 'home' | 'services' }) {
+  const visible = useServices()
   return (
     <footer data-variant={variant} className="site-footer relative isolate overflow-hidden" aria-label="Подвал сайта">
       <img src={wordmark} alt="" aria-hidden="true" className="footer-wordmark pointer-events-none absolute -z-10" />
@@ -45,7 +47,7 @@ export function Footer({ variant = 'default' }: { variant?: 'default' | 'home' |
           </nav>
           <nav aria-labelledby="footer-services-heading">
             <h2 id="footer-services-heading">Услуги</h2>
-            <ul>{services.map(([label, href]) => <li key={label}><a href={href}>{label}</a></li>)}</ul>
+            <ul>{services.filter(([,href])=>visible.some(s=>href==='/services/'+s.slug || (href==='/#services' && s.slug==='massage-ulyanovsk'))).map(([label, href]) => <li key={label}><a href={href}>{label}</a></li>)}</ul>
           </nav>
           <div>
             <h2>Доп. информация</h2>

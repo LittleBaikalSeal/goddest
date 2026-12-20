@@ -1,3 +1,4 @@
+import { InteriorLink } from '../../../shared/ui/InteriorLink'
 import { useState } from 'react'
 import { designCategories, workCategoryLabel } from '../data'
 import { usePublishedWorks } from '../usePublishedWorks'
@@ -6,8 +7,8 @@ import { CategoryFilters } from '../../../shared/ui/CategoryFilters'
 import { WorksCarousel } from './WorksCarousel'
 import './Works.css'
 
-export function Works({ showcase = false }: { showcase?: boolean }) {
-  const { items, error } = usePublishedWorks()
+export function Works({ showcase = false, serviceId }: { showcase?: boolean; serviceId?: string }) {
+  const { items, error } = usePublishedWorks(serviceId)
   const [selectedCategory, setCategory] = useState<string>()
 
   const categories = [...new Set([...designCategories, ...(items ?? []).map((item) => item.category)])]
@@ -51,12 +52,10 @@ export function Works({ showcase = false }: { showcase?: boolean }) {
               Профессиональное обучение и детальное знание человеческого тела
             </p>
 
-            <a
-              href="/works"
-              className="flex h-[56px] shrink-0 items-center justify-center rounded-full border border-primary-dark px-8 text-base font-semibold leading-5 tracking-[0.2px] uppercase text-primary-dark transition-colors hover:bg-black/5 focus-visible:outline-2 focus-visible:outline-offset-4"
+            <InteriorLink href="/works" className="interior-button-fixed shrink-0 transition-colors hover:bg-black/5 focus-visible:outline-2 focus-visible:outline-offset-4"
             >
               Смотреть все работы
-            </a>
+            </InteriorLink>
           </div>
         </>
       ) : items?.length === 0 ? (

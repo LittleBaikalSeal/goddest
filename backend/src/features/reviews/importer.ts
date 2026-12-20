@@ -1,21 +1,23 @@
 import { chromium } from 'playwright'
 import type { ReviewSource } from '../../../../shared/reviews.js'
-import { importReviews, listSources, sourceResult } from './store.js'
+import { importReviews, listSources, sourceResult } from './sources.js'
+import type { Pool } from 'pg'
+import { ContentError } from '../../content-errors.js'
 import { parseReviews, sourceLocation } from './parser.js'
 let busy = false
-export async function importSource(id: string) {
-  if (busy) throw Object.assign(new Error('Импорт уже идёт. Дождитесь его завершения.'), { status: 409 })
+export async function importSource(pool: Pool, id: string) {
+  if (busy) throw new ContentError(409,'BUSY','Импорт уже идёт. Дождитесь его завершения.')
   busy = true
   try {
-    const source = (await listSources()).find(item => item.id === id)
-    if (!source || !source.enabled) throw new Error('Источник не найден или выключен.')
-    if (source.lastAttempt && Date.now() - Date.parse(source.lastAttempt) < 60_000) throw Object.assign(new Error('Повторный импорт доступен через минуту.'), { status: 429 })
-    await sourceResult(id, { lastAttempt: new Date().toISOString(), error: '' })
-    const result = await importReviews(source, await fetchReviews(source))
-    await sourceResult(id, { lastSuccess: new Date().toISOString(), error: '', imported: result.received })
+    const source = (await listSources(pool)).find(item => item.id === id)
+    if (!source || !source.enabled) throw new ContentError(404,'NOT_FOUND','Источник не найден или выключен.')
+    if (source.lastAttempt && Date.now() - Date.parse(source.lastAttempt) < 60_000) throw new ContentError(429,'BUSY','Повторный импорт доступен через минуту.')
+    await sourceResult(pool, id, { lastAttempt: new Date().toISOString(), error: '' })
+    const result = await importReviews(pool, source, await fetchReviews(source))
+    await sourceResult(pool, id, { lastSuccess: new Date().toISOString(), error: '', imported: result.received })
     return result
   } catch (error) {
-    await sourceResult(id, { error: (error instanceof Error ? error.message : 'Ошибка импорта.').slice(0, 1000) })
+    await sourceResult(pool, id, { error: (error instanceof Error ? error.message : 'Ошибка импорта.').slice(0, 1000) })
     throw error
   } finally { busy = false }
 }
@@ -43,7 +45,7 @@ export async function fetchReviews(source: ReviewSource) {
     return parseReviews(await page.content(), source.provider)
   } finally { await browser.close() }
 }
-export function startReviewImports(hours = Number(process.env.REVIEWS_IMPORT_HOURS ?? 0)) {
+export function startReviewImports(pool: Pool, hours = Number(process.env.REVIEWS_IMPORT_HOURS ?? 0)) {
   if (hours === 0) return () => {}
   // Node clamps overflowing intervals to 1 ms.
   if (!Number.isFinite(hours) || hours < 0 || hours * 3_600_000 > 2 ** 31 - 1) {
@@ -52,10 +54,10 @@ export function startReviewImports(hours = Number(process.env.REVIEWS_IMPORT_HOU
   let stopped = false
   let active: Promise<void> | undefined
   const run = async () => {
-    for (const source of await listSources()) {
+    for (const source of await listSources(pool)) {
       if (stopped) return
       if (!source.enabled) continue
-      await importSource(source.id).catch(error => console.warn(`Reviews ${source.id}:`, error instanceof Error ? error.message : 'import failed'))
+      await importSource(pool, source.id).catch(error => console.warn(`Reviews ${source.id}:`, error instanceof Error ? error.message : 'import failed'))
     }
   }
   const timer = setInterval(() => {

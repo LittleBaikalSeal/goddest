@@ -156,7 +156,7 @@ test('Express protects the entire admin router and preserves public health', asy
       method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{',
     })
     assert.equal(anonymousPost.status, 401)
-    for (const section of ['contacts', 'works', 'reviews', 'reviews/sources', 'reviews/config']) {
+    for (const section of ['contacts', 'works', 'v1/reviews', 'v1/reviews/sources', 'v1/reviews/config']) {
       const response = await fetch(base + '/api/admin/' + section)
       assert.equal(response.status, 401, section)
       assert.equal(response.headers.get('cache-control'), 'no-store')

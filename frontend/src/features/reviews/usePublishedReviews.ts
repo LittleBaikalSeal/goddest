@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import type { PublicReview } from '../../../../shared/reviews'
 import type { ReviewMedia } from '../../../../shared/review-media'
 import { hasImageSize, isMediaUrl, isRecord, isText } from '../../shared/api/validation'
@@ -12,26 +12,28 @@ function isMedia(value: unknown, kind: ReviewMedia['kind']): value is ReviewMedi
 }
 
 function isReview(value: unknown): value is PublicReview {
-  return isRecord(value) && isText(value.id) && isText(value.externalId) && isText(value.author) &&
+  return isRecord(value) && isText(value.id) && isText(value.author) &&
+    (value.pinPosition == null || [1, 2, 3].some(position => position === value.pinPosition)) &&
     typeof value.text === 'string' && isText(value.date) && typeof value.branch === 'string' &&
     typeof value.rating === 'number' && value.rating >= 1 && value.rating <= 5 &&
     (value.source === 'manual' || value.source === 'yandex' || value.source === '2gis') &&
-    typeof value.sourceUrl === 'string' && (value.avatar === undefined || isMediaUrl(value.avatar)) &&
-    (value.contactId === undefined || isText(value.contactId)) &&
+    (value.avatar === undefined || isMediaUrl(value.avatar)) &&
+    (value.branchId === null || isText(value.branchId)) &&
+    Array.isArray(value.serviceIds) && value.serviceIds.every(isText) &&
+    Array.isArray(value.specialistIds) && value.specialistIds.every(isText) &&
     (value.publishedAt === undefined || typeof value.publishedAt === 'string') &&
-    (value.photos === undefined || (Array.isArray(value.photos) && value.photos.every(photo => isMedia(photo, 'photo')))) &&
+    Array.isArray(value.photos) && value.photos.every(photo => isMedia(photo, 'photo')) &&
     (value.video === undefined || isMedia(value.video, 'video')) &&
     (isText(value.text) || !!value.photos?.length || !!value.video)
 }
 
-async function loadReviews(signal: AbortSignal) {
-  const reviews = await fetchList('/api/reviews', signal, isReview)
-  signal.throwIfAborted()
-  return reviews.map(reviewCard)
+function loadReviews(signal: AbortSignal) {
+  return fetchList('/api/v1/reviews', signal, isReview)
 }
 
-export function usePublishedReviews() {
+export function usePublishedReviews(desktop: boolean) {
   const [attempt, setAttempt] = useState(0)
-  const result = usePolling(loadReviews, 60_000, attempt)
-  return { ...result, retry: () => setAttempt(value => value + 1) }
+  const { items, error } = usePolling(loadReviews, 60_000, attempt)
+  const cards = useMemo(() => items?.map(item => reviewCard(item, desktop)) ?? null, [items, desktop])
+  return { items: cards, error, retry: () => setAttempt(value => value + 1) }
 }

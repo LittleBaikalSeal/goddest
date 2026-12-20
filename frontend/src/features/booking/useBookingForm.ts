@@ -2,12 +2,21 @@ import { useRef, useState, type FormEvent } from 'react'
 import { createRequestId } from '../../shared/api/createRequestId'
 import { sendBooking } from './api'
 
+function phoneError(phone: string) {
+  return /^(?:\+7|7|8)?\d{10}$/.test(phone.replace(/[^\d+]/g, '')) ? '' : 'проверьте номер телефона'
+}
+
 export function useBookingForm(vacancy?: string) {
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState('')
   const [failed, setFailed] = useState(false)
   const requestId = useRef<string | null>(null)
   const submitting = useRef(false)
+
+  function validatePhone(event: FormEvent<HTMLInputElement>) {
+    const field = event.currentTarget
+    field.setCustomValidity(phoneError(field.value))
+  }
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -16,7 +25,14 @@ export function useBookingForm(vacancy?: string) {
     if (!form.reportValidity()) return
     const data = new FormData(form)
     const phone = String(data.get('phone') ?? '').replace(/[^\d+]/g, '')
-    if (!/^(?:\+7|7|8)\d{10}$/.test(phone) && !/^\d{10}$/.test(phone)) {
+    const error = phoneError(phone)
+    if (error) {
+      const field = form.elements.namedItem('phone')
+      if (!vacancy && field instanceof HTMLInputElement) {
+        field.setCustomValidity(error)
+        field.reportValidity()
+        return
+      }
       setFailed(true)
       setMessage('Проверьте номер: введите 10 цифр или номер с +7.')
       return
@@ -44,7 +60,7 @@ export function useBookingForm(vacancy?: string) {
         consent: data.get('consent') === 'on',
         privacy: data.get('privacy') === 'on',
       })
-      setMessage('Спасибо! Заявка отправлена. Мы свяжемся с вами.')
+      setMessage('Спасибо за заявку! Мы свяжемся с вами.')
       form.reset()
       requestId.current = null
     } catch (error) {
@@ -61,5 +77,5 @@ export function useBookingForm(vacancy?: string) {
     setMessage('')
   }
 
-  return { busy, message, failed, submit, onChange }
+  return { busy, message, failed, submit, onChange, validatePhone: vacancy ? undefined : validatePhone }
 }

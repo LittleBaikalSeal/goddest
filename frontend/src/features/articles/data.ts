@@ -1,3 +1,4 @@
+import type { Section } from './api'
 import articleCenter from './assets/article-center.png'
 import articleSide from './assets/article.png'
 import cover from '../../shared/assets/acne-treatment.webp'
@@ -6,12 +7,6 @@ import portrait from '../../shared/assets/clinic.webp'
 const title = 'Закрытый разбор протоколов осени: сочетание капельниц Глутатиона и биоревитализации Revi Silk'
 const description = 'Делимся любимым дуэтом наших пациенток перед насыщенным декабрём: почему работа изнутри + клеточное увлажнение снаружи дают эффект отдохнувшего лица за 1 визит.'
 
-type Block =
-  | { kind: 'text'; text: string }
-  | { kind: 'note'; heading: string; text: string }
-  | { kind: 'table'; columns: string[]; rows: string[][] }
-
-type Section = { title: string; blocks: Block[] }
 export type Article = {
   id: string
   title: string

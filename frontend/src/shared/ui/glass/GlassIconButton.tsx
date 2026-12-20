@@ -4,6 +4,7 @@ import './GlassArrowButton.css'
 
 type GlassIconButtonProps = {
   drawBackdrop?: DrawBackdrop
+  mutationInterval?: number
   children: ReactNode
   disabled?: boolean
   onClick?: () => void
@@ -11,11 +12,11 @@ type GlassIconButtonProps = {
   backgroundRef?: RefObject<HTMLElement | null>
 }
 
-export function GlassIconButton({ children, disabled, onClick, ariaLabel, backgroundRef, drawBackdrop }: GlassIconButtonProps) {
+export function GlassIconButton({ children, disabled, onClick, ariaLabel, backgroundRef, drawBackdrop, mutationInterval }: GlassIconButtonProps) {
   const canvas = useRef<HTMLCanvasElement>(null)
   useEffect(() => {
-    if (canvas.current && backgroundRef?.current) return createGlassLens(canvas.current, backgroundRef.current, 'arrow', drawBackdrop)
-  }, [backgroundRef, drawBackdrop])
+    if (canvas.current && backgroundRef?.current) return createGlassLens(canvas.current, backgroundRef.current, 'arrow', drawBackdrop, mutationInterval)
+  }, [backgroundRef, drawBackdrop, mutationInterval])
 
   return (
     <button

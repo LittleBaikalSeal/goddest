@@ -22,8 +22,8 @@ assert(changed>100,'Light silhouette must come from background');assert(maxSolid
 const threshold=y=>{for(let x=85;x<145;x++)if(split[(y*160+x)*4]>130)return x;return null;};
 const middle=threshold(80),upper=threshold(45);console.log({changed,maxSolid,middle,upper});assert(middle!==upper,'Straight source edge must curve beneath lens');
 assert.equal(await lens.locator('.glass-arrow__inner').evaluate(e=>getComputedStyle(e).backgroundImage),'none');
-await page.route('**/api/works', route => route.fulfill({ json: Array.from({length: 8}, (_, id) => ({
-  id: String(id), title: 'Проверка стекла', category: 'Консультации',
+await page.route('**/api/v1/works', route => route.fulfill({ json: Array.from({length: 8}, (_, id) => ({
+  id: String(id), title: 'Проверка стекла', categoryId: 'consultations', category: 'Консультации',
   before: '/src/features/works/assets/before.png', after: '/src/features/works/assets/after.png',
 })) }));
 await page.goto(baseUrl);await page.setViewportSize({width:1920,height:1300});await page.emulateMedia({reducedMotion:'reduce'});await page.locator('#works').scrollIntoViewIfNeeded();

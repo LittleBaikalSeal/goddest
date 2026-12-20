@@ -145,30 +145,9 @@
   right: 4.166667%;
   top: 0;
   z-index: 2;
-  display: flex;
-  align-items: center;
-  gap: 1.25cqw;
-  height: 2.916667cqw;
-  padding: 0.104167cqw 0.104167cqw 0.104167cqw 1.666667cqw;
-  border-radius: 999px;
-  background: #1f1f1f;
-  color: white;
-  font: 600 0.833333cqw/1.25 Geologica, sans-serif;
-  letter-spacing: 0.010417cqw;
-  text-transform: uppercase;
+  font-size: .833333cqw;
 }
-.specialist-home-book > span:last-child {
-  display: grid;
-  place-items: center;
-  width: 2.708333cqw;
-  height: 2.708333cqw;
-  border-radius: 50%;
-  background: white;
-}
-.specialist-home-book img {
-  width: 1.25cqw;
-  height: 1.25cqw;
-}
+:where(div).specialist-home-book { display: flex; align-items: center; height: 2.916667cqw; }
 
 .specialist-intro { position: absolute; top: 4.44%; left: 1.667%; }
 .specialist-intro > h3 { font: 3.333cqw/1.125 var(--font-figma-header),sans-serif; letter-spacing: -.052cqw; text-transform: uppercase; }
@@ -180,8 +159,8 @@
 .specialist-tags span:nth-child(3) { left: 70.938%; top: 40.93%; }
 .specialist-video { position: absolute; left: 1.667%; bottom: 4.44%; width: 23.542%; aspect-ratio: 1; border-radius: 50%; overflow: hidden; display: grid; place-items: center; background: center/cover url('../../../shared/assets/skin-diagnostics.webp'); }
 .specialist-video-still { position: absolute; width: 155.31%; max-width: none; height: 207.08%; object-fit: cover; left: -35.62%; top: -21.68%; filter: brightness(.68); }
-.specialist-prev { left: 2.083333%; }
-.specialist-next { right: 2.083333%; }
+.specialist-prev { left: var(--glass-arrow-inset, 2.083333%); }
+.specialist-next { right: var(--glass-arrow-inset, 2.083333%); }
 .specialist-prev, .specialist-next { position: absolute; top: 50%; transform: translateY(-50%); z-index: 3; }
 .specialists-stage--home :is(.specialist-prev, .specialist-next) .glass-arrow { width: 4.166667cqw; height: 4.166667cqw; padding: 0.208333cqw; }
 .specialists-stage--home :is(.specialist-prev, .specialist-next) .glass-arrow img { width: 1.25cqw; height: 1.25cqw; }
@@ -311,7 +290,13 @@
   margin-top: calc(-1 * var(--intro-gap));
 }
 .specialist-showcase .specialists-stage { aspect-ratio: 1920 / 952; }
-.specialist-showcase .specialist-primary { left: 66.5625%; top: 3.046%; --head-height: calc(735 / 1.81 / 19.2 * 1cqw); }
+.specialist-showcase .specialist-primary {
+  left: 66.5625%;
+  top: 3.046%;
+  --head-height: calc(735 / 1.81 / 19.2 * 1cqw);
+  /* Allow for the fixed-width actions as the 1920px artboard shrinks. */
+  margin-top: clamp(0px, 222px - 11.5625cqw, 2.916667cqw);
+}
 .specialist-showcase .specialist-home-tags {
   color: var(--color-primary-dark);
   font: var(--font-weight-figma-regular) min(.833333cqw, var(--text-figma-body-medium))/1.5 var(--font-figma-base), sans-serif;
@@ -327,15 +312,24 @@
 }
 
 @media (min-width: 960px) {
+  /* The photo viewport starts at the marquee border. The controls and copy
+     occupy the lower 814px of the 879px frame on the desktop artboard. */
+  :where(.home-page) .specialists-stage--home {
+    --home-inset: calc(65 / 19.2 * 1cqw);
+    margin-top: -1px;
+    aspect-ratio: 1920 / 879;
+  }
+  .home-page :is(.specialist-home-left, .specialist-home-book, .specialist-fade) {
+    top: var(--home-inset);
+  }
+  .home-page :is(.specialist-prev, .specialist-next) {
+    top: calc((100% + var(--home-inset)) / 2);
+  }
+  .home-page .specialist-primary[data-framed=false] { top: calc(var(--home-inset) + 814 / 19.2 * .02cqw); }
+  .home-page .specialist-secondary[data-framed=false] { top: calc(var(--home-inset) + 814 / 19.2 * .125cqw); }
   .home-page .specialists-stage > img[data-framed=true] {
-    left: var(--home-left);
-    top: var(--home-top);
-    width: var(--home-width);
-    height: var(--home-height);
     object-fit: cover;
-    transform-origin: top center;
-    transform: none;
-    mask-image: none;
+    object-position: center top;
   }
 
   .home-page .specialist-home-tags,
@@ -344,7 +338,12 @@
     line-height: 1.5;
   }
 
-  :is(.home-page, .specialist-showcase) .specialists-stage:has(> .specialist-primary[data-framed=true]:not(.portrait-exit)) .specialist-home-tags span:nth-child(2) {
+  .home-page .specialist-home-tags:has(> :nth-child(2)) {
+    justify-content: space-between;
+    gap: 0;
+  }
+
+  .specialist-showcase .specialists-stage:has(> .specialist-primary[data-framed=true]:not(.portrait-exit)) .specialist-home-tags span:nth-child(2) {
     order: -1;
   }
 
@@ -353,14 +352,5 @@
     top: -0.989583cqw;
     width: 17.708333cqw;
     height: 23.59375cqw;
-  }
-
-  .home-page .specialist-next {
-    right: 4.166667%;
-  }
-
-  .home-page .specialist-home-book {
-    min-width: 11.5625cqw;
-    justify-content: space-between;
   }
 }

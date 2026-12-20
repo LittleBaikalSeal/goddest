@@ -7,6 +7,11 @@
 .consultation-portraits > div { overflow: hidden; }
 .consultation-portraits :is(.consultation-doctor, .consultation-client) img { width: 252.23%; }
 .consultation-illustration img { width: 100%; height: 100%; object-fit: cover; }
+.service-hero-photo {
+  left: 716em; top: 0; width: 904em; height: 775em;
+  border-radius: 64em;
+}
+.service-hero-photo img { width: 100%; height: 100%; object-fit: cover; }
 .consultation-doctor { top: -98em; left: 716em; width: 599em; height: 843em; filter: brightness(1.05); }
 .consultation-doctor img { left: -43.89%; }
 .consultation-client { top: -8em; left: 1111em; width: 509em; height: 783em; }
@@ -18,21 +23,22 @@
   backdrop-filter: blur(20px);
   mask-image: linear-gradient(transparent, black 84%);
 }
-.consultation-copy { height: 775em; margin-left: 72em; width: 550em; text-align: right; padding-block: 64em; }
+.consultation-copy { min-height: 775em; margin-left: 72em; width: 550em; text-align: right; padding-block: 64em; }
 .consultation-text h2, .consultation-price { font: var(--font-weight-figma-regular) 48em/1.166667 var(--font-figma-header), sans-serif; }
-.consultation-text h2 { overflow-wrap: anywhere; }
+.consultation-text h2, .consultation-text p { overflow-wrap: anywhere; }
 @media (min-width: 960px) { .consultation-text[data-compact=true] h2 { font-size: 32em; } }
 .consultation-text p, .consultation-code { font-size: max(12px, 16em); line-height: 1.5; }
 .consultation-text p { margin-top: 2.5em; opacity: var(--figma-Opacity-secondary); }
 .consultation-code { position: absolute; right: 3.75%; top: 8.258%; opacity: var(--figma-Opacity-hint); }
-.consultation-copy a[href="#booking"] { margin-top: 2.5em; height: 3.5em; font-size: max(13px, 16em); gap: 1.5em; padding: 2px 2px 2px 2em; letter-spacing: .2px; }
-.consultation-controls { inset: 50% 72em auto; transform: translateY(-50%); }
+.consultation-copy a[href="#booking"] { margin-top: 2.5em; font-size: max(13px, 16em); }
+.consultation-controls { inset: 50% var(--glass-arrow-frame-inset) auto; transform: translateY(-50%); }
 .consultation-controls .glass-arrow { width: max(44px, 80em); height: max(44px, 80em); }
 @media (prefers-reduced-motion: no-preference) {
   .consultation-card { animation: consultation-enter .32s ease-out; }
   @keyframes consultation-enter { from { opacity: 0; } }
 }
 @media (min-width: 960px) {
+  .service-catalogue { container-type: inline-size; }
   .service-catalogue[data-catalogue="true"] .consultation-ribbon { opacity: 1; }
   .service-catalogue[data-catalogue="true"] .consultation-client {
     left: 1240em;
@@ -77,7 +83,8 @@
   .consultation-art { height: 800em; top: 48em; clip-path: inset(-48em 0 0); }
   .consultation-portraits { left: calc(50% - 1168em); }
   .consultation-ribbon { left: -220em; }
-  .consultation-copy { text-align: center; width: auto; height: auto; padding: 0 16px; margin: 0 auto; gap: 20px; }
+  .service-hero-photo { top: 0; height: 800em; }
+  .consultation-copy { min-height: 0; text-align: center; width: auto; height: auto; padding: 0 16px; margin: 0 auto; gap: 20px; }
   .consultation-copy > div { align-items: center; }
   .consultation-text h2, .consultation-price { font-size: clamp(22px, 5vw, 32px); }
   .consultation-text p, .consultation-code { font-size: 13px; margin-top: 12px; }

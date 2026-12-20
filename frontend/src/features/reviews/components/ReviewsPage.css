@@ -5,7 +5,7 @@
 .platform-logo > img { height: auto; }
 .review-platforms li:nth-child(4) .platform-logo > img { width: calc(42 * var(--platform-unit, 0.053881cqw)); }
 .review-platforms li:last-child .platform-logo > img { width: calc(92 * var(--platform-unit, 0.053881cqw)); }
-.review-platforms li > div { display: flex; align-items: center; color: #1f1f1f99; }
+.review-platforms .platform-rating { display: flex; align-items: center; color: #1f1f1f99; }
 
 @property --review-arc-position {
   syntax: '<number>';
@@ -43,24 +43,37 @@
     position: absolute;
     inset: 0 auto auto 0;
     width: calc(170 * var(--platform-unit));
-    gap: calc(4 * var(--platform-unit));
+    height: calc(54 * var(--platform-unit));
+    place-content: center;
+    grid-template-columns: max-content;
+    grid-template-rows: max-content;
     /* Pass through the five Figma poses and wrap only while fully transparent. */
     transform: translate3d(
       calc((843 + 298 * var(--review-arc-position)) * var(--platform-unit)),
       calc(((33 + var(--review-arc-position) / 2) * var(--arc-rise) * var(--arc-rise) - .805) * var(--platform-unit)),
       calc(var(--arc-depth) * var(--platform-unit))
     ) rotateY(calc((2 * var(--arc-distance) * var(--arc-distance) - 34) * var(--review-arc-position) * 1deg));
-    opacity: calc(var(--arc-fade) * var(--arc-fade) * (3 - 2 * var(--arc-fade)));
+    transform-style: preserve-3d;
   }
   .review-platforms li:nth-child(1) { --arc-slot: 0; }
   .review-platforms li:nth-child(2) { --arc-slot: 1; }
   .review-platforms li:nth-child(3) { --arc-slot: 2; }
   .review-platforms li:nth-child(4) { --arc-slot: 3; }
   .review-platforms li:nth-child(5) { --arc-slot: 4; }
+  /* Render SVGs above display resolution before the arc magnifies its outer slots. */
+  .review-platforms a {
+    --platform-unit: calc(100cqw / 960);
+    display: grid;
+    justify-items: center;
+    gap: calc(4 * var(--platform-unit));
+    transform: translateZ(0) scale(.5);
+    opacity: calc(var(--arc-fade) * var(--arc-fade) * (3 - 2 * var(--arc-fade)));
+  }
+  .review-platforms a:focus-visible { outline: 4px solid currentColor; outline-offset: 4px; }
   .platform-logo { height: calc(24 * var(--platform-unit)); }
   .platform-logo > img { width: calc(44 * var(--platform-unit)); }
-  .review-platforms .review-source { zoom: tan(atan2(100cqw, 1920px)); }
-  .review-platforms li > div { gap: calc(8 * var(--platform-unit)); font-size: calc(18 * var(--platform-unit)); line-height: calc(26 * var(--platform-unit)); }
+  .review-platforms .review-source { zoom: tan(atan2(100cqw, 960px)); }
+  .review-platforms .platform-rating { gap: calc(8 * var(--platform-unit)); font-size: calc(18 * var(--platform-unit)); line-height: calc(26 * var(--platform-unit)); }
   .review-platforms .review-stars { gap: calc(4 * var(--platform-unit)); }
   .review-platforms .review-star, .review-platforms .review-star img { width: calc(24 * var(--platform-unit)); height: calc(24 * var(--platform-unit)); }
 }
@@ -70,45 +83,32 @@
     animation: review-platform-arc var(--arc-duration) linear infinite;
     animation-delay: calc((-.1 - var(--arc-slot) / 5) * var(--arc-duration));
   }
+  .review-platforms:has(a:hover) li { animation-play-state: paused; }
+  .review-platforms:has(a:focus-visible) li { animation: none; }
 }
 .review-filters { display: flex; gap: var(--spacing-figma-l); width: min(54.05%, 1003px); }
-.review-filters label { flex: 1; min-width: 0; display: grid; gap: var(--spacing-figma-s); font: var(--font-weight-figma-regular) var(--text-figma-body-medium)/var(--leading-figma-body-medium) var(--font-figma-base),sans-serif; }
-.review-filters select {
-  appearance: none; width: 100%; height: 52px; border: 1px solid; border-radius: var(--radius-figma-max);
-  padding: 0 52px 0 32px; font-size: 14px; cursor: pointer;
-  background: transparent url('../assets/filter-chevron.svg') no-repeat right 16px center / 16px;
-}
-.review-filters select:has(option[value=""]:checked) { color: #1f1f1f66; border-color: var(--color-primary-dark); }
-.review-filters option,.review-filters optgroup { color: var(--color-primary-dark); }
-.review-catalogue .catalogue-toolbar { align-items: flex-end; }
-.review-catalogue .site-search { width: min(35%,466px); height: 52px; }
-.review-catalogue .site-search span { width: 48px; height: 48px; }
+.review-filters label { flex: 1; }
+.review-catalogue .catalogue-toolbar { align-items: flex-end; --wide-search-width: min(35%, 466px); }
 .review-catalogue-grid { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: var(--spacing-figma-l); }
+.review-pin { display: inline-block; vertical-align: middle; margin-right: var(--spacing-figma-xs); }
 .review-tile { position: relative; min-width: 0; }
 .review-open { position: absolute; inset: 0; width: 100%; border-radius: 48px; cursor: pointer; }
 .review-open:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
-.review-tile .review-card { width: 100%; height: 256px; }
+.review-tile .review-card { isolation: isolate; width: 100%; }
 .review-tile .review-body { min-width: 0; }
-.review-tile .review-video { width: min(32%,153px); height: 72px; border-radius: 12px; }
-.review-tile .review-card--video .review-video { width: 153px; }
-.review-pagination, .review-pagination > span { display: flex; justify-content: center; align-items: center; gap: var(--spacing-figma-s); }
-.review-pagination { margin-top: var(--spacing-figma-4xl); flex-wrap: wrap; }
-.review-pagination button { min-width: 80px; height: 42px; border-radius: var(--radius-figma-max); border: 1px solid; font: var(--font-weight-figma-semibold) var(--text-figma-button-medium)/var(--leading-figma-button-medium) var(--font-figma-base),sans-serif; cursor: pointer; }
-.review-pagination > button { min-width: 42px; font-size: 22px; display: grid; place-items: center; }
-.review-pagination > button:first-child { margin-right: 32px; }
-.review-pagination > button:last-child { margin-left: 32px; }
-.review-pagination button[aria-current] { background: var(--color-primary-dark); color: var(--color-primary-white); }
-.review-pagination button:disabled { opacity: .5; cursor: default; }
 @media (max-width: 1100px) { .review-catalogue-grid { grid-template-columns: repeat(2,minmax(0,1fr)); } }
 @media (max-width: 959px) {
-  .review-catalogue .catalogue-toolbar { flex-direction: column; align-items: stretch; }
-  .review-catalogue .site-search,.review-filters { width: 100%; }
+  .review-tile .review-card { height: 256px; }
+  .review-tile .review-video { width: min(32%,153px); height: 72px; border-radius: 12px; }
+  .review-tile .review-card--video .review-video { width: 153px; }
+  .review-catalogue .catalogue-toolbar { flex-direction: column; align-items: stretch; --wide-search-width: 100%; }
+  .review-filters { width: 100%; }
   .review-platforms { display: flex; justify-content: center; gap: 18px 24px; flex-wrap: wrap; height: auto; transform: none; }
   .review-platforms li:nth-child(n) { position: static; transform: none; width: auto; gap: 4px; }
   .platform-logo { height: 24px; }
   .review-platforms .review-source { zoom: 1; }
   .review-platforms .platform-logo > img { width: auto; max-width: 92px; }
-  .review-platforms li > div { font-size: 14px; line-height: 20px; gap: 5px; }
+  .review-platforms .platform-rating { font-size: 14px; line-height: 20px; gap: 5px; }
   .review-platforms .review-stars { gap: 2px; }
   .review-platforms .review-star,.review-platforms .review-star img { width: 16px; height: 16px; }
 }
@@ -117,25 +117,12 @@
   .review-tile .review-card { padding: 20px; height: auto; min-height: 230px; gap: 32px; border-radius: 32px; }
   .review-tile .review-body { gap: 12px; }
   .review-tile .review-card .review-photos { max-width: 32%; }
-  .review-filters { gap: 8px; }
-  .review-filters select { padding-inline: 16px 36px; }
-  .review-pagination { gap: 4px; }
-  .review-pagination button { min-width: 42px; }
-  .review-pagination > button:first-child,.review-pagination > button:last-child { margin-inline: 0; }
-}
-
-@media (min-width: 960px) {
-  .review-catalogue .site-search {
-    --catalogue-search-gap: var(--spacing-figma-xl);
-    --search-padding-end: var(--spacing-figma-2xl);
-  }
-  .review-pagination span[aria-hidden] { width: var(--spacing-figma-xl); text-align: center; }
+  .review-filters { gap: var(--spacing-figma-s); }
+  .review-filters select { padding-inline: var(--spacing-figma-l) 36px; }
 }
 
 @media (min-width: 1101px) {
-  .review-tile .review-card { padding: var(--catalogue-inset); height: 100%; min-height: 288px; border-radius: 64px; }
-  .review-tile .review-card--video { min-height: 409px; }
-  .review-tile .review-card--video .review-video { width: 100%; height: 193px; border-radius: 24px; }
+  .review-tile .review-card { padding: var(--catalogue-inset); }
   .review-tile .review-author { gap: 12px; }
-  .review-filters { width: min(57%, 1003px); text-transform: uppercase; }
+  .review-filters { width: min(57%, 1003px); }
 }

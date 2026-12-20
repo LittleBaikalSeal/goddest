@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { useTrackpadSwipe } from '../../../shared/hooks/useTrackpadSwipe'
+import { useDesktop } from '../../../shared/hooks/useDesktop'
 import type { SpecialistProfile } from '../profiles'
 import { SpecialistStage } from './SpecialistStage'
 
@@ -15,6 +16,7 @@ async function prepare(profiles: SpecialistProfile[], index: number) {
 }
 
 export function SpecialistCarousel({ home = false, profiles }: { home?: boolean; profiles: SpecialistProfile[] }) {
+  const desktop = useDesktop()
   const count = profiles.length
   const stage = useRef<HTMLDivElement>(null)
   const requested = useRef(0)
@@ -45,9 +47,9 @@ export function SpecialistCarousel({ home = false, profiles }: { home?: boolean;
   useTrackpadSwipe(stage, step, count > 1)
 
   if (!count) return null
-  if (count === 1) return <SpecialistStage showcase={!home} stage={stage} profile={profiles[0]} />
+  if (count === 1) return <SpecialistStage showcase={!home} desktopHome={home && desktop} stage={stage} profile={profiles[0]} />
 
-  return <SpecialistStage showcase={!home} stage={stage} profile={at(profiles,index)} next={home ? at(profiles,index + 1) : undefined}
+  return <SpecialistStage showcase={!home} desktopHome={home && desktop} stage={stage} profile={at(profiles,index)} next={home ? at(profiles,index + 1) : undefined}
     advance={step}
     outgoing={previous === undefined ? undefined : {
       profile: at(profiles,previous), next: home ? at(profiles,previous + 1) : undefined,

@@ -1,14 +1,16 @@
+import { getLoyalty, getBonusOffer } from '../features/loyalty'
+import { getCatalogue } from '../features/services'
 import { detailPattern, pagePaths } from '../../../shared/site-routes.mjs'
 import type { InteriorPageProps } from './layout/InteriorPage'
 
 const pages: Record<string, () => Promise<InteriorPageProps>> = {
   [pagePaths.services]: async () => {
     const { ServicesPage } = await import('./pages')
-    return { title: 'Услуги', active: 'Услуги', booking: 'decorated', layout: 'services', children: <ServicesPage /> }
+    return { title: 'Услуги', active: 'Услуги', booking: 'decorated', layout: 'services', children: <ServicesPage data={await getCatalogue()} /> }
   },
   [pagePaths.works]: async () => {
     const { WorksGallery } = await import('../features/works/site')
-    return { title: 'Работы — до и после', active: 'Услуги', booking: 'decorated', children: <WorksGallery /> }
+    return { title: 'Работы — до и после', active: 'Работы', booking: 'decorated', children: <WorksGallery categories={(await getCatalogue())['service-categories']} /> }
   },
   [pagePaths.specialists]: async () => {
     const { SpecialistsPage } = await import('../features/specialists/site')
@@ -20,7 +22,7 @@ const pages: Record<string, () => Promise<InteriorPageProps>> = {
     ])
     return {
       title: 'Цены', active: 'Цены', booking: 'decorated',
-      children: <><Prices /><div className="interior-section"><Promotions /></div></>,
+      children: <><Prices data={await getCatalogue()} /><div className="interior-section empty:hidden"><Promotions /></div></>,
     }
   },
   [pagePaths.promotions]: async () => {
@@ -51,7 +53,9 @@ const pages: Record<string, () => Promise<InteriorPageProps>> = {
   },
   [pagePaths.loyalty]: async () => {
     const { LoyaltySitePage } = await import('./LoyaltySitePage')
-    return { title: 'Система лояльности', layout: 'loyalty', booking: 'desktop-only-decorated', children: <LoyaltySitePage /> }
+    const data = await getLoyalty()
+    if (!data) return notFound()
+    return { title: data.program.title, layout: 'loyalty', booking: 'decorated', children: <LoyaltySitePage data={data} /> }
   },
   [pagePaths.legal]: async () => {
     const { LegalPage } = await import('../features/legal')
@@ -61,41 +65,30 @@ const pages: Record<string, () => Promise<InteriorPageProps>> = {
 
 async function resolveDetail(group: string, slug: string): Promise<InteriorPageProps | undefined> {
   if (group === 'loyalty') {
-    const [{ bonusServices }, { BonusServiceDetail }] = await Promise.all([
-      import('../features/prices/catalogue'), import('../features/services/bonus'),
+    const [service, { BonusServiceDetail }] = await Promise.all([
+      getBonusOffer(slug), import('../features/services/bonus'),
     ])
-    const service = bonusServices.find(item => item.slug === slug)
     if (service) return {
-      title: service.title + ' за баллы', booking: 'detail',
+      title: service.title + ' за баллы', booking: 'decorated',
       children: <BonusServiceDetail service={service} />,
     }
   }
   if (group === 'services') {
-    const [{ consultations, consultationSlugs }, { getService }] = await Promise.all([
-      import('../features/prices/catalogue'), import('../features/services'),
-    ])
-    const index = consultationSlugs.indexOf(slug)
-    if (index >= 0) {
-      const { ConsultationPage } = await import('./pages')
-      return {
-        title: consultations[index][0], active: 'Услуги', booking: 'detail',
-        children: <ConsultationPage index={index} />,
-      }
-    }
-    const service = getService(slug)
+    const data = await getCatalogue()
+    const service = data.services.find(s=>s.slug===slug)
     if (service) {
-      const { ServicePage } = await import('./ServicePage')
+      const { ServicePage } = await import('./pages')
       return {
-        title: service.title, active: 'Услуги', booking: 'inline',
-        children: <ServicePage slug={slug} service={service} />,
+        title: service.title, active: 'Услуги', booking: 'decorated',
+        children: <ServicePage data={data} service={service} />,
       }
     }
   }
   if (group === 'promotions') {
     const { getOffer, PromotionsPage } = await import('../features/promotions')
-    const offer = getOffer(slug)
+    const offer = await getOffer(slug)
     if (offer) return {
-      title: offer.title, active: 'Акции', booking: 'detail',
+      title: offer.title, active: 'Акции', booking: 'decorated',
       children: <PromotionsPage offer={offer} />,
     }
   }
@@ -105,8 +98,8 @@ async function resolveDetail(group: string, slug: string): Promise<InteriorPageP
     if (job) return { title: job.title, layout: 'jobs', children: <JobsPage job={job} /> }
   }
   if (group === 'articles') {
-    const { articles, ArticleDetail } = await import('../features/articles')
-    const article = articles.find(item => item.id === slug)
+    const { getArticle, ArticleDetail } = await import('../features/articles')
+    const article = await getArticle(slug)
     if (article) return { title: article.title, children: <ArticleDetail article={article} /> }
   }
 }
@@ -119,6 +112,10 @@ export async function resolveRoute(path: string): Promise<InteriorPageProps> {
     const page = await resolveDetail(parts[1], parts[2])
     if (page) return page
   }
+  return notFound()
+}
+
+function notFound(): InteriorPageProps {
   return {
     title: 'Страница не найдена',
     children: (

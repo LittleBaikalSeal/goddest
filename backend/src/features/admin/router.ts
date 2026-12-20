@@ -1,14 +1,17 @@
+import { articlesRouter } from '../articles/router.js'
+import { promotionsRouter } from '../promotions/router.js'
+import { loyaltyRouter } from '../loyalty/router.js'
+import { catalogueRouter } from '../catalogue/router.js'
 import { specialistRouter } from '../specialists/router.js'
 import type { Media } from '../media/files.js'
 import { adminMediaRouter } from '../media/router.js'
 import { randomUUID, randomBytes } from 'node:crypto'
-import { assetAt } from '../reviews/media.js'
-import { adminReviewsRouter } from '../reviews/router.js'
+import { reviewsRouter } from '../reviews/router.js'
 import { branchRouter } from '../contacts/branch-router.js'
 import { Router } from 'express'
 import { createAdminAuthorizer } from './auth.js'
 import type { AdminConfig } from './config.js'
-import { adminWorksRouter } from '../works/router.js'
+import { worksRouter } from '../works/router.js'
 
 const errors = {
   UNAUTHORIZED: { status: 401, message: 'Откройте панель через Telegram-бота.' },
@@ -21,10 +24,8 @@ export function createAdminRouter(config: AdminConfig, media?: Media) {
   const authorize = createAdminAuthorizer(config)
   // Scoped grants let native video controls authenticate Range requests, including embedded Mini Apps.
   const mediaSessions = new Map<string, { authorization: string; path: string; expires: number }>()
-  const mediaPath = /^\/reviews\/[0-9a-f-]{36}\/media\/([0-9a-f-]{36})$/
   function mediaAuthorization(req: import('express').Request) {
-    const match = mediaPath.exec(req.path)
-    if ((!match && !/^\/v1\/media\/[0-9a-f-]{36}\/playback$/i.test(req.path)) || !['GET', 'HEAD'].includes(req.method)) return undefined
+    if (!/^\/v1\/media\/[0-9a-f-]{36}\/playback$/i.test(req.path) || !['GET', 'HEAD'].includes(req.method)) return undefined
     const token = typeof req.query.previewAccess === 'string' ? req.query.previewAccess : undefined
     const session = token && mediaSessions.get(token)
     return session && session.path === req.path && session.expires > Date.now() ? session.authorization : undefined
@@ -58,21 +59,15 @@ export function createAdminRouter(config: AdminConfig, media?: Media) {
     res.json({ mode, expiresIn })
   })
 
-  router.post('/reviews/:id/media/:asset/access', async (req, res) => {
-    try {
-      await assetAt(String(req.params.id), String(req.params.asset))
-      const path = req.path.replace(/\/access$/, '')
-      res.json({ url: res.locals.previewGrant(path).url })
-    } catch (error) {
-      const status = (error as { status?: number }).status === 404 ? 404 : 500
-      res.status(status).json({ error: { message: status === 404 ? 'Медиафайл не найден.' : 'Не удалось открыть медиафайл.' } })
-    }
-  })
   router.use('/v1/branches', branchRouter(media?.pool, true))
   router.use('/v1', specialistRouter(media?.pool, true))
+  router.use('/v1/articles', articlesRouter(media?.pool, true))
+  router.use('/v1/promotions', promotionsRouter(media?.pool, true))
+  router.use('/v1/loyalty', loyaltyRouter(media?.pool, true))
+  router.use('/v1', catalogueRouter(media?.pool, true))
   router.use('/v1/media', adminMediaRouter(media))
-  router.use('/reviews', adminReviewsRouter)
-  router.use('/works', adminWorksRouter)
+  router.use('/v1/reviews', reviewsRouter(media?.pool, true))
+  router.use('/v1/works', worksRouter(media?.pool, true))
 
   router.use((_req, res) => {
     res.status(404).json({ error: { code: 'NOT_FOUND', message: 'Маршрут не найден.' } })

@@ -1,241 +1,115 @@
-import { randomUUID } from 'node:crypto'
-import { mkdir, readFile, readdir, rename, rm, stat, writeFile } from 'node:fs/promises'
-import { join } from 'node:path'
-import { defaultTransform, fillsFrame, type ImageTransform } from '../../../../shared/work-frame.mjs'
-import { logCleanupError, originalName, prepareImage } from './images.js'
-import { storageRoot, worksRoot } from './storage-path.js'
-import { WorkError, type Asset, type Side, type Work, type WorkPhoto } from './types.js'
+import type { PoolClient } from 'pg'
+import { z } from 'zod'
+import { fillsFrame, maxZoom } from '../../../../shared/work-frame.mjs'
+import { ContentError } from '../../content-errors.js'
+import { recordChange } from '../../db/audit.js'
+import type { Actor } from '../media/uploads.js'
 
-const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/
-const trashRoot = join(storageRoot, 'trash', 'works')
-const cleanupAge = 12 * 60 * 60 * 1000
-const notFound = () => new WorkError(404, 'NOT_FOUND', 'Работа или фотография не найдена.')
-const invalid = (message: string) => new WorkError(400, 'INVALID_WORK', message)
+const sides = ['before', 'after'] as const
+const photo = z.strictObject({
+  assetId: z.uuid().toLowerCase(),
+  transform: z.strictObject({
+    scale: z.number().min(1).max(maxZoom), rotation: z.number().min(-180).max(180),
+    offsetX: z.number(), offsetY: z.number(),
+  }),
+}).nullish()
+export const status = z.enum(['draft', 'published', 'hidden'])
+export const fields = z.strictObject({
+  title: z.string().trim().min(1).max(120), description: z.string().trim().max(2000).default(''),
+  categoryId: z.uuid().nullable().default(null),
+  serviceIds: z.array(z.uuid().toLowerCase()).max(300).refine(ids => new Set(ids).size === ids.length).default([]),
+  position: z.int().min(0).max(99999).default(0), status: status.optional(),
+  before: photo, after: photo,
+})
 
-let pending: Promise<unknown> = Promise.resolve()
+const categories = `WITH RECURSIVE visible AS (
+  SELECT id FROM service_categories WHERE parent_id IS NULL AND status='published'
+  UNION ALL SELECT c.id FROM service_categories c JOIN visible p ON p.id=c.parent_id WHERE c.status='published'
+)`
 
-function mutate<T>(action: () => Promise<T>) {
-  const operation = pending.then(action, action)
-  pending = operation
-  return operation
+type Filter = { id?: string; categoryId?: string; serviceId?: string; q?: string; status?: string }
+export async function readWorks(db: PoolClient, admin: boolean, filter: Filter = {}) {
+  const { rows } = await db.query(`${categories}
+    SELECT w.id,w.title,w.description,w.category_id AS "categoryId",c.title AS category,
+      links.names AS service,
+      ${admin ? `w.status,w.position,w.revision,w.created_at AS "createdAt",w.updated_at AS "updatedAt",
+        links.ids AS "serviceIds",` : ''}
+      photos.pair->'before' AS before,photos.pair->'after' AS after
+    FROM works w LEFT JOIN service_categories c ON w.category_id=c.id
+    CROSS JOIN LATERAL (
+      SELECT coalesce(array_agg(s.id ORDER BY l.position), '{}') AS ids,
+        coalesce(string_agg(s.title, ', ' ORDER BY l.position),'') AS names
+      FROM work_services l JOIN services s ON s.id=l.service_id
+      WHERE l.work_id=w.id AND ($1 OR (s.status='published' AND s.category_id IN (SELECT id FROM visible)))
+    ) links
+    CROSS JOIN LATERAL (
+      SELECT jsonb_object_agg(p.side,jsonb_build_object('transform',p.transform) ||
+        CASE WHEN $1 THEN jsonb_build_object('asset',jsonb_build_object('id',p.asset_id,'width',v.width,'height',v.height))
+        ELSE jsonb_build_object('width',v.width,'height',v.height,
+          'src','/api/v1/media/works/'||w.id||'/'||p.asset_id||'/work-preview/'||p.preview_recipe||'.webp') END) AS pair
+      FROM work_photos p JOIN media_variants v ON v.asset_id=p.asset_id AND v.profile=p.preview_profile AND v.recipe=p.preview_recipe
+      JOIN media_assets a ON a.id=p.asset_id AND a.state='ready' WHERE p.work_id=w.id
+    ) photos
+    WHERE ($1 OR (w.status='published' AND w.category_id IN (SELECT id FROM visible)
+      AND cardinality(links.ids)>0 AND photos.pair ?& ARRAY['before','after']))
+      AND ($2::uuid IS NULL OR w.id=$2) AND ($3::uuid IS NULL OR w.category_id=$3)
+      AND ($4::uuid IS NULL OR $4=ANY(links.ids)) AND ($5::text IS NULL OR w.status=$5)
+      AND ($6::text IS NULL OR strpos(lower(concat_ws(' ',w.title,w.description,c.title,links.names)),lower($6))>0)
+    ORDER BY w.position,w.created_at DESC,w.id`,
+  [admin, filter.id, filter.categoryId, filter.serviceId, filter.status, filter.q])
+  return rows
 }
 
-function folder(id: string) {
-  if (!uuid.test(id)) throw notFound()
-  return join(worksRoot, id)
+function invalid(message: string): never {
+  throw new ContentError(422, 'VALIDATION_FAILED', message)
 }
 
-async function ifExists<T>(read: () => Promise<T>) {
-  try {
-    return await read()
-  } catch (error) {
-    if ((error as NodeJS.ErrnoException)?.code !== 'ENOENT') throw error
+export async function checkPublication(db: PoolClient, work: z.output<typeof fields>) {
+  if (!work.before || !work.after) invalid('Для публикации нужны обе фотографии.')
+  if (!work.categoryId || !work.serviceIds.length) invalid('Выберите категорию и услугу.')
+  const visible = await db.query(`${categories} SELECT FROM services
+    WHERE id=ANY($1::uuid[]) AND status='published' AND category_id IN (SELECT id FROM visible)
+      AND $2 IN (SELECT id FROM visible)`, [work.serviceIds, work.categoryId])
+  if (!visible.rowCount) invalid('Выберите опубликованные категорию и услугу.')
+}
+
+export async function saveWork(db: PoolClient, id: string, data: z.output<typeof fields>, actor: Actor,
+  current?: { revision: string; status: string }) {
+  const state = data.status ?? current?.status ?? 'draft'
+  if (state === 'published') await checkPublication(db, data)
+  if (data.before && data.before.assetId === data.after?.assetId) invalid('Выберите разные фотографии.')
+  for (const side of sides) {
+    const item = data[side]
+    if (!item) continue
+    const { rows: [size] } = await db.query(
+      `SELECT v.width,v.height FROM media_assets a JOIN media_variants v ON v.asset_id=a.id
+       WHERE a.id=$1 AND a.state='ready' AND v.profile='work-preview' AND v.recipe=1
+       AND EXISTS (SELECT FROM media_variants WHERE asset_id=a.id AND profile='thumb' AND recipe=1)
+       AND (a.uploader_id IS NOT DISTINCT FROM $2 OR EXISTS
+         (SELECT FROM work_photos WHERE work_id=$3 AND asset_id=a.id)) FOR UPDATE OF a`,
+      [item.assetId, actor.telegramId, id])
+    if (!size) invalid('Фотография недоступна. Загрузите её заново.')
+    if (!fillsFrame(size, item.transform)) invalid('Фотография должна заполнить весь кадр.')
   }
-}
-
-async function readJson<T>(path: string): Promise<T | undefined> {
-  const file = await ifExists(() => readFile(path, 'utf8'))
-  return file === undefined ? undefined : JSON.parse(file)
-}
-
-function readWork(id: string) {
-  return readJson<Work>(join(folder(id), 'entry.json'))
-}
-
-async function writeWork(work: Work) {
-  const directory = folder(work.id)
-  const temp = join(directory, `.${work.revision}.json`)
-  try {
-    await writeFile(temp, JSON.stringify(work, null, 2), { flag: 'wx', mode: 0o600 })
-    await rename(temp, join(directory, 'entry.json'))
-  } catch (error) {
-    await rm(temp, { force: true }).catch(logCleanupError)
-    throw error
+  const args = [id, data.title, data.description, data.categoryId, data.position, state]
+  if (current) {
+    await db.query(`UPDATE works SET title=$2,description=$3,category_id=$4,position=$5,status=$6,
+      published_at=CASE WHEN $6='published' THEN coalesce(published_at,now()) END WHERE id=$1`, args)
+    await db.query('DELETE FROM work_services WHERE work_id=$1', [id])
+    await db.query('DELETE FROM work_photos WHERE work_id=$1', [id])
+  } else {
+    await db.query(`INSERT INTO works(id,title,description,category_id,position,status,published_at)
+      VALUES($1,$2,$3,$4,$5,$6,CASE WHEN $6='published' THEN now() END)`, args)
   }
+  await db.query(`INSERT INTO work_services(work_id,service_id,position)
+    SELECT $1,id,n-1 FROM unnest($2::uuid[]) WITH ORDINALITY t(id,n)`, [id, data.serviceIds])
+  for (const side of sides) {
+    const item = data[side]
+    if (item) await db.query(`INSERT INTO work_photos(work_id,side,asset_id,preview_recipe,transform)
+      VALUES($1,$2,$3,1,$4)`, [id, side, item.assetId, item.transform])
+  }
+  const [work] = await readWorks(db, true, { id })
+  await recordChange(db, { ...actor, action: current ? 'works.update' : 'works.create', entity: 'works',
+    entityId: id, oldRevision: current?.revision, newRevision: work.revision, fields: Object.keys(data) })
   return work
-}
-
-async function assetAt(id: string, assetId: string) {
-  if (!uuid.test(assetId)) throw notFound()
-  const directory = join(folder(id), 'media', assetId)
-  const asset = await readJson<Asset>(join(directory, 'asset.json'))
-  if (!asset) throw notFound()
-  return { asset, directory }
-}
-
-type LegacyWork = {
-  status?: string
-  category?: string
-  createdAt?: string
-  images?: Record<Side, { filename?: string }>
-}
-
-const legacyCategories: Record<string, string> = { lips: 'Губы', nose: 'Нос', chin: 'Подбородок', oval: 'Овал лица' }
-
-async function importLegacy(id: string) {
-  const directory = folder(id)
-  const legacy = await readJson<LegacyWork>(join(directory, 'metadata.json'))
-  const before = legacy?.images?.before?.filename
-  const after = legacy?.images?.after?.filename
-  if (!before || !after || !/^before\.(jpg|png|webp)$/.test(before) || !/^after\.(jpg|png|webp)$/.test(after)) return
-  async function importPhoto(filename: string): Promise<WorkPhoto> {
-    const source = join(directory, filename)
-    return {
-      asset: await prepareImage(join(directory, 'media'), await readFile(source), source),
-      transform: defaultTransform,
-    }
-  }
-  const createdAt = legacy?.createdAt && Number.isFinite(Date.parse(legacy.createdAt))
-    ? legacy.createdAt
-    : new Date().toISOString()
-  return writeWork({
-    id, title: 'Работа из Telegram', service: '', category: legacyCategories[legacy?.category ?? ''] || '',
-    description: '', position: 0, status: 'draft',
-    before: await importPhoto(before), after: await importPhoto(after),
-    createdAt, updatedAt: createdAt, revision: randomUUID(),
-  })
-}
-
-async function getWorks(includeLegacy = false) {
-  const dirs = await ifExists(() => readdir(worksRoot, { withFileTypes: true })) ?? []
-  const works: Work[] = []
-  for (const dir of dirs) {
-    if (!dir.isDirectory() || !uuid.test(dir.name)) continue
-    const saved = await readWork(dir.name)
-    const work = saved ?? (includeLegacy ? await importLegacy(dir.name).catch((error: unknown) => {
-      logCleanupError(error)
-      return undefined
-    }) : undefined)
-    if (work) works.push(work)
-  }
-  return works.sort((a, b) => a.position - b.position || b.createdAt.localeCompare(a.createdAt) || a.id.localeCompare(b.id))
-}
-
-async function cleanup(works: Work[]) {
-  const trash = await ifExists(() => readdir(trashRoot)) ?? []
-  for (const entry of trash) {
-    if (uuid.test(entry)) await rm(join(trashRoot, entry), { recursive: true, force: true }).catch(logCleanupError)
-  }
-
-  const saved = new Map(works.map((work) => [work.id, new Set([work.before.asset.id, work.after.asset.id])]))
-  const dirs = await ifExists(() => readdir(worksRoot, { withFileTypes: true })) ?? []
-  const now = Date.now()
-  for (const dir of dirs) {
-    if (!dir.isDirectory() || !uuid.test(dir.name)) continue
-    const media = join(folder(dir.name), 'media')
-    for (const name of await ifExists(() => readdir(media)) ?? []) {
-      if (!uuid.test(name.replace(/^\./, '')) || saved.get(dir.name)?.has(name)) continue
-      const path = join(media, name)
-      const modified = await ifExists(() => stat(path))
-      if (modified && now - modified.mtimeMs > cleanupAge) {
-        await rm(path, { recursive: true, force: true }).catch(logCleanupError)
-      }
-    }
-  }
-}
-
-export function cleanupWorkMedia() {
-  return mutate(async () => cleanup(await getWorks()))
-}
-
-export function listAdminWorks() {
-  return mutate(async () => {
-    const works = await getWorks(true)
-    await cleanup(works).catch(logCleanupError)
-    return works
-  })
-}
-
-export async function listPublishedWorks() {
-  return (await getWorks()).filter((work) => work.status === 'published')
-}
-
-export function stagePhoto(id: string, bytes: Buffer) {
-  return mutate(() => prepareImage(join(folder(id), 'media'), bytes))
-}
-
-function object(value: unknown): Record<string, unknown> {
-  if (!value || typeof value !== 'object' || Array.isArray(value)) throw invalid('Проверьте поля работы.')
-  return value as Record<string, unknown>
-}
-
-function text(value: unknown, length: number, label: string, required = false) {
-  if (typeof value !== 'string' || value.length > length || (required && !value.trim())) {
-    throw invalid(`Проверьте поле «${label}».`)
-  }
-  return value.trim()
-}
-
-async function validatePhoto(id: string, value: unknown): Promise<WorkPhoto> {
-  const photo = object(value)
-  if (typeof photo.assetId !== 'string') throw invalid('Загрузите обе фотографии.')
-  const { asset } = await assetAt(id, photo.assetId)
-  const { offsetX, offsetY, scale, rotation } = object(photo.transform)
-  if (typeof offsetX !== 'number' || typeof offsetY !== 'number' || typeof scale !== 'number' || typeof rotation !== 'number') {
-    throw invalid('Проверьте параметры кадрирования.')
-  }
-  const transform: ImageTransform = { offsetX, offsetY, scale, rotation }
-  if (!fillsFrame(asset, transform)) throw invalid('Кадр должен быть целиком заполнен фотографией.')
-  return { asset, transform }
-}
-
-export function saveWork(id: string, input: unknown) {
-  return mutate(async () => {
-    const data = object(input)
-    const previous = await readWork(id)
-    if (data.revision !== (previous?.revision ?? null)) {
-      throw new WorkError(409, 'EDIT_CONFLICT', 'Работа уже изменилась. Откройте свежую версию из списка.')
-    }
-
-    const { position, status } = data
-    if (typeof position !== 'number' || !Number.isSafeInteger(position) || position < 0 || position > 99999) {
-      throw invalid('Порядок должен быть целым числом от 0 до 99999.')
-    }
-    if (status !== 'draft' && status !== 'published') throw invalid('Проверьте статус работы.')
-
-    const title = text(data.title, 120, 'Название', true)
-    const service = text(data.service, 160, 'Услуга', status === 'published')
-    const category = text(data.category, 100, 'Категория', status === 'published')
-    const description = text(data.description, 2000, 'Описание')
-    const before = await validatePhoto(id, data.before)
-    const after = await validatePhoto(id, data.after)
-    if (before.asset.id === after.asset.id) throw invalid('Загрузите отдельное фото для каждой стороны.')
-    const now = new Date().toISOString()
-
-    return writeWork({
-      id, title, service, category, description, position, status, before, after,
-      ...(previous?.consent !== undefined && { consent: previous.consent }),
-      createdAt: previous?.createdAt ?? now, updatedAt: now, revision: randomUUID(),
-    })
-  })
-}
-
-export function deleteWork(id: string, revision: unknown) {
-  return mutate(async () => {
-    const work = await readWork(id)
-    if (!work) throw notFound()
-    if (work.revision !== revision) throw new WorkError(409, 'EDIT_CONFLICT', 'Работа уже изменилась. Обновите список.')
-    await mkdir(trashRoot, { recursive: true, mode: 0o700 })
-    const trash = join(trashRoot, randomUUID())
-    await rename(folder(id), trash)
-    await rm(trash, { recursive: true, force: true }).catch(logCleanupError)
-  })
-}
-
-export async function adminMedia(id: string, assetId: string, variant: string) {
-  const { directory, asset } = await assetAt(id, assetId)
-  switch (variant) {
-    case 'preview': return { directory, filename: 'preview.webp' }
-    case 'thumb': return { directory, filename: 'thumb.webp' }
-    case 'original': return { directory, filename: originalName(asset.format) }
-    default: throw notFound()
-  }
-}
-
-export async function publishedMedia(id: string, side: string, assetId: string) {
-  const work = await readWork(id)
-  if (work?.status !== 'published' || (side !== 'before' && side !== 'after') || work[side].asset.id !== assetId) {
-    throw notFound()
-  }
-  return adminMedia(id, assetId, 'preview')
 }

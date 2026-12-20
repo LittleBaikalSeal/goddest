@@ -1,3 +1,4 @@
+import { BlurLayers } from '../../shared/ui/BlurLayers'
 import type { ReactNode } from 'react'
 import { CatalogueIntro } from '../../shared/ui/PageHeading'
 import { SectionMarquee } from '../../shared/ui/SectionMarquee'
@@ -53,7 +54,7 @@ function AboutCarousel<T>({ items, label, className, renderSlide, stacked = fals
         </div>
       })}
     </div>
-    {multiple && <div className="about-carousel-arrows">
+    {multiple && <div className="about-carousel-arrows glass-arrows-scaled">
       <GlassArrows plain previousLabel={`Предыдущий слайд: ${label}`} nextLabel={`Следующий слайд: ${label}`} onMove={turn} />
     </div>}
     <span className="sr-only" role="status">Слайд {wrap(active) + 1} из {items.length}</span>
@@ -126,6 +127,7 @@ export function AboutDesktop({ promotions }: { promotions: ReactNode }) {
     <CatalogueIntro title="О центре" subtitle="Клиника" />
     <div className="about-desktop-team about-frame" role="img" aria-label="Команда клиники «Богиня»">
       <AboutArtwork artwork={teamArtwork} eager />
+      <div className="about-team-fade" aria-hidden="true"><BlurLayers /></div>
     </div>
     <section className="about-desktop-section" aria-labelledby="about-equipment-heading">
       <h2 id="about-equipment-heading" className="sr-only">Оборудование клиники</h2>
@@ -142,7 +144,7 @@ export function AboutDesktop({ promotions }: { promotions: ReactNode }) {
       <HomeCare />
     </section>
     <div className="about-desktop-section about-promotions">
-      <SectionMarquee centered title="Акции" subtitle="Протоколы" />
+      <SectionMarquee centered title="Акции" subtitle="Скидки" />
       {promotions}
     </div>
   </div>

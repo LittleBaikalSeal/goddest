@@ -10,7 +10,7 @@ export type InteriorPageProps = {
   active?: string
   layout?: 'services' | 'promotions' | 'reviews' | 'articles' | 'jobs' | 'legal' | 'about' | 'loyalty'
   // Inline pages place the booking section between their own sections.
-  booking?: 'inline' | 'decorated' | 'detail' | 'mobile-only' | 'desktop-decorated' | 'desktop-only-decorated'
+  booking?: 'inline' | 'decorated' | 'mobile-only' | 'desktop-decorated' | 'desktop-only-decorated'
   children: ReactNode
 }
 
@@ -28,8 +28,8 @@ export function InteriorPage({ title, active, booking, layout, children }: Inter
       <main>
         {children}
         {hasBooking && booking !== 'inline' && (
-          <Booking decorated={booking === 'decorated' || booking === 'detail' || booking === 'desktop-only-decorated' || (booking === 'desktop-decorated' && desktop)}
-            detail={booking === 'detail'} catalogue={layout === 'services'} />
+          <Booking decorated={booking === 'decorated' || booking === 'desktop-only-decorated' || (booking === 'desktop-decorated' && desktop)}
+            compact={layout === 'about'} catalogue={layout === 'services'} />
         )}
       </main>
       <Footer variant={layout === 'services' ? 'services' : 'default'} />

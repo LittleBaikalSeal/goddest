@@ -3,8 +3,14 @@ import { telegram } from './telegram'
 import { useAdminSession } from './useAdminSession'
 import { ContactsAdmin } from './contacts/ContactsAdmin'
 import { ChunkBoundary } from '../../shared/ui/ChunkBoundary'
+import { AdminDialog } from './AdminDialog'
+import { ConfirmationContext, type Confirmation } from './useConfirmation'
 import './admin.css'
 
+const ArticlesAdmin = lazy(() => import('./ArticlesAdmin'))
+const PromotionsAdmin = lazy(() => import('./PromotionsAdmin'))
+const LoyaltyAdmin = lazy(() => import('./LoyaltyAdmin'))
+const ServicesAdmin = lazy(() => import('./ServicesAdmin'))
 const SpecialistsAdmin = lazy(() => import('./specialists/SpecialistsAdmin'))
 const WorksAdmin = lazy(() => import('./works/WorksAdmin').then(module => ({ default: module.WorksAdmin })))
 const ReviewsAdmin = lazy(() => import('./reviews/ReviewsAdmin').then(module => ({ default: module.ReviewsAdmin })))
@@ -13,7 +19,10 @@ const sections = [
   { id: 'reviews', title: 'Отзывы', detail: 'Публикации пациентов и медиа' },
   { id: 'works', title: 'Работы', detail: 'Фотографии до и после' },
   { id: 'specialists', title: 'Специалисты', detail: 'Карточки команды' },
-  { id: 'services', title: 'Услуги', detail: 'Каталог и цены' },
+  { id: 'services', title: 'Услуги', detail: 'Категории, описания и цены' },
+  { id: 'articles', title: 'Статьи и новости', detail: 'Публикации, авторы и видео' },
+  { id: 'promotions', title: 'Акции', detail: 'Предложения, цены и сроки действия' },
+  { id: 'loyalty', title: 'Программа лояльности', detail: 'Карты, условия и услуги за баллы' },
   { id: 'contacts', title: 'Контакты', detail: 'Филиалы, график и фотографии' },
 ] as const
 
@@ -23,7 +32,7 @@ export function AdminApp() {
   const { access, retry } = useAdminSession()
   const [theme, setTheme] = useState(telegram?.colorScheme)
   const [section, setSection] = useState<Section>()
-  const title = useRef<HTMLHeadingElement>(null)
+  const [confirmation, confirm] = useState<Confirmation>()
   const lastSection = useRef<Section>(null)
   const sectionBack = useRef<(() => void) | null>(null)
   const goHome = useCallback(() => setSection(undefined), [])
@@ -46,7 +55,11 @@ export function AdminApp() {
   useEffect(() => {
     if (!authorized || !section) return
     const back = telegram?.BackButton
-    const closeSection = () => (sectionBack.current ?? goHome)()
+    const closeSection = () => {
+      const dialog = Array.from(document.querySelectorAll<HTMLDialogElement>('.admin-dialog[open]')).at(-1)
+      if (dialog) dialog.dispatchEvent(new Event('cancel', { cancelable: true }))
+      else (sectionBack.current ?? goHome)()
+    }
     back?.onClick(closeSection)
     back?.show()
     return () => {
@@ -57,8 +70,7 @@ export function AdminApp() {
 
   useEffect(() => {
     if (!authorized) return
-    if (section) title.current?.focus()
-    else if (lastSection.current) document.getElementById(lastSection.current.id)?.focus()
+    if (!section && lastSection.current) document.getElementById(lastSection.current.id)?.focus()
   }, [authorized, section])
 
   return (
@@ -81,7 +93,7 @@ export function AdminApp() {
               <h1 className="text-xl font-medium">{access.title}</h1>
               <p className="admin-muted mt-2 text-sm leading-relaxed">{access.message}</p>
               {access.retry && (
-                <button className="admin-action mt-5 min-h-11 rounded-full px-5 text-sm" onClick={retry}>
+                <button className="work-button admin-action mt-5" onClick={retry}>
                   Повторить
                 </button>
               )}
@@ -89,28 +101,20 @@ export function AdminApp() {
           )}
 
           {authorized && (
-            <>
+            <ConfirmationContext value={confirm}>
               {access.session.mode === 'development' && (
                 <p className="admin-muted mb-3 text-xs">Локальный режим</p>
               )}
-              {section?.id === 'specialists' || section?.id === 'reviews' || section?.id === 'works' ? (
-                <ChunkBoundary key={section.id} className="admin-card space-y-4 rounded-3xl p-4">
-                  {section.id === 'specialists' ? <SpecialistsAdmin goHome={goHome} registerBack={registerBack} /> : section.id === 'reviews'
+              {section && section.id !== 'contacts' ? (
+                <ChunkBoundary key={section.id} className="admin-card admin-panel">
+                  {section.id === 'articles' ? <ArticlesAdmin goHome={goHome} registerBack={registerBack} />
+                    : section.id === 'promotions' ? <PromotionsAdmin goHome={goHome} registerBack={registerBack} />
+                    : section.id === 'loyalty' ? <LoyaltyAdmin goHome={goHome} registerBack={registerBack} />
+                    : section.id === 'services' ? <ServicesAdmin goHome={goHome} registerBack={registerBack} /> : section.id === 'specialists' ? <SpecialistsAdmin goHome={goHome} registerBack={registerBack} /> : section.id === 'reviews'
                     ? <ReviewsAdmin goHome={goHome} registerBack={registerBack} />
                     : <WorksAdmin goHome={goHome} registerBack={registerBack} />}
                 </ChunkBoundary>
-              ) : section?.id === 'contacts' ? <ContactsAdmin goHome={goHome} registerBack={registerBack} /> : section ? (
-                <section className="admin-card rounded-3xl p-5 sm:p-6">
-                  <button
-                    className="admin-action min-h-11 rounded-full px-5 text-sm"
-                    onClick={() => setSection(undefined)}
-                  >
-                    ← Назад
-                  </button>
-                  <h1 ref={title} tabIndex={-1} className="mt-5 text-2xl font-medium">{section.title}</h1>
-                  <p className="admin-muted mt-2 text-sm leading-relaxed">Раздел готовится к запуску.</p>
-                </section>
-              ) : (
+              ) : section?.id === 'contacts' ? <ContactsAdmin goHome={goHome} registerBack={registerBack} /> : (
                 <>
                   <h1 id="admin-title" className="mb-4 text-2xl font-medium sm:text-3xl">Панель управления</h1>
                   <nav aria-labelledby="admin-title">
@@ -137,7 +141,16 @@ export function AdminApp() {
                   </nav>
                 </>
               )}
-            </>
+              {confirmation && <AdminDialog title={confirmation.title} onCancel={() => confirm(undefined)}>
+                <div className="flex flex-wrap gap-2">
+                  <button className="work-button" onClick={() => confirm(undefined)}>Отмена</button>
+                  <button className="work-button work-danger" onClick={() => {
+                    confirm(undefined)
+                    confirmation.accept()
+                  }}>{confirmation.label ?? 'Удалить'}</button>
+                </div>
+              </AdminDialog>}
+            </ConfirmationContext>
           )}
         </div>
       </div>

@@ -1,9 +1,10 @@
+import type { Media } from '../media/files.js'
 import { Composer } from 'grammy'
 import type { AdminConfig } from '../admin/config.js'
 import { handleStart } from './handlers/start.js'
 import { worksHandlers } from './works/works.handlers.js'
 
-export function createDispatcher({ adminIds, miniAppUrl }: Extract<AdminConfig, { mode: 'telegram' }>) {
+export function createDispatcher({ adminIds, miniAppUrl, botToken }: Extract<AdminConfig, { mode: 'telegram' }>, media?: Media) {
   const dispatcher = new Composer()
 
   dispatcher.command('id', async (ctx) => {
@@ -36,6 +37,6 @@ export function createDispatcher({ adminIds, miniAppUrl }: Extract<AdminConfig, 
     )
   })
 
-  dispatcher.use(worksHandlers)
+  dispatcher.use(worksHandlers(botToken, media))
   return dispatcher
 }

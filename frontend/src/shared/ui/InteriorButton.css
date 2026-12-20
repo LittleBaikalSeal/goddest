@@ -8,5 +8,34 @@
   border-radius: var(--radius-figma-max);
   font: var(--font-weight-figma-semibold) clamp(14px, .8333vw, 16px)/1.25 var(--font-figma-base), sans-serif;
 }
-.interior-button:hover { opacity: .8; }
+.interior-button:not(.interior-button-fixed):hover { opacity: .8; }
+@media (min-width: 960px) {
+  .interior-button { letter-spacing: var(--tracking-figma-button-large); }
+}
+.interior-button-fixed {
+  min-height: 0;
+  height: 56px;
+  padding-inline: var(--spacing-figma-2xl);
+  font-size: var(--text-figma-button-large);
+  letter-spacing: var(--tracking-figma-button-large);
+  text-transform: uppercase;
+  cursor: pointer;
+}
+@media (max-width: 1279px) {
+  .section-actions .interior-button { height: 44px; font-size: var(--text-figma-button-medium); }
+}
+@media (max-width: 767px) {
+  .section-actions .interior-button { padding-inline: 20px; }
+}
 .interior-button-dark { background: var(--color-primary-dark); color: var(--color-primary-white); border-color: var(--color-primary-dark); }
+.scaled-actions > a {
+  font-size: 16em;
+  letter-spacing: .0125em;
+}
+.scaled-actions .interior-button {
+  height: 3.5em;
+  padding-inline: 2em;
+}
+@media (max-width: 959px) {
+  .scaled-actions > a { font-size: var(--text-figma-button-medium); }
+}

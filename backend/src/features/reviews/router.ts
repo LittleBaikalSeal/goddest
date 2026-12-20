@@ -1,68 +1,106 @@
-import { json, Router, type ErrorRequestHandler, type Response } from 'express'
-import { enableSource, listReviews, listSources, moderateReview, publishedReviews, saveSource, saveManualReview, deleteReview } from './store.js'
-import { assetAt, publicReviewMedia, reviewLimits, stageReviewMedia, removeUnusedMedia } from './media.js'
+import { randomUUID } from 'node:crypto'
+import { Router, json, type Request, type Response } from 'express'
+import type { Pool } from 'pg'
+import { z } from 'zod'
+import { ContentError, contentErrors } from '../../content-errors.js'
+import { recordChange } from '../../db/audit.js'
+import { transaction } from '../../db/pool.js'
+import { fields, links, readReviews, saveLinks, saveManualReview } from './store.js'
+import { reviewLimits } from './media.js'
 import { importSource } from './importer.js'
-export const publicReviewsRouter = Router()
-publicReviewsRouter.use((_req, res, next) => { res.set('Cache-Control', 'no-store'); next() })
-publicReviewsRouter.get('/', async (req, res) => res.set('Cache-Control', 'no-store').json(await publishedReviews(req.app.locals.branchPool)))
-export const adminReviewsRouter = Router()
-adminReviewsRouter.use(json({ limit: '128kb' }))
-adminReviewsRouter.get('/config', (_req, res) => res.json(reviewLimits))
-adminReviewsRouter.get('/', async (_req, res) => res.json(await listReviews()))
-adminReviewsRouter.get('/sources', async (_req, res) => res.json(await listSources()))
-adminReviewsRouter.post('/sources', async (req, res) => {
-  res.status(201).json(await saveSource(req.body, req.app.locals.branchPool))
-})
-adminReviewsRouter.patch('/sources/:id', async (req, res) => {
-  if (typeof req.body?.enabled !== 'boolean') { res.sendStatus(400); return }
-  res.json(await enableSource(String(req.params.id), req.body.enabled))
-})
-adminReviewsRouter.post('/sources/:id/import', async (req, res) => res.json(await importSource(String(req.params.id))))
-adminReviewsRouter.patch('/:id', async (req, res) => {
-  const { status, revision } = req.body ?? {}
-  if (!['pending', 'published', 'rejected'].includes(status) || typeof revision !== 'string') { res.status(400).json({ error: { message: 'Укажите статус и текущую версию отзыва.' } }); return }
-  res.json(await moderateReview(String(req.params.id), revision, status, req.app.locals.branchPool))
-})
-function sendMedia(res: Response, media: Awaited<ReturnType<typeof assetAt>>) {
-  res.set({ 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', 'Content-Type': media.asset.mime, 'Referrer-Policy': 'no-referrer' })
-  return new Promise<void>((resolve, reject) => {
-    res.sendFile(media.filename, { root: media.directory, cacheControl: false }, error => error ? reject(error) : resolve())
-  })
-}
-adminReviewsRouter.post('/:id/media/:kind', async (req, res) => {
-  req.setTimeout(15 * 60 * 1000, () => req.destroy())
-  res.status(201).json(await stageReviewMedia(String(req.params.id), String(req.params.kind), req, req.get('Content-Length')))
-})
-adminReviewsRouter.get('/:id/media/:asset', async (req, res) => {
-  await sendMedia(res, await assetAt(String(req.params.id), String(req.params.asset)))
-})
-adminReviewsRouter.delete('/:id/media/:asset', async (req, res) => {
-  await removeUnusedMedia(String(req.params.id), [String(req.params.asset)], true)
-  res.sendStatus(204)
-})
-adminReviewsRouter.put('/:id', async (req, res) => {
-  const previous = (await listReviews()).find(review => review.id === req.params.id)
-  const saved = await saveManualReview(String(req.params.id), req.body, req.app.locals.branchPool)
-  if (previous) await removeUnusedMedia(saved.id, [...(previous.photos ?? []), ...(previous.video ? [previous.video] : [])].map(asset => asset.id)).catch(reportCleanup)
-  res.json(saved)
-})
-adminReviewsRouter.delete('/:id', async (req, res) => {
-  const previous = (await listReviews()).find(review => review.id === req.params.id)
-  await deleteReview(String(req.params.id), req.get('If-Match'))
-  if (previous?.sourceId === 'manual') await removeUnusedMedia(previous.id, [...(previous.photos ?? []), ...(previous.video ? [previous.video] : [])].map(asset => asset.id)).catch(reportCleanup)
-  res.sendStatus(204)
-})
-publicReviewsRouter.get('/:id/media/:asset', async (req, res) => {
-  await sendMedia(res, await publicReviewMedia(String(req.params.id), String(req.params.asset)))
-})
-function reportCleanup(error: unknown) { console.error('Ошибка очистки медиа отзывов:', (error as NodeJS.ErrnoException)?.code ?? 'UNKNOWN') }
-const handleError: ErrorRequestHandler = (error, _req, res, _next) => {
-  if (res.headersSent) { _next(error); return }
-  const status = [400, 404, 409, 413, 415, 416, 429].includes(error.status) ? error.status : error.code === 'ENOENT' ? 404 : 500
-  if (status === 416 && error.headers?.['Content-Range']) res.set('Content-Range', error.headers['Content-Range'])
-  if (status === 500) console.error('Ошибка API отзывов:', error?.code ?? 'UNKNOWN')
-  res.status(status).json({ error: { message: status === 500 ? 'Не удалось выполнить операцию. Попробуйте ещё раз.' : error.message } })
-}
-adminReviewsRouter.use(handleError)
+import { listSources, saveSource } from './sources.js'
 
-publicReviewsRouter.use(handleError)
+const createFields = fields.safeExtend({ id: z.uuidv4().optional() })
+const missing = () => new ContentError(404,'NOT_FOUND','Отзыв не найден.')
+export function reviewsRouter(pool: Pool | undefined, admin: boolean) {
+  const router = Router()
+  router.use((_req, res, next) => {
+    res.locals.requestId ??= randomUUID()
+    res.set('Cache-Control','no-store')
+    if (!pool) throw new ContentError(503,'DEPENDENCY_UNAVAILABLE','База данных недоступна.')
+    next()
+  })
+  router.get('/', async (_req, res) => {
+    res.json({ items: await transaction(pool!, db => readReviews(db,admin)) })
+  })
+  if (!admin) return router.use(contentErrors)
+
+  router.use(json({ limit: '160kb' }))
+  router.get('/config', (_req, res) => res.json(reviewLimits))
+  router.get('/sources', async (_req, res) => res.json(await listSources(pool!)))
+  router.post('/sources', async (req, res) => {
+    const { branchId,url } = z.strictObject({ branchId:z.uuid(),url:z.string() }).parse(req.body)
+    res.status(201).json(await saveSource(pool!,branchId,url))
+  })
+  router.patch('/sources/:id', async (req, res) => {
+    const id = z.uuid().parse(req.params.id)
+    const enabled = z.boolean().parse(req.body?.enabled)
+    const result = await pool!.query('UPDATE review_sources SET enabled=$2 WHERE id=$1',[id,enabled])
+    if (!result.rowCount) throw new ContentError(404,'NOT_FOUND','Источник не найден.')
+    res.json((await listSources(pool!)).find(s => s.id === id))
+  })
+  router.post('/sources/:id/import', async (req,res) => res.json(await importSource(pool!,z.uuid().parse(req.params.id))))
+
+  async function write(req: Request,res: Response) {
+    const pin = req.route.path === '/:id/pin'
+    const create = req.method === 'POST'
+    const id = create ? z.uuidv4().optional().parse(req.body?.id) ?? randomUUID() : z.uuid().parse(req.params.id)
+    const { mode, telegramId } = res.locals.adminSession
+    const actor = { actor: mode, telegramId: telegramId?.toString(), requestId: res.locals.requestId }
+    const result = await transaction(pool!, async db => {
+      const current = create ? undefined : (await db.query(
+        'SELECT revision,source_id,status FROM reviews WHERE id=$1 AND deleted_at IS NULL FOR UPDATE',[id])).rows[0]
+      if (!create) {
+        if (!current) throw missing()
+        if (!req.get('If-Match')) throw new ContentError(428,'PRECONDITION_REQUIRED','Укажите версию отзыва.')
+        if (req.get('If-Match') !== '"' + current.revision + '"')
+          throw new ContentError(412,'STALE_REVISION','Отзыв изменился. Обновите список.')
+      }
+      const audit = { ...actor, entity:'reviews',entityId:id,oldRevision:current?.revision }
+      if (req.method === 'DELETE') {
+        if (current.source_id) {
+          await saveLinks(db,id,{serviceIds:[],specialistIds:[]})
+          await db.query('DELETE FROM review_media WHERE review_id=$1',[id])
+          await db.query(`UPDATE reviews SET status='hidden',deleted_at=now(),pin_position=NULL,published_at=NULL,
+            body='',author=NULL,rating=NULL,avatar_id=NULL,reviewed_at=NULL,date_label=NULL WHERE id=$1`,[id])
+        } else await db.query('DELETE FROM reviews WHERE id=$1',[id])
+        await recordChange(db,{ ...audit,action:'reviews.delete',fields:[] })
+        return null
+      }
+      if (pin) {
+        const { pinPosition } = z.strictObject({ pinPosition: z.int().min(1).max(3).nullable() }).parse(req.body)
+        if (current.status !== 'published') throw new ContentError(409,'NOT_PUBLISHED','Сначала опубликуйте отзыв.')
+        try {
+          await db.query('UPDATE reviews SET pin_position=$2 WHERE id=$1',[id,pinPosition])
+        } catch (error) {
+          if ((error as { code?: string }).code === '23505')
+            throw new ContentError(409,'PIN_OCCUPIED','Место уже занято. Обновите список отзывов.')
+          throw error
+        }
+      } else if (req.method === 'PATCH') {
+        const { status } = z.strictObject({status:z.enum(['pending','published','rejected','hidden'])}).parse(req.body)
+        await db.query(`UPDATE reviews SET status=$2,moderated_at=now(),
+          pin_position=CASE WHEN $2='published' THEN pin_position END,
+          published_at=CASE WHEN $2='published' THEN coalesce(published_at,now()) END WHERE id=$1 AND status<>$2`,[id,status])
+      } else if (current?.source_id) {
+        await saveLinks(db,id,links.parse(req.body))
+      } else {
+        const data = (create ? createFields : fields).parse(req.body)
+        await saveManualReview(db,id,data,create,actor.telegramId)
+      }
+      const [saved] = await readReviews(db,true,id)
+      await recordChange(db,{ ...audit,action:pin ? 'reviews.pin' : create ? 'reviews.create' : req.method === 'PATCH' ? 'reviews.status' : 'reviews.update',
+        newRevision:saved.revision,fields:Object.keys(req.body) })
+      return saved
+    })
+    if (!result) return res.status(204).end()
+    if (create) res.status(201)
+    res.set('ETag','"' + result.revision + '"').json(result)
+  }
+  router.post('/',write)
+  router.put('/:id',write)
+  router.patch('/:id/status',write)
+  router.patch('/:id/pin',write)
+  router.delete('/:id',write)
+  return router.use(contentErrors)
+}

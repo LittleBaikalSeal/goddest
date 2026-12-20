@@ -1,3 +1,4 @@
+import { Fragment } from 'react'
 import chevron from '../assets/chevron-up.svg'
 import './Pagination.css'
 
@@ -6,27 +7,34 @@ type PaginationProps = {
   page: number
   pageCount: number
   onChange: (page: number) => void
-  variant?: 'default' | 'compact'
+  loop?: boolean
 }
 
-export function Pagination({ label, page, pageCount, onChange, variant = 'default' }: PaginationProps) {
+export function Pagination({ label, page, pageCount, onChange, loop = false }: PaginationProps) {
   if (pageCount < 2) return null
+  const pages = pageCount <= 5
+    ? Array.from({ length: pageCount }, (_, index) => index + 1)
+    : [1, ...[page - 1, page, page + 1].filter(number => number > 1 && number < pageCount), pageCount]
 
   return (
-    <nav className="pagination" data-variant={variant} aria-label={label}>
-      <button type="button" aria-label="Предыдущая страница" disabled={page === 1} onClick={() => onChange(page - 1)}>
-        {variant !== 'compact' && <img src={chevron} alt="" className="-rotate-90" />}
+    <nav className="pagination" aria-label={label}>
+      <button type="button" aria-label="Предыдущая страница" disabled={!loop && page === 1}
+        onClick={() => onChange(page === 1 ? pageCount : page - 1)}>
+        <img src={chevron} alt="" className="-rotate-90" />
       </button>
       <div>
-        {Array.from({ length: pageCount }, (_, index) => {
-          const number = index + 1
-          return <button key={number} type="button" aria-label={`Страница ${number}`}
-            aria-current={page === number ? 'page' : undefined}
-            onClick={() => onChange(number)}>{String(number).padStart(2, '0')}</button>
-        })}
+        {pages.map((number, index) => (
+          <Fragment key={number}>
+            {index > 0 && number - pages[index - 1] > 1 && <span aria-hidden="true">…</span>}
+            <button type="button" aria-label={`Страница ${number}`}
+              aria-current={page === number ? 'page' : undefined}
+              onClick={() => onChange(number)}>{String(number).padStart(2, '0')}</button>
+          </Fragment>
+        ))}
       </div>
-      <button type="button" aria-label="Следующая страница" disabled={page === pageCount} onClick={() => onChange(page + 1)}>
-        {variant !== 'compact' && <img src={chevron} alt="" className="rotate-90" />}
+      <button type="button" aria-label="Следующая страница" disabled={!loop && page === pageCount}
+        onClick={() => onChange(page === pageCount ? 1 : page + 1)}>
+        <img src={chevron} alt="" className="rotate-90" />
       </button>
     </nav>
   )

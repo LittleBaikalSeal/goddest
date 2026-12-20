@@ -1,4 +1,4 @@
-import { useEffect, useEffectEvent, useRef, useState, type HTMLAttributes } from 'react'
+import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState, type HTMLAttributes } from 'react'
 
 type CarouselOptions = {
   mouseDrag?: boolean
@@ -8,6 +8,11 @@ type CarouselOptions = {
   wheelIdleMs?: number
   wheelSmoothingMs?: number
   easing?: (progress: number) => number
+  // Optional imperative motion. React only needs positions where the rendered items change.
+  motion?: {
+    draw: (deck: HTMLDivElement, position: number) => void
+    renderKey: (position: number) => number
+  }
 }
 
 /** Signed width of one step, as a fraction of the gesture surface. */
@@ -15,18 +20,31 @@ export function useCarouselDrag(count: number, stepWidth: (width: number) => num
   const deck = useRef<HTMLDivElement>(null)
   const cursor = useRef(0)
   const frame = useRef(0)
+  const destination = useRef<number | null>(null)
   const wheelTarget = useRef<number | null>(null)
   const idle = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
   const touch = useRef<{ id: number; x: number; y: number; dragging: boolean } | null>(null)
   const suppressClick = useRef(false)
   const [position, setPosition] = useState(0)
+  const motion = options?.motion
+  useLayoutEffect(() => {
+    // Position new items before paint, including after a jump across several slides.
+    if (motion && deck.current) motion.draw(deck.current, count > 1 ? cursor.current : 0)
+  }, [motion, count, position])
+
   function update(value: number) {
     const next = options ? Math.max(options.min ?? -Infinity, Math.min(options.max ?? Infinity, value)) : value
+    const previous = cursor.current
     cursor.current = next
+    if (motion && deck.current) {
+      motion.draw(deck.current, next)
+      if (motion.renderKey(previous) === motion.renderKey(next)) return
+    }
     setPosition(next)
   }
 
   function stop() {
+    destination.current = null
     wheelTarget.current = null
     clearTimeout(idle.current)
     cancelAnimationFrame(frame.current)
@@ -40,13 +58,20 @@ export function useCarouselDrag(count: number, stepWidth: (width: number) => num
       return
     }
     const start = performance.now()
+    destination.current = target
     function animate(now: number) {
       const t = Math.max(0, Math.min(1, (now - start) / (options?.duration ?? 280)))
       const eased = options?.easing?.(t) ?? (1 - (1 - t) ** 3)
       update(t === 1 ? target : from + (target - from) * eased)
       if (t < 1) frame.current = requestAnimationFrame(animate)
+      else destination.current = null
     }
     frame.current = requestAnimationFrame(animate)
+  }
+
+  // A second press can arrive before the first slide has crossed the midpoint.
+  function step(direction: -1 | 1) {
+    align((destination.current ?? Math.round(cursor.current)) + direction)
   }
 
   function drag(pixels: number, width: number) {
@@ -127,10 +152,11 @@ export function useCarouselDrag(count: number, stepWidth: (width: number) => num
     onPointerCancel: finishTouch,
     onClickCapture: event => {
       if (suppressClick.current && event.detail) {
+        event.preventDefault()
         event.stopPropagation()
         suppressClick.current = false
       }
     }
   }
-  return { deck, position, align, gestures }
+  return { deck, position, align, step, gestures }
 }

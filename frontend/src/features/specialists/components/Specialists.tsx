@@ -4,8 +4,8 @@ import { SpecialistCarousel } from './SpecialistCarousel'
 
 import wordmark from '../assets/wordmark.svg'
 
-export function Specialists() {
-  const profiles = useSpecialists()
+export function Specialists({ids}:{ids?:string[]}) {
+  const profiles = useSpecialists().filter(p=>!ids || ids.includes(p.id))
   if (!profiles.length) return null
   return (
     <section id="specialists" aria-labelledby="specialists-heading" className="specialists relative isolate overflow-hidden">

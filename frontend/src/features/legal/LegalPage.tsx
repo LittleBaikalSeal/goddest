@@ -3,7 +3,6 @@ import { CatalogueIntro, PageHeading } from '../../shared/ui/PageHeading'
 import { InfoRow } from '../../shared/ui/InfoRows'
 import arrow from './assets/SquareArrowOutUpRight.svg'
 import { documents } from './documents'
-import './LegalPage.css'
 
 export function LegalPage() {
   const desktop = useDesktop()

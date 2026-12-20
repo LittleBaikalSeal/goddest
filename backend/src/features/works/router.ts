@@ -1,84 +1,79 @@
-import { json, raw, Router, type ErrorRequestHandler, type Response } from 'express'
-import { maxImageBytes } from './images.js'
-import { adminMedia, deleteWork, listAdminWorks, listPublishedWorks, publishedMedia, saveWork, stagePhoto } from './store.js'
-import { WorkError, type Side, type Work } from './types.js'
+import { randomUUID } from 'node:crypto'
+import { Router, json, type Request, type Response } from 'express'
+import type { Pool } from 'pg'
+import { z } from 'zod'
+import { ContentError, contentErrors } from '../../content-errors.js'
+import { recordChange } from '../../db/audit.js'
+import { transaction } from '../../db/pool.js'
+import { checkPublication, fields, readWorks, saveWork, status } from './store.js'
 
-function sendMedia(res: Response, file: { directory: string; filename: string }) {
-  res.set('X-Content-Type-Options', 'nosniff')
-  res.set('Cache-Control', 'no-store')
-  return new Promise<void>((resolve, reject) => {
-    res.sendFile(file.filename, { root: file.directory, cacheControl: false }, (error) => {
-      if (error) reject(error)
-      else resolve()
-    })
+const missing = () => new ContentError(404, 'NOT_FOUND', 'Работа не найдена.')
+const filters = z.strictObject({ categoryId: z.uuid().optional(), serviceId: z.uuid().optional(), q: z.string().trim().max(120).optional() })
+
+export function worksRouter(pool: Pool | undefined, admin: boolean) {
+  const router = Router()
+  router.use((_req, res, next) => {
+    res.locals.requestId ??= randomUUID()
+    res.set('Cache-Control', 'no-store')
+    if (!pool) throw new ContentError(503, 'DEPENDENCY_UNAVAILABLE', 'База данных недоступна.')
+    next()
   })
-}
+  router.get('/', async (req, res) => {
+    const filter = (admin ? filters.extend({ status: status.optional() }) : filters).parse(req.query)
+    res.json({ items: await transaction(pool!, db => readWorks(db, admin, filter)) })
+  })
+  router.get('/:id', async (req, res) => {
+    const id = z.uuid().parse(req.params.id)
+    const [item] = await transaction(pool!, db => readWorks(db, admin, { id }))
+    if (!item) throw missing()
+    if (admin) res.set('ETag', '"' + item.revision + '"')
+    res.json(item)
+  })
+  if (!admin) return router.use(contentErrors)
 
-const errors: ErrorRequestHandler = (error, _req, res, next) => {
-  if (res.headersSent) return next(error)
-  if (error instanceof WorkError) {
-    res.status(error.status).json({ error: { code: error.code, message: error.message } })
-  } else if (error.status === 413) {
-    res.status(413).json({ error: { code: 'FILE_TOO_LARGE', message: 'Фото должно быть не больше 15 МБ.' } })
-  } else if (error.status === 415 || error.status === 400) {
-    res.status(error.status).json({ error: { code: 'INVALID_BODY', message: 'Не удалось прочитать данные запроса.' } })
-  } else if (error.status === 404 || error.code === 'ENOENT') {
-    res.status(404).json({ error: { code: 'NOT_FOUND', message: 'Работа или фотография не найдена.' } })
-  } else {
-    console.error('Ошибка API работ:', error?.code ?? 'UNKNOWN')
-    res.status(500).json({ error: { code: 'STORAGE_ERROR', message: 'Не удалось выполнить операцию. Попробуйте ещё раз.' } })
+  async function write(req: Request, res: Response) {
+    const create = req.method === 'POST'
+    const id = create ? z.uuidv4().optional().parse(req.body?.id) ?? randomUUID() : z.uuid().parse(req.params.id)
+    const { mode, telegramId } = res.locals.adminSession
+    const actor = { actor: mode, telegramId: telegramId?.toString(), requestId: res.locals.requestId }
+    const result = await transaction(pool!, async db => {
+      if (create) {
+        const { id: _id, ...data } = fields.extend({ id: z.uuidv4().optional() }).parse(req.body)
+        return saveWork(db, id, data, actor)
+      }
+      if (!req.get('If-Match')) throw new ContentError(428, 'PRECONDITION_REQUIRED', 'Укажите версию работы.')
+      const { rows: [current] } = await db.query('SELECT revision,status FROM works WHERE id=$1 FOR UPDATE', [id])
+      if (!current) throw missing()
+      if (req.get('If-Match') !== '"' + current.revision + '"')
+        throw new ContentError(412, 'STALE_REVISION', 'Работа уже изменена. Обновите список.')
+      if (req.method === 'DELETE') {
+        await db.query('DELETE FROM works WHERE id=$1', [id])
+        await recordChange(db, { ...actor, action: 'works.delete', entity: 'works', entityId: id,
+          oldRevision: current.revision, fields: [] })
+        return null
+      }
+      if (req.method === 'PATCH') {
+        const next = z.strictObject({ status }).parse(req.body).status
+        const [work] = await readWorks(db, true, { id })
+        if (next === current.status) return work
+        if (next === 'published') await checkPublication(db, work)
+        const { rows: [updated] } = await db.query(
+          `UPDATE works SET status=$2,published_at=CASE WHEN $2='published' THEN now() END WHERE id=$1 RETURNING revision`,
+          [id, next])
+        await recordChange(db, { ...actor, action: 'works.status', entity: 'works', entityId: id,
+          oldRevision: current.revision, newRevision: updated.revision, fields: ['status'] })
+        return (await readWorks(db, true, { id }))[0]
+      }
+      return saveWork(db, id, fields.parse(req.body), actor, current)
+    })
+    if (!result) return res.status(204).end()
+    if (create) res.status(201).location('/api/admin/v1/works/' + id)
+    res.set('ETag', '"' + result.revision + '"').json(result)
   }
+  router.use(json({ limit: '32kb' }))
+  router.post('/', write)
+  router.put('/:id', write)
+  router.patch('/:id/status', write)
+  router.delete('/:id', write)
+  return router.use(contentErrors)
 }
-
-export const adminWorksRouter = Router()
-
-adminWorksRouter.get('/', async (_req, res) => {
-  res.json(await listAdminWorks())
-})
-
-adminWorksRouter.post('/:id/media', raw({ type: () => true, inflate: false, limit: maxImageBytes }), async (req, res) => {
-  if (!Buffer.isBuffer(req.body)) throw new WorkError(400, 'INVALID_IMAGE', 'Выберите фотографию.')
-  res.status(201).json(await stagePhoto(req.params.id, req.body))
-})
-
-adminWorksRouter.get('/:id/media/:asset/:variant', async (req, res) => {
-  await sendMedia(res, await adminMedia(req.params.id, req.params.asset, req.params.variant))
-})
-
-adminWorksRouter.put('/:id', json({ limit: '32kb' }), async (req, res) => {
-  res.json(await saveWork(req.params.id, req.body))
-})
-
-adminWorksRouter.delete('/:id', async (req, res) => {
-  await deleteWork(req.params.id, req.get('If-Match'))
-  res.sendStatus(204)
-})
-
-adminWorksRouter.use(errors)
-
-export const publicWorksRouter = Router()
-publicWorksRouter.use((_req, res, next) => {
-  res.set('Cache-Control', 'no-store')
-  next()
-})
-
-function toPublicPhoto(work: Work, side: Side) {
-  const { asset, transform } = work[side]
-  return {
-    src: `/api/works/${work.id}/${side}/${asset.id}.webp`,
-    width: asset.width, height: asset.height, transform,
-  }
-}
-
-publicWorksRouter.get('/', async (_req, res) => {
-  res.json((await listPublishedWorks()).map((work) => ({
-    id: work.id, title: work.title, service: work.service, category: work.category, description: work.description,
-    before: toPublicPhoto(work, 'before'), after: toPublicPhoto(work, 'after'),
-  })))
-})
-
-publicWorksRouter.get('/:id/:side/:asset.webp', async (req, res) => {
-  await sendMedia(res, await publishedMedia(req.params.id, req.params.side, req.params.asset))
-})
-
-publicWorksRouter.use(errors)

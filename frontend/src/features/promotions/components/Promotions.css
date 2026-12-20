@@ -1,3 +1,11 @@
+/* Movement affects the card itself, not the styles of all its descendants. */
+@property --promo-x { syntax: '<length>'; inherits: false; initial-value: 0px; }
+@property --promo-angle { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
+@property --promo-mobile-x { syntax: '<percentage>'; inherits: false; initial-value: 0%; }
+@property --promo-distance { syntax: '<number>'; inherits: false; initial-value: 1; }
+@property --promo-scale-x { syntax: '<number>'; inherits: false; initial-value: 1; }
+@property --promo-scale-y { syntax: '<number>'; inherits: false; initial-value: 1; }
+
 .promotions { container-type: inline-size; }
 .promo-stage {
   position: relative;
@@ -8,9 +16,9 @@
   font-size: min(.05208333cqw, 1.2px);
   height: var(--promo-stage-height, 667em);
 }
-.promo-deck, .promo-navigation { width: 1856em; }
-.promo-deck { position: relative; height: 538em; perspective: 3136em; touch-action: pan-y pinch-zoom; }
+.promo-deck { position: relative; width: 1856em; height: 538em; perspective: 3136em; touch-action: pan-y pinch-zoom; }
 .promo-card {
+  --promo-brand-fade: #a8b3a8;
   --surface: var(--color-secondary-gray);
   --fade: var(--surface);
   --ink: var(--color-primary-dark);
@@ -22,7 +30,7 @@
   overflow: hidden;
   left: 50%; top: 0;
   width: 658em; height: 538em;
-  transform: translateX(-50%) translateX(var(--card-x)) rotateY(var(--card-angle)) scale(var(--card-scale));
+  transform: translateX(-50%) translateX(var(--promo-x)) rotateY(var(--promo-angle)) scale(calc(1 - .18 * var(--promo-distance)));
   padding: 40em;
   border-radius: 64em;
   background: var(--surface);
@@ -30,23 +38,24 @@
 }
 .promo-card[data-position=center] {
   --surface: var(--color-primary-brand);
-  --fade: #a8b3a8;
+  --fade: var(--promo-brand-fade);
   --ink: var(--color-primary-white);
-
 }
 .promo-art { position: absolute; z-index: -2; max-width: none; }
 .promo-art[data-product=brush] { width: 38.13%; height: 97.07%; left: 64.15%; top: 31.3%; transform: rotate(-42.37deg); }
 .promo-art[data-product=mask] { width: 50.77%; height: 62.69%; left: 49.8%; top: 50.9%; transform: rotate(7.37deg); }
-.promo-art[data-product=machine] { width: 68.25%; height: 66.67%; left: 41.25%; top: 50%; }
+.promo-art:not([data-product=brush], [data-product=mask]) { width: 68.25%; height: 66.67%; left: 41.25%; top: 50%; }
+.promo-art:not([data-product=brush], [data-product=mask], [data-product=machine]) { object-fit: contain; }
 .promo-card::before {
   content: ''; position: absolute; z-index: -1; inset: 289em 0 0;
   background: linear-gradient(transparent, var(--fade) 92.368%);
 }
-.promo-card:not([data-position=center])::after {
+.promo-card::after {
   content: ''; position: absolute; inset: 0;
+  pointer-events: none;
   background: linear-gradient(to right, transparent 7%, #00000038 93%);
+  transform: scaleX(var(--promo-facing));
 }
-.promo-card[data-position$=right]::after { transform: scaleX(-1); }
 .promo-copy time { opacity: .4; font: 16em/1.5 var(--font-figma-base), sans-serif; text-transform: uppercase; }
 .promo-copy h3, .promo-price { font: 28em/1.286 var(--font-figma-header), sans-serif; text-transform: uppercase; }
 .promo-copy h3 { margin-top: .143em; }
@@ -54,46 +63,31 @@
 .promo-price { display: flex; gap: .429em; align-items: center; }
 .promo-price del { font-size: .786em; opacity: .4; }
 .promo-actions { display: flex; align-items: center; gap: 8em; margin-top: 12em; }
-.promo-actions :is(button, a) { height: 3.5em; border-radius: 99em; font: var(--font-weight-figma-semibold) 16em/1.25 var(--font-figma-base), sans-serif; letter-spacing: .0125em; text-transform: uppercase; }
-.promo-actions a {
-  display: flex; align-items: center; gap: 1.5em; padding: .125em .125em .125em 2em;
-  background: var(--color-primary-dark); color: var(--color-primary-white);
-}
-.promo-actions span { display: grid; place-items: center; width: 3.25em; height: 3.25em; border-radius: 50%; background: var(--color-primary-white); }
-.promo-actions img, .promo-navigation img { width: 24px; max-width: 60%; }
-.promo-card[data-position=center] .promo-actions a:last-child { background: white; color: #1f1f1f; }
-.promo-card[data-position=center] .promo-actions span { background: #1f1f1f; }
+.promo-navigation img { width: 24px; max-width: 60%; }
 .promo-navigation {
   z-index: 1; position: absolute; display: flex; align-items: center; justify-content: space-between; pointer-events: none;
 }
-.promo-navigation .glass-arrow { width: 80em; height: 80em; padding: 4em; font-size: inherit; }
 @media (max-width: 959px) {
   .promo-stage { height: auto; padding: 0 16px 32px; margin-top: 24px; gap: 16px; font-size: 1px; }
   .promo-deck { display: grid; overflow: clip; width: min(100%, 560px); height: auto; perspective: none; }
   .promo-card {
-    grid-area: 1 / 1; transform: translateX(var(--mobile-x));
+    grid-area: 1 / 1; transform: translateX(var(--promo-mobile-x));
     position: relative; inset: auto; width: 100%; height: auto; min-height: 365px;
     padding: 24px; border-radius: 32px; gap: 72px;
   }
   .promo-card::before { inset-block-start: 54%; }
+  .promo-card[data-position=center]::after { content: none; }
   .promo-copy h3, .promo-price { font-size: 24px; }
   .promo-copy p { font-size: 15px; white-space: normal; }
-  .promo-actions :is(button, a) { font-size: 14px; }
-  .promo-actions a { padding-left: 1.1em; gap: .65em; }
-  .promo-navigation { width: auto; position: relative; gap: 16px; }
+  .promo-actions .arrow-link { padding-left: 1.1em; gap: .65em; }
+  .promo-navigation { position: relative; gap: 16px; }
   .promo-navigation .glass-arrow { width: 48px; height: 48px; padding: 3px; }
-}
-.promo-card .promo-actions .promo-terms {
-  background: transparent;
-  color: inherit;
-  border: 1px solid;
-  padding-inline: 2em;
 }
 
 .promotions[data-bare="true"] .promo-stage { margin-top: 0; }
 
 @media (min-width: 960px) {
-  .promo-navigation { padding-inline: var(--promo-navigation-padding, 40em); }
+  .promo-navigation { width: calc(100% - 2 * var(--glass-arrow-inset)); }
   .promo-copy h3, .promo-price { line-height: 1.571429; }
   .promo-copy time {
     display: inline-flex;
@@ -112,10 +106,12 @@
     overflow: hidden;
   }
   .promo-price del { font: var(--font-weight-figma-semibold) .571429em/1.25 var(--font-figma-base), sans-serif; letter-spacing: .0125em; }
-  .promo-actions img { width: 1.5em; }
-  .promo-navigation img { width: 24em; }
 }
 
+.promo-glow, .promo-blur {
+  --promo-distance: inherit;
+  opacity: calc(1 - var(--promo-distance));
+}
 .promo-glow {
   position: absolute;
   z-index: -3;
@@ -127,7 +123,6 @@
   transform-origin: 52.26% 51.93%;
   transform: rotate(-30deg) scaleY(-1);
   mix-blend-mode: plus-lighter;
-  opacity: calc(1 - var(--card-distance));
 }
 /* Keep the filtered image attached to its card throughout the 3D movement. */
 .promo-blur {
@@ -136,21 +131,58 @@
   z-index: -2;
   pointer-events: none;
   mask-image: linear-gradient(transparent 54%, black 94%);
-  opacity: calc(1 - var(--card-distance));
 }
 .promo-blur img { filter: blur(12px); }
 @media (min-width: 960px) {
-  .home-page .promo-card {
-    /* Scale the 658 × 538 layout to 526 × 450 without reflowing the copy. */
-    transform: translateX(-50%) translateX(var(--card-x)) rotateY(var(--card-angle))
-      scale(calc(1 - 132 / 658 * var(--card-distance)), calc(1 - 88 / 538 * var(--card-distance)));
-  }
-  :is(.home-page .promotions, .promotions-catalogue .promotions, .promotions[data-services="true"]) .promo-navigation { width: 1840em; }
   .promotions-catalogue :is(.promo-deck, .promo-navigation) { translate: 0 .5em; }
-  :is(.promotions-catalogue .promotions, .promotions[data-services="true"]) .promo-card {
-    width: calc(658em - 132em * var(--card-distance));
-    height: calc(538em - 88em * var(--card-distance));
-    top: calc(44em * var(--card-distance));
-    transform: translateX(-50%) translateX(var(--card-x)) rotateY(var(--card-angle));
+  .promo-card {
+    background: color-mix(in srgb, var(--color-secondary-gray) calc(100% * var(--promo-distance)), var(--color-primary-brand));
+  }
+  .promo-card::before {
+    --promo-distance: inherit;
+    --fade: color-mix(in srgb, var(--color-secondary-gray) calc(100% * var(--promo-distance)), var(--promo-brand-fade));
+  }
+  .promo-card::after {
+    --promo-distance: inherit;
+    opacity: var(--promo-distance);
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .promo-copy, .promo-footer, .promo-actions .arrow-link {
+      transition: color 120ms ease, background-color 120ms ease;
+    }
+  }
+
+  /* Only change the layout when the active card changes. Both poses project
+     to the same size at the handoff, including when a gesture reverses. */
+  :is(.home-page, .promotions-catalogue .promotions, .promotions[data-services="true"]) .promo-card {
+    --base-width: 658;
+    --base-height: 538;
+    --promo-scale-x: calc((658 - 132 * var(--promo-distance)) / var(--base-width));
+    --promo-scale-y: calc((538 - 88 * var(--promo-distance)) / var(--base-height));
+    width: calc(var(--base-width) * 1em);
+    height: calc(var(--base-height) * 1em);
+    top: 50%;
+    transform: translate(-50%, -50%) translateX(var(--promo-x)) rotateY(var(--promo-angle))
+      scale(var(--promo-scale-x), var(--promo-scale-y));
+    border-radius: calc(64em / var(--promo-scale-x)) / calc(64em / var(--promo-scale-y));
+
+    &:not([data-position=center]) {
+      --base-width: 526;
+      --base-height: 450;
+    }
+    /* Keep the gradient start at 289em across the change of base height. */
+    &::before {
+      --promo-scale-y: inherit;
+      transform-origin: bottom;
+      transform: scaleY(calc((var(--base-height) - 289 / var(--promo-scale-y)) / (var(--base-height) - 289)));
+    }
+    /* Anchor the inverse scale to the padded corners, preserving the 40em inset. */
+    & > :is(.promo-copy, .promo-footer) {
+      --promo-scale-x: inherit;
+      --promo-scale-y: inherit;
+      transform: scale(calc(1 / var(--promo-scale-x)), calc(1 / var(--promo-scale-y)));
+      transform-origin: -40em -40em;
+    }
+    & > .promo-footer { transform-origin: -40em calc(100% + 40em); }
   }
 }

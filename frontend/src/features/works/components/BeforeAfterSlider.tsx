@@ -19,6 +19,12 @@ type BeforeAfterProps = {
   variant?: 'default' | 'grid' | 'showcase'
 }
 
+function hasCrop(photo: string | FramedImage) {
+  if (typeof photo === 'string') return false
+  const { scale, rotation, offsetX, offsetY } = photo.transform
+  return scale !== 1 || rotation !== 0 || offsetX !== 0 || offsetY !== 0
+}
+
 export function BeforeAfterSlider({
   before,
   after,
@@ -36,6 +42,12 @@ export function BeforeAfterSlider({
   const figure = useRef<HTMLElement>(null)
   const isGrid = variant !== 'default'
 
+  // Keep the pair aligned if either photo was framed in the editor.
+  if (variant === 'grid' && !hasCrop(before) && !hasCrop(after)) {
+    if (typeof before !== 'string') before = before.src
+    if (typeof after !== 'string') after = after.src
+  }
+
   return (
     <figure
       ref={figure}
@@ -51,7 +63,7 @@ export function BeforeAfterSlider({
         decoding="async"
         draggable={false}
         className="before-after__image before-after__image--before"
-      /> : <FramedPhoto photo={before} alt={`${title}: до процедуры`} lazy={lazy} />}
+      /> : <FramedPhoto photo={before} alt={`${title}: до процедуры`} lazy={lazy} grid={variant === 'grid'} />}
 
       {/* Фотография ПОСЛЕ — слева */}
       {typeof after === 'string' ? <img
@@ -66,7 +78,7 @@ export function BeforeAfterSlider({
         }}
       /> : (
         <div data-photo-layer className="pointer-events-none absolute inset-0" style={{ clipPath: `inset(0 ${100 - position}% 0 0)` }}>
-          <FramedPhoto photo={after} alt={`${title}: после процедуры`} lazy={lazy} />
+          <FramedPhoto photo={after} alt={`${title}: после процедуры`} lazy={lazy} grid={variant === 'grid'} />
         </div>
       )}
 

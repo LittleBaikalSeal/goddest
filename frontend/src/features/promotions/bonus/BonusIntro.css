@@ -1,9 +1,10 @@
 .bonus-intro { overflow-x: clip; }
 .bonus-intro .page-heading span + span { color: #1f1f1f33; }
+.bonus-badge { margin-inline: var(--page-gutter); }
+.bonus-badge-heading { display: none; }
 .bonus-scene {
   position: relative;
   isolation: isolate;
-  margin-inline: var(--page-gutter);
   aspect-ratio: 1856 / 649;
   touch-action: pan-y;
   user-select: none;
@@ -47,6 +48,8 @@
   opacity: .09;
 }
 .bonus-face {
+  /* Keep each inscription just outside its side of the animated metal. */
+  transform: translateZ(.1px);
   backface-visibility: hidden;
   container-type: inline-size;
 }
@@ -66,7 +69,7 @@
   text-transform: uppercase;
   white-space: nowrap;
 }
-.bonus-back { transform: rotateY(180deg); }
+.bonus-back { transform: rotateY(180deg) translateZ(.1px); }
 .bonus-terms {
   position: absolute;
   left: 6.5%;
@@ -130,16 +133,21 @@
 }
 .bonus-referral h2 { margin-top: .5em; font: 400 3em/calc(56 / 48) var(--font-figma-header), sans-serif; }
 .bonus-referral p { margin-top: auto; opacity: var(--figma-Opacity-secondary); }
-.bonus-gifts .info-row-copy { max-width: calc(100% - min(12.5vw, 240px)); }
-.bonus-gifts .info-row-copy > span {
-  font: var(--font-weight-figma-semibold) min(.833333vw, 16px)/1.25 var(--font-figma-base), sans-serif;
-  color: rgb(31 31 31 / var(--figma-Opacity-hint));
+@media (min-width: 960px) {
+  .bonus-gifts { --row-text-size: min(.833333vw, var(--text-figma-button-large)); }
+}
+@media (max-width: 959px) {
+  .bonus-gifts .info-row-copy { max-width: calc(100% - min(12.5vw, 240px)); }
+  .bonus-gifts .info-row-copy > span {
+    font: var(--font-weight-figma-semibold) min(.833333vw, var(--text-figma-button-large))/1.25 var(--font-figma-base), sans-serif;
+    color: color-mix(in srgb, var(--color-primary-dark) var(--figma-Opacity-hint), transparent);
+  }
 }
 
 .bonus-arrows {
   position: absolute;
   z-index: 101;
-  inset-inline: var(--catalogue-inset);
+  inset-inline: calc(var(--glass-arrow-inset) - var(--page-gutter));
   top: 50%;
   translate: 0 -50%;
   display: flex;
@@ -152,3 +160,52 @@
   aspect-ratio: 1;
 }
 .bonus-arrows img { width: 33.333%; }
+
+@media (min-width: 960px) {
+  .bonus-badge {
+    position: relative;
+    container-type: inline-size;
+    overflow: clip;
+    margin-top: var(--intro-gap);
+    border-radius: 4.7% / 10.13%;
+    background: var(--color-secondary-surface);
+  }
+  .bonus-badge::before {
+    content: 'Б';
+    position: absolute;
+    inset: -72% -6% auto;
+    text-align: center;
+    font: italic 100cqw/.95 Georgia, serif;
+    color: #eaeaea;
+    transform: rotate(22deg) scaleX(1.7);
+    filter: blur(.35cqw);
+    pointer-events: none;
+  }
+  .bonus-badge-heading {
+    position: absolute;
+    inset: 0 0 auto;
+    z-index: 1;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    padding: 2.55cqw;
+    text-transform: uppercase;
+  }
+  .bonus-badge-heading h2 {
+    font: var(--font-weight-figma-regular) 2.64cqw/1.13 var(--font-figma-header), sans-serif;
+  }
+  .bonus-badge-heading > div {
+    width: 40%;
+    text-align: right;
+    font-size: max(12px, .94cqw);
+    line-height: 1.4;
+  }
+  .bonus-badge-heading p { opacity: var(--figma-Opacity-secondary); }
+  .bonus-badge-heading .arrow-link {
+    width: fit-content;
+    margin: .3em 0 0 auto;
+    font-size: max(12px, .85cqw);
+  }
+  .bonus-scene { height: 46.4cqw; aspect-ratio: auto; }
+  .bonus-card, .bonus-arrows { top: 60%; }
+}

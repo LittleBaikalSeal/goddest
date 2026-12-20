@@ -1,11 +1,14 @@
 .pagination, .pagination > div {
   display: flex;
-  align-items: var(--pagination-align, normal);
+  align-items: center;
   justify-content: center;
+  flex-wrap: wrap;
   gap: var(--spacing-figma-s);
 }
-.pagination { margin-top: var(--spacing-figma-4xl); gap: var(--spacing-figma-3xl); }
-.pagination:not([data-variant="compact"]) > div { flex-wrap: wrap; }
+.pagination {
+  margin-top: var(--spacing-figma-4xl);
+  gap: var(--spacing-figma-3xl);
+}
 .pagination button {
   display: grid;
   place-items: center;
@@ -13,23 +16,20 @@
   min-width: 80px;
   border: 1px solid var(--color-primary-dark);
   border-radius: var(--radius-figma-max);
-  font: var(--font-weight-figma-semibold) var(--text-figma-button-large)/var(--leading-figma-button-large) var(--font-figma-base), sans-serif;
+  font: var(--font-weight-figma-medium) var(--text-figma-button-medium)/var(--leading-figma-button-medium) var(--font-figma-base), sans-serif;
+  letter-spacing: var(--tracking-figma-button-medium);
   cursor: pointer;
 }
-.pagination:not([data-variant="compact"]) button { letter-spacing: var(--tracking-figma-button-large); }
 .pagination button[aria-current="page"] { background: var(--color-primary-dark); color: var(--color-primary-white); }
-.pagination button:disabled { opacity: var(--pagination-disabled-opacity, var(--figma-Opacity-hint)); cursor: default; }
+.pagination button:disabled { cursor: default; }
 .pagination > button { min-width: 42px; }
 .pagination > button img { width: 20px; filter: invert(1); }
-.pagination[data-variant="compact"] button {
-  font: var(--font-weight-figma-medium) var(--text-figma-button-medium)/var(--leading-figma-button-medium) var(--font-figma-base), sans-serif;
+.pagination span { width: var(--spacing-figma-xl); text-align: center; }
+@media (max-width: 959px) {
+  .pagination button:disabled { opacity: .5; }
 }
-.pagination[data-variant="compact"] > button::before {
-  content: '';
-  width: 8px;
-  height: 8px;
-  border-block-start: 2px solid;
-  border-inline-end: 2px solid;
-  rotate: 45deg;
+@media (max-width: 720px) {
+  .pagination { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: var(--spacing-figma-xs); }
+  .pagination button { min-width: 42px; }
+  .pagination span { width: auto; }
 }
-.pagination[data-variant="compact"] > button:first-child::before { rotate: -135deg; }

@@ -10,15 +10,22 @@ import sharp from 'sharp'
 
 const project = resolve(dirname(fileURLToPath(import.meta.url)), '../..')
 const storage = await mkdtemp(join(tmpdir(), 'goddess-ui-'))
-process.env.STORAGE_DIR = storage
+assert.equal(process.env.TEST_ISOLATED, 'yes', 'Use a dedicated empty test database and MinIO bucket')
+const { Client } = await import('minio')
+const { databaseConfig, storageConfig } = await import('../src/config.js')
+const { createPool } = await import('../src/db/pool.js')
+const { processVideo } = await import('../src/features/media/video.js')
+const { bucket, ...options } = storageConfig(process.env)
+const pool = createPool(databaseConfig(process.env))
+const media = { pool, bucket, storage: new Client(options), tmpDir: storage }
 const { createApp } = await import('../src/app.js')
 // Use the installed Vite runtime without adding a backend dependency.
 const { createServer } = await import('../../frontend/node_modules/vite/dist/node/index.js')
-const api = createApp({ mode: 'development' }).listen(0, '127.0.0.1')
+const api = createApp({ mode: 'development' }, undefined, undefined, media).listen(0, '127.0.0.1')
 await once(api, 'listening')
 const backend = `http://127.0.0.1:${(api.address() as AddressInfo).port}`
 const vite = await createServer({ root: join(project, 'frontend'), configFile: join(project, 'frontend/vite.config.ts'), server: { host: '127.0.0.1', port: 0, fs: { allow: [project] },
-  proxy: Object.fromEntries(['/api/admin', '/api/v1', '/api/reviews', '/api/works', '/api/booking'].map(path => [path, { target: backend }])) } })
+  proxy: Object.fromEntries(['/api/admin', '/api/v1', '/api/booking'].map(path => [path, { target: backend }])) } })
 let browser: Awaited<ReturnType<typeof chromium.launch>> | undefined
 try {
   await vite.listen()
@@ -27,11 +34,6 @@ try {
   const page = await browser.newPage()
   const failures: string[] = []
   page.on('pageerror', error => { failures.push(error.message); console.error('Browser error:', error.message) })
-  // This file-only fixture runs without PostgreSQL.
-  const { defaultContacts } = await import('../../shared/contacts.mjs')
-  await page.route('**/api/admin/v1/branches', route => route.fulfill({
-    json: { items: defaultContacts.map(c => ({ ...c, slug: c.id, status: 'published' })) },
-  }))
   await page.goto(url)
   await page.locator('#services-heading').waitFor({ state: 'attached' })
   const article = page.locator('.article-pinned')
@@ -144,7 +146,6 @@ try {
   await page.goto(url + '/admin/')
   await page.getByRole('button', { name: /Отзывы Публикации пациентов/ }).click()
   await page.getByRole('button', { name: 'Добавить отзыв', exact: true }).click()
-  await page.getByRole('combobox', { name: /Филиал/ }).selectOption('yugo-zapadnaya')
   await page.getByRole('combobox', { name: /Сервис, с которого/ }).selectOption('yandex')
   assert.equal(await page.getByRole('spinbutton').count(), 0, 'rating uses only stars')
   await page.getByRole('button', { name: '4 с половиной из 5 звёзд', exact: true }).click()
@@ -153,12 +154,15 @@ try {
   await page.locator('input[multiple]').setInputFiles([{ name: 'review.jpg', mimeType: 'image/jpeg', buffer: photo }, { name: 'second.jpg', mimeType: 'image/jpeg', buffer: photo }])
   await page.getByRole('button', { name: 'Удалить фото 2', exact: true }).waitFor()
   await page.getByLabel('Переместить фото 2 выше', { exact: true }).click()
+  const upload = page.waitForResponse(r => r.url().endsWith('?purpose=review-video'))
   await page.locator('input[accept^="video/"]').setInputFiles(join(project, 'backend/test/fixtures/review.mp4'))
+  assert.equal((await upload).status(), 202)
+  await processVideo(media, new AbortController().signal)
   await page.getByRole('button', { name: 'Удалить видео', exact: true }).waitFor()
   await page.getByRole('button', { name: 'Предпросмотр и публикация', exact: true }).click()
   await page.getByRole('button', { name: 'Подтвердить публикацию', exact: true }).click()
   await page.getByRole('button', { name: 'Редактировать', exact: true }).waitFor()
-  const publicRows = await (await fetch(backend + '/api/reviews')).json()
+  const publicRows = (await (await fetch(backend + '/api/v1/reviews')).json()).items
   assert.equal(publicRows.length, 1)
   assert.equal(publicRows[0].photos.length, 2)
   assert(publicRows[0].video)
@@ -232,11 +236,11 @@ try {
   await page.getByRole('button', { name: /Отзывы Публикации пациентов/ }).click()
   await page.getByRole('button', { name: 'Снять с публикации', exact: true }).click()
   await page.getByRole('button', { name: 'Опубликовать', exact: true }).waitFor()
-  assert.deepEqual(await (await fetch(backend + '/api/reviews')).json(), [])
+  assert.deepEqual((await (await fetch(backend + '/api/v1/reviews')).json()).items, [])
   await page.getByRole('button', { name: 'Редактировать', exact: true }).click()
   await page.getByRole('button', { name: 'Открыть видео для предпросмотра', exact: true }).click()
   await page.waitForFunction(() => { const video = document.querySelector('video'); return video && video.readyState >= 1 })
-  assert.match((await page.locator('video').getAttribute('src'))!, /^\/api\/admin\/reviews\//)
+  assert.match((await page.locator('video').getAttribute('src'))!, /^\/api\/admin\/v1\/media\//)
   assert.equal(await page.getByRole('combobox', { name: /Сервис, с которого/ }).inputValue(), 'yandex')
   assert.equal(await page.getByRole('button', { name: '4 с половиной из 5 звёзд', exact: true }).getAttribute('aria-pressed'), 'true')
   await page.getByRole('combobox', { name: /Сервис, с которого/ }).selectOption('2gis')
@@ -298,5 +302,6 @@ try {
   await browser?.close()
   await vite.close()
   await new Promise<void>(resolve => api.close(() => resolve()))
+  await pool.end()
   await rm(storage, { recursive: true, force: true })
 }

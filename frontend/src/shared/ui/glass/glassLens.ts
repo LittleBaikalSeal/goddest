@@ -169,7 +169,7 @@ void main() {
 }
 `
 
-export type DrawBackdrop = (ctx: CanvasRenderingContext2D, source: HTMLElement, bounds: DOMRect) => void
+export type DrawBackdrop = (ctx: CanvasRenderingContext2D, source: HTMLElement, bounds: DOMRect, frameTime: number) => void
 
 export function drawFigureBackdrop(ctx: CanvasRenderingContext2D, source: HTMLElement, bounds: DOMRect, variant: 'arrow' | 'label' | 'handle' = 'arrow') {
   const left = bounds.left - bounds.width / 2
@@ -230,13 +230,13 @@ export function drawFigureBackdrop(ctx: CanvasRenderingContext2D, source: HTMLEl
  * shortcut: this is a photo-layer compositor, not an arbitrary DOM screenshot;
  * extend it if text or other overlays are ever placed beneath these edge controls.
  */
-export function createGlassLens(canvas: HTMLCanvasElement, source: HTMLElement, variant: 'arrow' | 'label' | 'handle' = 'arrow', drawBackdrop?: DrawBackdrop) {
+export function createGlassLens(canvas: HTMLCanvasElement, source: HTMLElement, variant: 'arrow' | 'label' | 'handle' = 'arrow', drawBackdrop?: DrawBackdrop, mutationInterval = 0) {
   let dispose: (() => void) | undefined
   // Prepare once near the viewport. Only visible lenses schedule draw calls.
   const nearby = new IntersectionObserver(entries => {
     if (!entries[entries.length - 1].isIntersecting || dispose) return
     nearby.disconnect()
-    dispose = initGlassLens(canvas, source, variant, drawBackdrop)
+    dispose = initGlassLens(canvas, source, variant, drawBackdrop, mutationInterval)
   }, { rootMargin: '400px' })
   nearby.observe(canvas)
   return () => {
@@ -246,7 +246,7 @@ export function createGlassLens(canvas: HTMLCanvasElement, source: HTMLElement, 
   }
 }
 
-function initGlassLens(canvas: HTMLCanvasElement, source: HTMLElement, variant: 'arrow' | 'label' | 'handle', drawBackdrop?: DrawBackdrop) {
+function initGlassLens(canvas: HTMLCanvasElement, source: HTMLElement, variant: 'arrow' | 'label' | 'handle', drawBackdrop: DrawBackdrop | undefined, mutationInterval: number) {
   const gl = canvas.getContext('webgl', { alpha: true, premultipliedAlpha: false, preserveDrawingBuffer: true })
   if (!gl) return () => {}
   const patch = document.createElement('canvas')
@@ -322,9 +322,12 @@ function initGlassLens(canvas: HTMLCanvasElement, source: HTMLElement, variant: 
   // The two nested 4px frosts combine; shape warping is evaluated for each layer.
   gl.uniform1f(gl.getUniformLocation(program, 'arrowFrost'), arrowGlass.frost * Math.SQRT2)
 
-  function render() {
+  let lastDraw = -Infinity
+  let pending: number | undefined
+  function render(frameTime: number) {
     frame = 0
     if (disposed || failed || gl!.isContextLost()) return
+    lastDraw = frameTime
     const box = canvas.getBoundingClientRect()
     if (!box.width || !box.height || box.bottom < 0 || box.top > innerHeight) return
     const dpr = Math.min(devicePixelRatio || 1, 2)
@@ -346,7 +349,7 @@ function initGlassLens(canvas: HTMLCanvasElement, source: HTMLElement, variant: 
     ctx.beginPath()
     ctx.rect(viewport.left, viewport.top, viewport.width, viewport.height)
     ctx.clip()
-    if (drawBackdrop) drawBackdrop(ctx, source, box)
+    if (drawBackdrop) drawBackdrop(ctx, source, box, frameTime)
     else drawFigureBackdrop(ctx, source, box, variant)
     ctx.restore()
     try {
@@ -388,6 +391,8 @@ function initGlassLens(canvas: HTMLCanvasElement, source: HTMLElement, variant: 
     visible = entries[entries.length - 1].isIntersecting
     if (visible) schedule()
     else {
+      clearTimeout(pending)
+      pending = undefined
       cancelAnimationFrame(frame)
       frame = 0
     }
@@ -395,7 +400,18 @@ function initGlassLens(canvas: HTMLCanvasElement, source: HTMLElement, variant: 
   visibility.observe(canvas)
 
   function schedule() {
+    if (pending !== undefined) {
+      clearTimeout(pending)
+      pending = undefined
+    }
     if (visible && !frame && !disposed && !contextWasLost && !failed) frame = requestAnimationFrame(render)
+  }
+  // Coalesce moving backdrops, keeping a trailing draw for the final position.
+  function scheduleMutation() {
+    if (!visible || frame || pending !== undefined || disposed || contextWasLost || failed) return
+    const delay = lastDraw + mutationInterval - performance.now()
+    if (delay > 0) pending = window.setTimeout(schedule, delay)
+    else schedule()
   }
   function lost(event: Event) {
     event.preventDefault()
@@ -404,13 +420,13 @@ function initGlassLens(canvas: HTMLCanvasElement, source: HTMLElement, variant: 
   }
   function restored() {
     cleanup()
-    restartCleanup = initGlassLens(canvas, source, variant, drawBackdrop)
+    restartCleanup = initGlassLens(canvas, source, variant, drawBackdrop, mutationInterval)
   }
   let restartCleanup: (() => void) | undefined
   const resize = new ResizeObserver(schedule)
   resize.observe(source)
   resize.observe(canvas)
-  const mutations = new MutationObserver(schedule)
+  const mutations = new MutationObserver(mutationInterval ? scheduleMutation : schedule)
   mutations.observe(source, { subtree: true, childList: true, attributes: true, attributeFilter: ['src', 'srcset', 'style', 'class'] })
   document.addEventListener('scroll', schedule, true)
   window.addEventListener('resize', schedule)
@@ -422,6 +438,7 @@ function initGlassLens(canvas: HTMLCanvasElement, source: HTMLElement, variant: 
   function cleanup() {
     if (disposed) return
     disposed = true
+    clearTimeout(pending)
     cancelAnimationFrame(frame)
     visibility.disconnect()
     resize.disconnect()

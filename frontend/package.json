@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
-    "lint": "eslint .",
+    "lint": "eslint . && node scripts/check-cycles.mjs",
     "preview": "vite preview",
     "tokens:visual": "node scripts/check-token-styles.mjs",
     "tokens:generate": "node scripts/generate-tokens.mjs",

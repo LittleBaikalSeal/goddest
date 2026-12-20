@@ -1,3 +1,4 @@
+import pin from '../assets/pin.svg'
 import type { Review } from '../data'
 import '../../../shared/ui/glass/GlassArrowButton.css'
 import star from '../../../shared/assets/rating-star.svg'
@@ -34,12 +35,21 @@ export function ReviewStars({ rating, onChange }: { rating: number; onChange?: (
   </span>
 }
 
-export function ReviewCard({ review, full = false, ribbon = false, onOpenPhoto }: { review: Review; full?: boolean; ribbon?: boolean; onOpenPhoto?: (url: string, alt: string) => void }) {
+export function ReviewCard({ review, pinned = false, full = false, ribbon = false, onOpenPhoto }: { review: Review; pinned?: boolean; full?: boolean; ribbon?: boolean; onOpenPhoto?: (url: string, alt: string) => void }) {
+  const video = !full && (review.variant === 'video' || !review.photos.length) ? review.video : undefined
+  const photoLimit = (review.previewLimit ?? 1) - (video ? 1 : 0)
+  const photos = full ? review.photos : review.photos.slice(0, photoLimit)
+  const remaining = review.photos.length - photos.length
+  const previewVideo = video && <span className="review-video" aria-label="Видеоотзыв">
+    {ribbon ? <canvas key={video.url} data-preview={video.url} /> :
+      <video src={`${video.url}#t=0.1`} muted playsInline preload="metadata" tabIndex={-1} />}
+    <span className="review-play glass-arrow"><img src={play} alt="" /></span>
+  </span>
   return <article className={`review-card review-card--${review.variant}${full ? ' review-card--full' : ''}`}>
     <header className="review-author">
       <span className="review-avatar">{review.avatar ? <img src={review.avatar} alt="" loading="lazy" referrerPolicy="no-referrer" onError={event => { event.currentTarget.hidden = true }} /> : review.author.slice(0, 1)}</span>
       <div className="review-author-copy">
-        <div className="review-author-line"><span>{review.author}</span><time>{/^\d{4}-\d{2}-\d{2}/.test(review.date) ? new Date(review.date).toLocaleDateString('ru-RU') : review.date}</time></div>
+        <div className="review-author-line"><span>{pinned && <img className="review-pin" src={pin} alt="Закреплённый отзыв" />}{review.author}</span><time>{/^\d{4}-\d{2}-\d{2}/.test(review.date) ? new Date(review.date).toLocaleDateString('ru-RU') : review.date}</time></div>
         <p>{review.branch}</p>
       </div>
     </header>
@@ -49,18 +59,20 @@ export function ReviewCard({ review, full = false, ribbon = false, onOpenPhoto }
         <ReviewSource source={review.source} />
       </div>
       <div className="review-body">
-        {review.text && <p className="review-text">{review.text}</p>}
-        {!!review.photos?.length && <div className="review-photos">
-          {(full ? review.photos : review.photos.slice(0, 1)).map((photo, index) => <button key={photo.id} type="button" disabled={!onOpenPhoto} tabIndex={full ? undefined : -1} aria-label={`Открыть фото отзыва ${index + 1}`} onClick={() => onOpenPhoto?.(photo.url, `Фото отзыва ${index + 1}`)}><img src={photo.url} alt={`Фото отзыва ${index + 1}`} width={photo.width} height={photo.height} loading="lazy" /></button>)}
-        </div>}
-        {review.video && (full || !review.photos?.length) && (full ? <video data-review-video src={review.video.url} controls playsInline preload="none" onPlay={event => {
+        {review.text.trim() && <p className="review-text">{review.text}</p>}
+        {photos.length > 0 ? <div className="review-photos">
+          {previewVideo}
+          {photos.map((photo, index) => <button key={photo.id} type="button" disabled={!onOpenPhoto}
+            tabIndex={full ? undefined : -1} aria-label={`Открыть фото отзыва ${index + 1}`}
+            onClick={() => onOpenPhoto?.(photo.url, `Фото отзыва ${index + 1}`)}>
+            <img src={photo.url} alt={`Фото отзыва ${index + 1}`} width={photo.width} height={photo.height} loading="lazy" />
+            {photos.length > 1 && remaining > 0 && index === photos.length - 1 &&
+              <span className="review-photo-count">+{remaining}</span>}
+          </button>)}
+        </div> : previewVideo}
+        {full && review.video && <video data-review-video src={review.video.url} controls playsInline preload="none" onPlay={event => {
           document.querySelectorAll<HTMLVideoElement>('video[data-review-video]').forEach(video => { if (video !== event.currentTarget) video.pause() })
-        }} /> : <span className="review-video" aria-label="Видеоотзыв">
-          {ribbon ? <canvas key={review.video.url} data-preview={review.video.url} /> :
-            <video src={`${review.video.url}#t=0.1`} muted playsInline preload="metadata" tabIndex={-1} />}
-          <span className="review-play glass-arrow"><img src={play} alt="" /></span>
-        </span>)}
-
+        }} />}
       </div>
     </div>
   </article>

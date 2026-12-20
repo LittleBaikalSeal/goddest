@@ -1,1 +1,1 @@
-export { ServiceDetail, ServiceQuestions } from './components/ServiceDetail'
+export { ServiceQuestions } from './components/ServiceQuestions'

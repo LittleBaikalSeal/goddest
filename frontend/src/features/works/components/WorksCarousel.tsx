@@ -1,3 +1,4 @@
+import { Pagination } from '../../../shared/ui/Pagination'
 import { useRef, useState } from 'react'
 import { useCarouselDrag } from '../../../shared/hooks/useCarouselDrag'
 import { GlassArrows } from '../../../shared/ui/glass/GlassArrowButton'
@@ -91,19 +92,8 @@ export function WorksCarousel({ items, loading, catalogue = false, showcase = fa
           <p aria-live="polite" className="sr-only">
             Страница {currentPage + 1} из {totalPages}
           </p>
-          {catalogue ? <nav className="works-pagination" aria-label="Страницы галереи">
-            <button type="button" className="works-pagination-arrow" aria-label="Предыдущие работы" onClick={() => turn(-1)}>
-              <span className="-rotate-90" aria-hidden="true" />
-            </button>
-            <div className="works-pagination-pages">
-              {Array.from({ length: totalPages }, (_, index) => <button key={index} type="button"
-                aria-label={`Страница ${index + 1}`} aria-current={index === currentPage ? 'page' : undefined}
-                onClick={() => setPage(index)}>{index + 1}</button>)}
-            </div>
-            <button type="button" className="works-pagination-arrow" aria-label="Следующие работы" onClick={() => turn(1)}>
-              <span className="rotate-90" aria-hidden="true" />
-            </button>
-          </nav> : <div className="works-carousel-controls pointer-events-none absolute inset-x-0 top-1/2 flex -translate-y-1/2 justify-between">
+          {catalogue ? <Pagination label="Страницы галереи" loop page={currentPage + 1}
+            pageCount={totalPages} onChange={number => setPage(number - 1)} /> : <div className="works-carousel-controls pointer-events-none absolute inset-x-0 top-1/2 flex -translate-y-1/2 justify-between">
             <GlassArrows
               backgroundRef={grid} drawBackdrop={drawWorksBackdrop}
               previousLabel="Предыдущие работы" nextLabel="Следующие работы"

@@ -7,9 +7,9 @@
   height: 80px;
   padding: 4px;
   border: 0;
-  border-radius: 999px;
+  border-radius: var(--radius-figma-max);
   background: transparent;
-  color: white;
+  color: var(--color-primary-white);
   cursor: pointer;
   pointer-events: auto;
   -webkit-tap-highlight-color: transparent;
@@ -69,7 +69,14 @@
 .glass-arrow:disabled .glass-arrow__inner { background: rgb(240 242 245 / 18%); }
 .glass-arrow:disabled:has(canvas[data-ready]) .glass-arrow__inner { background: transparent; }
 
-.glass-arrow__icon { position: relative; filter: drop-shadow(0 1px 1px #0005); opacity: .8; }
+@media (min-width: 960px) {
+  .glass-arrows-scaled .glass-arrow { width: 80em; height: 80em; padding: 4em; font-size: inherit; }
+  .glass-arrows-scaled .glass-arrow img { width: 24em; height: 24em; }
+}
+
+@media (max-width: 959px) {
+  .glass-arrow__icon { position: relative; filter: drop-shadow(0 1px 1px #0005); opacity: .8; }
+}
 
 .glass-arrow:focus-visible {
   outline: 2px solid white;

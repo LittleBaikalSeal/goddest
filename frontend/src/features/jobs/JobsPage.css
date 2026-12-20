@@ -45,7 +45,7 @@
   .job-copy h2 { font-size: 4.773cqw; line-height: 1.571429; }
   .job-photo span img { width: 4.091cqw; height: auto; }
   .job-copy p { margin-top: 2.045cqw; max-width: 46.193cqw; font-size: 2.727cqw; line-height: 1.5; }
-  .job-grid .interior-button { margin-inline: var(--spacing-figma-2xl); letter-spacing: var(--tracking-figma-button-large); }
+  .job-grid .interior-button { margin-inline: var(--spacing-figma-2xl); }
 }
 @media (min-width: 1200px) {
   .job-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
@@ -70,13 +70,6 @@
 
 @media (min-width: 960px) {
   .section-marquee + .job-catalogue { margin-top: calc(-1 * var(--intro-gap)); }
-  .job-catalogue .catalogue-toolbar > [role='group'] { flex: 1; min-width: 0; }
-  .job-catalogue .catalogue-toolbar button { white-space: nowrap; }
-  .job-catalogue .site-search {
-    --search-padding-end: var(--spacing-figma-2xl);
-    --search-icon-size: 38px;
-  }
-
   .job-profile-art { position: absolute; inset: 0; pointer-events: none; }
   .job-profile-art::before, .job-profile-art::after { content: ''; position: absolute; background: center / contain no-repeat; }
   .job-profile-art::before {
@@ -109,12 +102,4 @@
   }
   .job-profile dd { gap: .5em; }
   .job-hero ~ .info-row > summary { padding-inline: var(--intro-gap); }
-  .job-detail .info-row-copy { padding-inline-end: min(5vw, calc(var(--spacing-figma-6xl) - var(--spacing-figma-2xl))); }
-  .job-detail .info-row-copy strong { line-height: 1.571429; }
-  .job-detail .info-row-copy > span {
-    color: var(--color-primary-dark);
-    opacity: var(--figma-Opacity-hint);
-    font: var(--font-weight-figma-semibold) var(--text-figma-button-large)/var(--leading-figma-button-large) var(--font-figma-base), sans-serif;
-    letter-spacing: var(--tracking-figma-button-large);
-  }
 }

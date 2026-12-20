@@ -16,7 +16,7 @@ for (const count of [1, 2, 5, 6, 10, 20, 100, 500]) {
 }
 const mixed = Array.from({ length: 25 }, (_, i) => ({ variant: i ? 'text' : 'video' }))
 const sample = ribbonItems(mixed)
-assert.equal(ribbonDuration(sample, mixed, true), (9 * 304 + 425) / 32)
+assert.equal(ribbonDuration(sample, mixed, true), sample.length * 425 / 32)
 const previousSpeed = (24 * 304 + 393) / ((24 * 272 + 393) / 32)
 assert.ok(Math.abs((9 * 304 + 393) / ribbonDuration(sample, mixed, false) - previousSpeed) < 1e-6)
 for (let index = 1; index < reviewColumns.length; index++) {

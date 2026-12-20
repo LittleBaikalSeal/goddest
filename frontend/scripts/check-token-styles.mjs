@@ -13,15 +13,25 @@ const folder = record ? await mkdtemp(join(base, 'record-')) : join(base, 'after
 if (!record) await mkdir(folder, { recursive: true })
 const routes = ['/', '/services', '/services/acne', '/works', '/specialists', '/prices',
   '/promotions', '/about', '/reviews', '/contacts', '/articles', '/jobs', '/loyalty', '/legal']
+const loyalty = JSON.parse(await readFile(join(root, '../backend/scripts/loyalty.json'), 'utf8'))
 const fixtures = {
+  '/api/v1/loyalty': {
+    program: { ...loyalty.program, image: '/friends.webp' },
+    offers: loyalty.offers.map(row => ({ ...row, id: row.slug })),
+  },
   '/api/v1/branches': { items: [] },
+  '/api/v1/catalogue': {
+    'service-categories': [{ id: 'consultations', title: 'Консультации' }],
+    services: [{ id:'acne', slug:'acne', title:'Лечение акне', heroImage:'/before.png',
+      amount:600000,oldAmount:null,specialistIds:[], details:[] }],
+  },
   '/api/v1/specialists': { items: [] },
-  '/api/works': Array.from({ length: 5 }, (_, i) => ({
-    id: String(i), category: 'Консультации', title: 'Работа ' + i,
+  '/api/v1/works': Array.from({ length: 5 }, (_, i) => ({
+    id: String(i), categoryId: 'consultations', category: 'Консультации', title: 'Работа ' + i,
     before: '/before.png', after: '/after.png',
   })),
-  '/api/reviews': Array.from({ length: 5 }, (_, i) => ({
-    id: String(i), externalId: String(i), sourceUrl: '', author: 'Анна', source: 'manual', rating: 5, text: 'Спасибо!',
+  '/api/v1/reviews': Array.from({ length: 5 }, (_, i) => ({
+    id: String(i), branchId: null, photos: [], serviceIds: [], specialistIds: [], author: 'Анна', source: 'manual', rating: 5, text: 'Спасибо!',
     branch: 'Ульяновск', date: '2026-01-01',
   })),
 }
@@ -30,6 +40,7 @@ async function serve(route) {
   const { origin, pathname } = new URL(route.request().url())
   if (origin !== 'https://preview.test') return route.abort()
   if (Object.hasOwn(fixtures, pathname)) return route.fulfill({ json: fixtures[pathname] })
+  if (pathname === '/friends.webp') return route.fulfill({ path: join(root, 'src/features', loyalty.program.image) })
   if (['/before.png', '/after.png'].includes(pathname)) {
     return route.fulfill({ path: join(root, 'src/features/works/assets', pathname) })
   }

@@ -1,4 +1,5 @@
 import { useCarouselDrag } from '../../shared/hooks/useCarouselDrag'
+import { GlassArrows } from '../../shared/ui/glass/GlassArrowButton'
 
 // Centers, sizes and depth in the 1856 × 615 Figma stage.
 const poses = [
@@ -44,10 +45,10 @@ export function RoomCarousel({ rooms, initial }: { rooms: string[]; initial: num
         </div>
       })}
     </div>
-    {rooms.length > 1 && <>
-    <button type="button" className="left-0" aria-label="Предыдущее фото" onClick={() => align(current - 1)} />
-    <button type="button" className="right-0" aria-label="Следующее фото" onClick={() => align(current + 1)} />
-    </>}
+    {rooms.length > 1 && <div className="room-arrows glass-arrows-scaled">
+      <GlassArrows previousLabel="Предыдущее фото" nextLabel="Следующее фото"
+        onMove={step => align(current + step)} />
+    </div>}
     <span className="sr-only" aria-live="polite">Фото {active + 1} из {rooms.length}</span>
   </div>
 }

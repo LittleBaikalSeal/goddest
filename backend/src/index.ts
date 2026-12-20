@@ -10,8 +10,6 @@ import { createPool } from './db/pool.js'
 import { readAdminConfig } from './features/admin/config.js'
 import { collectMedia, collectOrphans } from './features/media/cleanup.js'
 import { startReviewImports } from './features/reviews/importer.js'
-import { cleanupWorkMedia } from './features/works/store.js'
-import { cleanupReviewMedia } from './features/reviews/media.js'
 import { createBot } from './features/telegram/bot.js'
 import { logger } from './logger.js'
 import { createReadiness } from './readiness.js'
@@ -22,13 +20,13 @@ const local = NODE_ENV !== 'production' && !PGHOST && !DATABASE_URL && !DATABASE
   ? loadEnv({ path: '.env.local', quiet: true, processEnv: {} }).parsed : undefined
 const { host, port, infrastructure } = runtimeConfig({ ...process.env, ...local })
 const config = readAdminConfig({ ...process.env, BOT_TOKEN: secret(process.env, 'BOT_TOKEN') })
-const bot = config.mode === 'telegram' ? createBot(config) : undefined
 const pool = infrastructure ? createPool(infrastructure.database) : null
 const storage = infrastructure ? new Client(infrastructure.storage) : null
 const readiness = pool && infrastructure ? createReadiness(pool, infrastructure.storage) : null
 const media = pool && storage && infrastructure
-  ? { pool, storage, bucket: infrastructure.storage.bucket, tmpDir: infrastructure.media.tmpDir } : undefined
+  ? { pool, storage, bucket: infrastructure.storage.bucket, tmpDir: infrastructure.media.tmpDir, onVideoQueued: nextVideo } : undefined
 if (media) await prepareTemp(media.tmpDir)
+const bot = config.mode === 'telegram' ? createBot(config, media) : undefined
 let stopping = false
 const app = createApp(config, undefined, async () =>
   !stopping && readiness !== null && readiness.check(), media)
@@ -36,7 +34,6 @@ const app = createApp(config, undefined, async () =>
 let cleaning: Promise<void> | undefined
 function cleanup() {
   cleaning ??= Promise.allSettled([
-    cleanupReviewMedia(), cleanupWorkMedia(),
     media && collectMedia(media.pool, media.storage, media.bucket).then(() => collectOrphans(media)),
   ]).then(results => {
     if (results.some(result => result.status === 'rejected')) logger.error('Ошибка очистки временных медиа')
@@ -46,12 +43,20 @@ cleanup()
 const interval = setInterval(cleanup, 3_600_000).unref()
 const controller = new AbortController()
 let processing: Promise<void> | undefined
+let videoRequested = false
 function nextVideo() {
-  if (!stopping && media && !processing) {
-    processing = processVideo(media, controller.signal)
-      .catch(() => logger.error('Не удалось проверить очередь видео'))
-      .finally(() => { processing = undefined })
-  }
+  if (stopping || !media) return
+  videoRequested = true
+  if (processing) return
+  // Drain the queue serially, including uploads committed while FFmpeg is busy.
+  processing = (async () => {
+    do {
+      videoRequested = false
+      const processed = await processVideo(media, controller.signal)
+      if (!processed && !videoRequested) break
+    } while (!stopping)
+  })().catch(() => logger.error('Не удалось проверить очередь видео'))
+    .finally(() => { processing = undefined })
 }
 nextVideo()
 const videos = setInterval(nextVideo, 15_000).unref()
@@ -62,7 +67,7 @@ logger.info({ port, mode: config.mode }, 'Express запущен')
 if (!pool) logger.warn('Инфраструктура не настроена, /ready вернёт 503')
 if (config.mode === 'telegram' && !config.miniAppUrl) logger.warn('Не задан MINI_APP_URL')
 
-const stopImports = startReviewImports()
+const stopImports = pool ? startReviewImports(pool) : () => {}
 
 async function shutdown() {
   if (stopping) return

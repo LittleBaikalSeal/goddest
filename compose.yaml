@@ -99,7 +99,6 @@ services:
       ADMIN_TELEGRAM_IDS: ${ADMIN_TELEGRAM_IDS:-}
       MINI_APP_URL: ${MINI_APP_URL:-}
       REVIEWS_IMPORT_HOURS: ${REVIEWS_IMPORT_HOURS:-0}
-      REVIEW_STAGED_HOURS: ${REVIEW_STAGED_HOURS:-12}
     secrets: [app_password, minio_secret, bot_token]
     ports: ["127.0.0.1:${APP_PORT:-3001}:3001"]
     volumes: [files:/srv/backend/storage, media-tmp:/srv/media-tmp]
@@ -138,7 +137,7 @@ services:
       TEST_ISOLATED: ${TEST_ISOLATED:-}
     secrets: [app_password, minio_secret]
     volumes: ["./backend/integration:/srv/backend/integration:ro"]
-    command: ["node", "--test", "--test-concurrency=1", "integration/stage2.test.mjs", "integration/media-schema.test.mjs", "integration/lifecycle.test.mjs", "integration/media.test.mjs", "integration/branches.test.mjs", "integration/specialists.test.mjs"]
+    command: ["node", "--test", "--test-concurrency=1", "integration/stage2.test.mjs", "integration/media-schema.test.mjs", "integration/lifecycle.test.mjs", "integration/media.test.mjs", "integration/branches.test.mjs", "integration/specialists.test.mjs", "integration/catalogue.test.mjs"]
 networks:
   private: {internal: true}
   outbound: {}

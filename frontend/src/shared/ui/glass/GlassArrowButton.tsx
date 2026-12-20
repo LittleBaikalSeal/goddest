@@ -8,7 +8,7 @@ type GlassArrowButtonProps = Omit<ComponentProps<typeof GlassIconButton>, 'child
   plain?: boolean
 }
 
-function GlassArrowButton({ direction, plain, ...props }: GlassArrowButtonProps) {
+export function GlassArrowButton({ direction, plain, ...props }: GlassArrowButtonProps) {
   return (
     <GlassIconButton {...props}>
       <img src={direction === 'left' ? arrowLeft : arrowRight} alt="" className={plain ? undefined : 'glass-arrow__icon'} />
@@ -16,7 +16,7 @@ function GlassArrowButton({ direction, plain, ...props }: GlassArrowButtonProps)
   )
 }
 
-type GlassArrowsProps = Pick<GlassArrowButtonProps, 'backgroundRef' | 'drawBackdrop' | 'plain'> & {
+type GlassArrowsProps = Pick<GlassArrowButtonProps, 'backgroundRef' | 'drawBackdrop' | 'plain' | 'mutationInterval'> & {
   previousLabel: string
   nextLabel: string
   onMove: (step: -1 | 1) => void

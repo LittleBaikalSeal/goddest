@@ -1,29 +1,37 @@
-import { Prices, consultations, consultationCode, consultationSlugs } from '../features/prices'
+import { Prices } from '../features/prices'
 import { Promotions } from '../features/promotions/showcase'
+import { Specialists } from '../features/specialists/site'
+import { ServiceQuestions } from '../features/services/site'
 import { Works } from '../features/works/showcase'
-import { ConsultationInfo, ServiceCatalogueHero } from '../features/services/consultations'
+import {
+  catalogueHeroSlides,
+  serviceSlide,
+  ServiceInfo,
+  ServiceCatalogueHero,
+} from '../features/services/consultations'
+import type { Catalogue, Service } from '../features/services'
 
-const consultationSlides = consultations.map(([name, price, code = consultationCode], index) => ({
-  title: index === 0 ? 'Интегративная консультация' : name,
-  price,
-  code,
-  href: `/services/${consultationSlugs[index]}`,
-}))
-
-export function ServicesPage() {
-  return <>
-    <ServiceCatalogueHero mobileSlides={consultationSlides} />
-    <Prices mode="catalogue" />
-    <Promotions mode="services" />
-  </>
+export function ServicesPage({ data }: { data: Catalogue }) {
+  return (
+    <>
+      <ServiceCatalogueHero {...catalogueHeroSlides(data.services)} />
+      <Prices mode="catalogue" data={data} />
+      <Promotions mode="services" />
+    </>
+  )
 }
 
-export function ConsultationPage({ index }: { index: number }) {
-  return <>
-    <ServiceCatalogueHero detail={consultationSlides[index]} compactTitle={index !== 0} />
-    <ConsultationInfo title={consultations[index][0]} />
-    <Works showcase />
-    <Prices mode="related" entries={consultations.filter((_, i) => i !== index)} />
-    <Promotions />
-  </>
+export function ServicePage({ data, service }: { data: Catalogue; service: Service }) {
+  const detail = serviceSlide(service)
+  return (
+    <>
+      <ServiceCatalogueHero detail={detail} compactTitle={detail.title.length > 36} />
+      <ServiceInfo slug={service.slug} description={service.description} details={service.details} />
+      <ServiceQuestions slug={service.slug} />
+      {service.specialistIds.length > 0 && <Specialists ids={service.specialistIds} />}
+      <Works showcase serviceId={service.id} />
+      <Prices mode="other" data={data} service={service} />
+      <Promotions />
+    </>
+  )
 }

@@ -1,37 +1,55 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { createRequestId } from '../../../shared/api/createRequestId'
-import type { Contact } from '../../../../../shared/contacts.mjs'
+import type { AdminBranch } from '../../../../../shared/contacts.mjs'
 import type { StoredReview } from '../../../../../shared/reviews'
 import type { ReviewLimits, ReviewMedia } from '../../../../../shared/review-media'
-import { ReviewCard, ReviewStars, reviewCard } from '../../reviews'
-import { listContacts } from '../contacts/api'
-import { telegram } from '../telegram'
-import { WorkDialog } from '../works/WorkDialogs'
+import { ReviewCard, ReviewStars, pinnedFirst, reviewCard } from '../../reviews'
+import { listBranches } from '../contacts/api'
+import { list } from '../content'
+import { MediaField, UploadProgress } from '../MediaControls'
+import type { Specialist } from '../specialists/api'
+import { useEditorBack, type Props } from '../useEditorBack'
+import { useConfirmation } from '../useConfirmation'
+import { Arrows } from '../ContentControls'
+import { AdminDialog } from '../AdminDialog'
 import {
-  discardMedia, getReviewLimits, listReviews, removeReview, saveReview, toggleReviewStatus,
+  discardMedia, getReviewLimits, listReviews, removeReview, saveReview, setReviewPin, toggleReviewStatus,
   uploadMedia, useReviewMedia, type ReviewDraft,
 } from './api'
 
-type Props = { goHome: () => void; registerBack: (action: () => void) => () => void }
+type Choice = { id: string; title: string; status: string }
+type Choices = { serviceIds: Choice[]; specialistIds: Choice[] }
 const message = (error: unknown) => error instanceof Error ? error.message : 'Не удалось выполнить операцию.'
 
 export function ReviewsAdmin({ goHome, registerBack }: Props) {
   const [rows, setRows] = useState<StoredReview[]>()
-  const [contacts, setContacts] = useState<Contact[]>([])
+  const [contacts, setContacts] = useState<AdminBranch[]>([])
+  const [choices, setChoices] = useState<Choices>({ serviceIds: [], specialistIds: [] })
   const [limits, setLimits] = useState<ReviewLimits>()
   const [error, setError] = useState('')
   const [attempt, setAttempt] = useState(0)
   const [editing, setEditing] = useState<ReviewDraft>()
   const [busy, setBusy] = useState(false)
   const [preview, setPreview] = useState<StoredReview>()
-  const [deleting, setDeleting] = useState<StoredReview>()
+  useEffect(() => {
+    if (busy) return registerBack(() => {})
+  }, [busy, registerBack])
+  const confirm = useConfirmation()
   useEffect(() => {
     const controller = new AbortController()
     void Promise.all([
       listReviews(controller.signal),
-      listContacts(controller.signal),
+      listBranches(controller.signal),
       getReviewLimits(controller.signal),
-    ]).then(([reviews, branches, config]) => { if (!controller.signal.aborted) { setRows(reviews); setContacts(branches); setLimits(config); setError('') } })
+      list<Choice>('services', controller.signal),
+      list<Specialist>('specialists', controller.signal),
+    ]).then(([reviews, branches, config, services, people]) => {
+      if (controller.signal.aborted) return
+      setRows(reviews); setContacts(branches); setLimits(config); setError('')
+      setChoices({ serviceIds: services, specialistIds: people.map(p => ({
+        id: p.id, title: p.surname + ' ' + p.given, status: p.status,
+      })) })
+    })
       .catch(failure => { if (!controller.signal.aborted) setError(message(failure)) })
     return () => controller.abort()
   }, [attempt])
@@ -42,19 +60,20 @@ export function ReviewsAdmin({ goHome, registerBack }: Props) {
       setError('Не удалось создать отзыв. Откройте панель в обновлённом браузере.')
       return
     }
-    setEditing({ id, revision: null, contactId: '', source: 'manual', rating: 0, text: '', photos: [] })
+    setEditing({ id, revision: null, status: 'pending', branch: '', branchId: null, source: 'manual', sourceId: 'manual',
+      author: 'Отзыв пациента', date: new Date().toISOString().slice(0, 10),
+      rating: 0, text: '', photos: [], serviceIds: [], specialistIds: [] })
   }
 
-  async function act(review: StoredReview, remove = false) {
+  async function act(review: StoredReview, action: 'status' | 'remove' | number | null = 'status') {
     if (busy) return
     setBusy(true); setError('')
     try {
-      if (remove) {
+      if (action === 'remove') {
         await removeReview(review)
         setRows(previous => previous?.filter(item => item.id !== review.id))
-        setDeleting(undefined)
       } else {
-        const updated = await toggleReviewStatus(review)
+        const updated = action === 'status' ? await toggleReviewStatus(review) : await setReviewPin(review, action)
         setRows(previous => previous?.map(item => item.id === review.id ? updated : item))
         setPreview(undefined)
       }
@@ -66,62 +85,70 @@ export function ReviewsAdmin({ goHome, registerBack }: Props) {
     setRows(previous => [review, ...(previous ?? []).filter(item => item.id !== review.id)])
     setEditing(undefined)
   }
-  if (editing && limits) return <ReviewEditor key={editing.id} initial={editing} contacts={contacts} limits={limits} onClose={closeEditor} onSave={saved} registerBack={registerBack} />
-  return <section className="admin-card space-y-4 rounded-3xl p-4 sm:p-6">
-    <button className="work-button" onClick={goHome}>← Назад</button>
-    <h1 className="text-2xl font-medium">Отзывы</h1>
-    {error && <p className="work-error" role="alert">{error} <button className="work-button" onClick={() => setAttempt(value => value + 1)}>Обновить список</button></p>}
+  const occupied = new Set(rows?.map(review => review.pinPosition))
+  if (editing && limits) return <ReviewEditor key={editing.id} initial={editing} choices={choices} contacts={contacts} limits={limits} onClose={closeEditor} onSave={saved} registerBack={registerBack} />
+  return <section className="admin-card admin-panel">
+    <button className="work-button" disabled={busy} onClick={goHome}>← Назад</button>
+    <h1>Отзывы</h1>
+    {error && <p role="alert">{error} <button className="work-button" onClick={() => setAttempt(value => value + 1)}>Обновить список</button></p>}
     {!rows && !error && <p role="status">Загружаем отзывы…</p>}
+    {rows && limits && <button className="work-button admin-action" disabled={busy} onClick={add}>Добавить отзыв</button>}
     {rows && <button className="work-button" disabled={busy} onClick={() => { setRows(undefined); setAttempt(value => value + 1) }}>Обновить список</button>}
-    {rows && limits && <button className="work-button admin-action" disabled={busy || !contacts.length} onClick={add}>Добавить отзыв</button>}
-    {rows && !contacts.length && <p>Сначала добавьте филиал в разделе «Контакты».</p>}
     {rows?.length === 0 && <p className="admin-muted">Отзывов пока нет.</p>}
-    {rows?.map(review => <article key={review.id} className="space-y-3 border-t border-[var(--admin-border)] pt-4">
-      <h2 className="font-medium">{contacts.find(contact => contact.id === review.contactId)?.address ?? review.branch}</h2>
+    {rows?.slice().sort(pinnedFirst).map(review => <article key={review.id} className="admin-item space-y-3">
+      <h2 className="font-medium">{review.author}{review.branch && ' · ' + review.branch}</h2>
       <ReviewStars rating={review.rating} />
       <p className="admin-muted text-sm">{review.status === 'published' ? 'Опубликован' : 'Не опубликован'} · {review.sourceId === 'manual' ? `Добавлен вручную · ${review.source === 'manual' ? 'Без сервиса' : review.source === 'yandex' ? 'Яндекс' : '2ГИС'}` : 'Импорт: ' + review.source}</p>
       <p className="line-clamp-3 whitespace-pre-wrap wrap-anywhere">{review.text || 'Отзыв с медиа'}</p>
       <div className="flex flex-wrap gap-2">
+        {review.status === 'published' && <label className="flex items-center gap-2">Закрепить
+          <select className="work-button" disabled={busy} value={review.pinPosition ?? ''}
+            onChange={event => void act(review, Number(event.target.value) || null)}>
+            <option value="">{review.pinPosition ? 'Открепить' : 'Не закреплён'}</option>
+            {[1, 2, 3].map(position => {
+              const taken = occupied.has(position) && review.pinPosition !== position
+              return <option key={position} value={position} disabled={taken}>{position}-е место{taken && ' (занято)'}</option>
+            })}
+          </select>
+        </label>}
+        <button className="work-button" disabled={busy} onClick={() => setEditing(review)}>
+          {review.sourceId === 'manual' ? 'Редактировать' : 'Услуги и специалисты'}
+        </button>
         <button className="work-button" disabled={busy} onClick={() => setPreview(review)}>Предпросмотр</button>
-        {review.sourceId === 'manual' && <button className="work-button" disabled={busy} onClick={() => setEditing({ id: review.id, revision: review.revision, contactId: review.contactId ?? '', source: review.source, rating: review.rating, text: review.text, photos: review.photos ?? [], video: review.video })}>Редактировать</button>}
-        <button className="work-button" disabled={busy} onClick={() => { if (review.status === 'published') void act(review); else setPreview(review) }}>{review.status === 'published' ? 'Снять с публикации' : 'Опубликовать'}</button>
-        <button className="work-button work-danger" disabled={busy} onClick={() => setDeleting(review)}>Удалить</button>
+        <button className="work-button" disabled={busy} onClick={() => { if (review.status === 'published') confirm({ title: 'Снять отзыв с публикации?', label: 'Снять с публикации', accept: () => void act(review) }); else setPreview(review) }}>{review.status === 'published' ? 'Снять с публикации' : 'Опубликовать'}</button>
+        <button className="work-button work-danger" disabled={busy} onClick={() => confirm({
+          title: 'Удалить отзыв и связанные медиа из хранилища?', accept: () => void act(review, 'remove'),
+        })}>Удалить</button>
       </div>
     </article>)}
-    {preview && <WorkDialog title="Предпросмотр отзыва" onCancel={() => { if (!busy) setPreview(undefined) }}>
+    {preview && <AdminDialog title="Предпросмотр отзыва" onCancel={() => { if (!busy) setPreview(undefined) }}>
       <ReviewPreview review={preview} />
-      {error && <p role="alert" className="work-error">{error}</p>}
+      {error && <p role="alert">{error}</p>}
       <div className="flex flex-wrap gap-2"><button className="work-button" disabled={busy} onClick={() => setPreview(undefined)}>Закрыть</button>
         {preview.status !== 'published' && <button className="work-button admin-action" disabled={busy} onClick={() => void act(preview)}>Подтвердить публикацию</button>}</div>
-    </WorkDialog>}
-    {deleting && <WorkDialog title="Удалить отзыв?" onCancel={() => { if (!busy) setDeleting(undefined) }}>
-      <p>Отзыв и связанные медиа будут удалены с сайта и из хранилища.</p>
-      {error && <p role="alert" className="work-error">{error}</p>}
-      <button className="work-button" disabled={busy} onClick={() => setDeleting(undefined)}>Отмена</button>{' '}
-      <button className="work-button work-danger" disabled={busy} onClick={() => void act(deleting, true)}>Удалить отзыв</button>
-    </WorkDialog>}
+    </AdminDialog>}
   </section>
 }
 
-function MediaPreview({ id, asset, local }: { id: string; asset: ReviewMedia; local?: string }) {
+function MediaPreview({ asset, local }: { asset: ReviewMedia; local?: string }) {
   const [loadVideo, setLoadVideo] = useState(false)
   const [playerError, setPlayerError] = useState(false)
   const [retry, setRetry] = useState(0)
-  const media = useReviewMedia(id, asset, local, asset.kind === 'photo' || loadVideo, retry)
-  if (asset.kind === 'video' && !local && !loadVideo) return <div>{playerError && <p role="alert" className="work-error">Не удалось воспроизвести видео. Проверьте соединение и поддержку формата браузером.</p>}<button type="button" className="work-button" onClick={() => { setPlayerError(false); setLoadVideo(true) }}>Открыть видео для предпросмотра</button></div>
+  const media = useReviewMedia(asset, local, asset.kind === 'photo' || loadVideo, retry)
+  if (asset.kind === 'video' && !local && !loadVideo) return <div>{playerError && <p role="alert">Не удалось воспроизвести видео. Проверьте соединение и поддержку формата браузером.</p>}<button type="button" className="work-button" onClick={() => { setPlayerError(false); setLoadVideo(true) }}>Открыть видео для предпросмотра</button></div>
   if (!media?.src) return <p role={media?.error ? 'alert' : 'status'}>{media?.error || 'Загружаем предпросмотр…'}{media?.error && <button type="button" className="work-button" onClick={() => { setRetry(retry + 1) }}>Повторить</button>}</p>
   return asset.kind === 'photo' ? <img className="review-admin-photo" src={media.src} alt="Фото отзыва" /> : <video className="review-admin-video" src={media.src} controls playsInline preload="metadata" onError={() => { setPlayerError(true); setLoadVideo(false); setRetry(value => value + 1) }} />
 }
 function ReviewPreview({ review, locals = {} }: { review: StoredReview; locals?: Record<string, string> }) {
   return <div className="space-y-3">
     <ReviewCard review={reviewCard({ ...review, photos: [], video: undefined })} full />
-    <div className="review-admin-photos">{review.photos?.map(asset => <MediaPreview key={asset.id} id={review.id} asset={asset} local={locals[asset.id]} />)}</div>
-    {review.video && <MediaPreview id={review.id} asset={review.video} local={locals[review.video.id]} />}
+    <div className="review-admin-photos">{review.photos?.map(asset => <MediaPreview key={asset.id} asset={asset} local={locals[asset.id]} />)}</div>
+    {review.video && <MediaPreview asset={review.video} local={locals[review.video.id]} />}
   </div>
 }
 
-function ReviewEditor({ initial, contacts, limits, onClose, onSave, registerBack }: {
-  initial: ReviewDraft; contacts: Contact[]; limits: ReviewLimits; onClose: () => void; onSave: (review: StoredReview) => void; registerBack: Props['registerBack']
+function ReviewEditor({ initial, choices, contacts, limits, onClose, onSave, registerBack }: {
+  initial: ReviewDraft; choices: Choices; contacts: AdminBranch[]; limits: ReviewLimits; onClose: () => void; onSave: (review: StoredReview) => void; registerBack: Props['registerBack']
 }) {
   const [draft, setDraft] = useState(initial)
   const [locals, setLocals] = useState<Record<string, string>>({})
@@ -133,10 +160,9 @@ function ReviewEditor({ initial, contacts, limits, onClose, onSave, registerBack
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [preview, setPreview] = useState(false)
-  const [cancel, setCancel] = useState(false)
-  const dirty = draft !== initial || !!upload
-  const close = useCallback(() => { if (!busy) { if (dirty) setCancel(true); else onClose() } }, [busy, dirty, onClose])
-  useEffect(() => registerBack(close), [registerBack, close])
+  const dirty = draft !== initial
+  const published = initial.status === 'published'
+  const close = useEditorBack({ registerBack, goHome: onClose }, dirty, busy || !!upload)
   useEffect(() => {
     mounted.current = true
     const stagedAssets = staged.current
@@ -145,20 +171,12 @@ function ReviewEditor({ initial, contacts, limits, onClose, onSave, registerBack
       mounted.current = false
       controller.current?.abort()
       Object.values(localUrls).forEach(URL.revokeObjectURL)
-      for (const id of stagedAssets) void discardMedia(initial.id, id).catch(() => {})
+      for (const id of stagedAssets) void discardMedia(id).catch(() => {})
     }
-  }, [initial.id])
-  useEffect(() => {
-    if (!dirty) return
-    telegram?.enableClosingConfirmation?.()
-    const warn = (event: BeforeUnloadEvent) => { event.preventDefault(); event.returnValue = '' }
-    window.addEventListener('beforeunload', warn)
-    return () => { window.removeEventListener('beforeunload', warn); telegram?.disableClosingConfirmation?.() }
-  }, [dirty])
+  }, [])
 
-  async function files(files: FileList | null, kind: 'photo' | 'video') {
-    if (!files || upload || busy) return
-    const selected = Array.from(files)
+  async function files(selected: File[], kind: 'photo' | 'video') {
+    if (upload || busy) return
     if (kind === 'photo' && draft.photos.length + selected.length > limits.photos) { setError(`Не больше ${limits.photos} фотографий.`); return }
     setError('')
     const abort = new AbortController()
@@ -169,8 +187,8 @@ function ReviewEditor({ initial, contacts, limits, onClose, onSave, registerBack
         const max = kind === 'photo' ? limits.photoBytes : limits.videoBytes
         if (!file.size || file.size > max) throw new Error(`«${file.name}»: размер должен быть от 1 байта до ${Math.floor(max / 1024 ** 2)} МБ.`)
         setUpload({ file: file.name, progress: 0 })
-        const asset = await uploadMedia(draft.id, kind, file, abort.signal, progress => { if (mounted.current) setUpload({ file: file.name, progress }) })
-        if (!mounted.current || abort.signal.aborted) { void discardMedia(draft.id, asset.id).catch(() => {}); break }
+        const asset = await uploadMedia(kind, file, abort.signal, progress => { if (mounted.current) setUpload({ file: file.name, progress }) })
+        if (!mounted.current || abort.signal.aborted) { void discardMedia(asset.id).catch(() => {}); break }
         staged.current.add(asset.id)
         const url = URL.createObjectURL(file)
         localRefs.current[asset.id] = url
@@ -196,7 +214,7 @@ function ReviewEditor({ initial, contacts, limits, onClose, onSave, registerBack
   function remove(asset: ReviewMedia) {
     setDraft(previous => asset.kind === 'photo' ? { ...previous, photos: previous.photos.filter(item => item.id !== asset.id) } : { ...previous, video: undefined })
     if (staged.current.has(asset.id)) {
-      void discardMedia(draft.id, asset.id).then(() => staged.current.delete(asset.id)).catch(() => {})
+      void discardMedia(asset.id).then(() => staged.current.delete(asset.id)).catch(() => {})
     }
   }
   function move(index: number, direction: number) {
@@ -204,37 +222,67 @@ function ReviewEditor({ initial, contacts, limits, onClose, onSave, registerBack
     ;[photos[index], photos[index + direction]] = [photos[index + direction], photos[index]]
     setDraft(previous => ({ ...previous, photos }))
   }
-  const valid = contacts.some(contact => contact.id === draft.contactId) && draft.rating >= 1 && draft.rating <= 5 && !!(draft.text.trim() || draft.photos.length || draft.video)
-  const previewReview: StoredReview = { ...draft, revision: draft.revision ?? '', author: 'Отзыв пациента', branch: contacts.find(item => item.id === draft.contactId)?.address ?? '',
-    sourceId: 'manual', sourceUrl: '', externalId: draft.id, status: 'pending', contentHash: '', date: new Date().toISOString().slice(0, 10), importedAt: '', updatedAt: '' }
-  return <section className="admin-card space-y-4 rounded-3xl p-4 sm:p-6">
-    <button className="work-button" disabled={busy} onClick={close}>← К списку отзывов</button>
-    <h1 className="text-2xl font-medium">{initial.revision ? 'Редактировать отзыв' : 'Новый отзыв'}</h1>
-    <form className="space-y-4" onSubmit={event => { event.preventDefault(); void save('pending') }}>
-      <fieldset disabled={busy || !!upload} className="grid min-w-0 gap-4">
-        <label className="work-field">Филиал *<select required value={draft.contactId} onChange={event => setDraft({ ...draft, contactId: event.target.value })}><option value="">Выберите филиал</option>{contacts.map(contact => <option key={contact.id} value={contact.id}>{contact.address}</option>)}</select></label>
+  const manual = draft.sourceId === 'manual'
+  const valid = !!draft.author.trim() && !!draft.date && draft.rating >= 1 && draft.rating <= 5 && !!(draft.text.trim() || draft.photos.length || draft.video)
+  const previewReview: StoredReview = { ...draft, revision: draft.revision ?? '', status: 'pending',
+    branch: contacts.find(item => item.id === draft.branchId)?.address ?? '' }
+  return <section className="admin-card admin-panel">
+    <button className="work-button" disabled={busy || !!upload} onClick={close}>← Назад</button>
+    <h1>{initial.revision ? 'Редактировать отзыв' : 'Новый отзыв'}</h1>
+    <form className="space-y-4" onSubmit={event => { event.preventDefault(); void save(published ? 'published' : 'pending') }}>
+      <fieldset disabled={busy || !!upload} className="grid min-w-0 gap-3">
+        {(['serviceIds', 'specialistIds'] as const).map(key => (
+          <details key={key} className="admin-fold">
+            <summary className="cursor-pointer">{key === 'serviceIds' ? 'Услуги' : 'Специалисты'} · выбрано {draft[key].length}</summary>
+            {choices[key].filter(item => item.status === 'published' || draft[key].includes(item.id)).map(item => (
+              <label key={item.id} className="flex min-h-11 items-center gap-2 text-sm">
+                <input type="checkbox" checked={draft[key].includes(item.id)} onChange={event => {
+                  const ids = event.currentTarget.checked ? [...draft[key], item.id] : draft[key].filter(id => id !== item.id)
+                  setDraft({ ...draft, [key]: ids })
+                }} />
+                {item.title}
+              </label>
+            ))}
+          </details>
+        ))}
+        {manual ? <>
+        <label className="work-field">Автор *<input required maxLength={200} value={draft.author} onChange={event => setDraft({ ...draft, author: event.target.value })} /></label>
+        <label className="work-field">Дата отзыва *<input required type="date" value={draft.date} onChange={event => setDraft({ ...draft, date: event.target.value })} /></label>
+        <label className="work-field">Филиал<select value={draft.branchId ?? ''} onChange={event => setDraft({ ...draft, branchId: event.target.value || null })}>
+          <option value="">Без привязки</option>
+          {contacts.filter(c => c.status === 'published' || c.id === draft.branchId).map(c => <option key={c.id} value={c.id}>{c.address}</option>)}
+        </select></label>
         <label className="work-field">Сервис, с которого перенесён отзыв<select value={draft.source} onChange={event => setDraft({ ...draft, source: event.target.value as ReviewDraft['source'] })}><option value="manual">Без сервиса</option><option value="yandex">Яндекс</option><option value="2gis">2ГИС</option></select></label>
         <div><p className="mb-1 text-sm">Количество звёзд *</p><ReviewStars rating={draft.rating} onChange={rating => setDraft({ ...draft, rating })} /><p className="admin-muted text-sm">Левая половина звезды — неполная оценка, правая — целая.</p></div>
         <label className="work-field">Текст отзыва<textarea rows={7} maxLength={limits.text} value={draft.text} onChange={event => setDraft({ ...draft, text: event.target.value })} /></label>
-        <label className="work-field">Фотографии ({draft.photos.length}/{limits.photos}), JPG, PNG, WebP · до {Math.floor(limits.photoBytes / 1024 ** 2)} МБ<input className="work-file" type="file" multiple accept="image/jpeg,image/png,image/webp" onChange={event => { void files(event.target.files, 'photo'); event.target.value = '' }} /></label>
+        <MediaField label={`Фотографии (${draft.photos.length}/${limits.photos})`} multiple
+          maxBytes={limits.photoBytes} onFiles={selected => void files(selected, 'photo')} />
         <div className="grid gap-3">{draft.photos.map((asset, index) => <div key={asset.id} className="space-y-2">
-          <MediaPreview id={draft.id} asset={asset} local={locals[asset.id]} />
-          <div className="flex flex-wrap gap-2"><button type="button" className="work-button" disabled={index === 0} aria-label={`Переместить фото ${index + 1} выше`} onClick={() => move(index, -1)}>↑</button><button type="button" className="work-button" disabled={index === draft.photos.length - 1} aria-label={`Переместить фото ${index + 1} ниже`} onClick={() => move(index, 1)}>↓</button><button type="button" className="work-button work-danger" onClick={() => remove(asset)}>Удалить фото {index + 1}</button></div>
+          <MediaPreview asset={asset} local={locals[asset.id]} />
+          <div className="flex flex-wrap gap-2"><Arrows label={`Фото ${index + 1}`} count={draft.photos.length} index={index} move={target => move(index, target - index)} /><button type="button" className="work-button work-danger" onClick={() => remove(asset)}>Удалить фото {index + 1}</button></div>
         </div>)}</div>
-        <label className="work-field">{draft.video ? 'Заменить видео' : 'Видеоотзыв'}, MP4/MOV · до {Math.floor(limits.videoBytes / 1024 ** 2)} МБ<input className="work-file" type="file" accept="video/mp4,video/quicktime,.mov,.mp4" onChange={event => { void files(event.target.files, 'video'); event.target.value = '' }} /></label>
-        {draft.video && <div className="space-y-2"><MediaPreview key={draft.video.id} id={draft.id} asset={draft.video} local={locals[draft.video.id]} /><button type="button" className="work-button work-danger" onClick={() => remove(draft.video!)}>Удалить видео</button></div>}
+        <MediaField label={draft.video ? 'Заменить видео' : 'Видеоотзыв'} video
+          maxBytes={limits.videoBytes} onFiles={selected => void files(selected, 'video')} />
+        {draft.video && <div className="space-y-2"><MediaPreview key={draft.video.id} asset={draft.video} local={locals[draft.video.id]} /><button type="button" className="work-button work-danger" onClick={() => remove(draft.video!)}>Удалить видео</button></div>}
         <p className="admin-muted text-sm">Добавьте хотя бы текст, фото или видео. На карточке будет логотип выбранного сервиса.</p>
+        </> : <ReviewPreview review={previewReview} />}
       </fieldset>
-      {upload && <div role="status"><p>{upload.file}: {upload.progress < 100 ? `${upload.progress}%` : 'Проверяем файл на сервере…'}</p><progress className="w-full" value={upload.progress} max={100} /><button type="button" className="work-button" onClick={() => controller.current?.abort()}>Отменить загрузку</button></div>}
-      {error && <p role="alert" className="work-error">{error}</p>}
-      <div className="flex flex-wrap gap-2"><button type="submit" className="work-button" disabled={busy || !!upload || !valid}>Сохранить без публикации</button><button type="button" className="work-button admin-action" disabled={busy || !!upload || !valid} onClick={() => setPreview(true)}>Предпросмотр и публикация</button></div>
+      {upload && <UploadProgress {...upload} cancel={() => controller.current?.abort()} />}
+      {error && <p role="alert">{error}</p>}
+      <div className="admin-actions">
+        <button type="submit" className="work-button admin-action" disabled={busy || !!upload || !dirty || (manual && !valid)}>
+          {manual ? 'Сохранить' : 'Сохранить связи'}
+        </button>
+        {manual && <button type="button" className="work-button" disabled={busy || !!upload || !valid} onClick={() => setPreview(true)}>
+          {published ? 'Предпросмотр' : 'Предпросмотр и публикация'}
+        </button>}
+      </div>
     </form>
-    {preview && <WorkDialog title="Предпросмотр публикации" onCancel={() => { if (!busy) setPreview(false) }}>
+    {preview && <AdminDialog title="Предпросмотр публикации" onCancel={() => { if (!busy) setPreview(false) }}>
       <ReviewPreview review={previewReview} locals={locals} />
-      {error && <p role="alert" className="work-error">{error}</p>}
+      {error && <p role="alert">{error}</p>}
       <button className="work-button" disabled={busy} onClick={() => setPreview(false)}>Закрыть</button>{' '}
-      <button className="work-button admin-action" disabled={busy || !!upload || !valid} onClick={() => void save('published')}>Подтвердить публикацию</button>
-    </WorkDialog>}
-    {cancel && <WorkDialog title="Отменить изменения?" onCancel={() => setCancel(false)}><p>Несохранённые изменения и новые медиа будут удалены.</p><button className="work-button" onClick={() => setCancel(false)}>Продолжить редактирование</button>{' '}<button className="work-button work-danger" onClick={onClose}>Отменить изменения</button></WorkDialog>}
+      {!published && <button className="work-button admin-action" disabled={busy || !!upload || !valid} onClick={() => void save('published')}>Подтвердить публикацию</button>}
+    </AdminDialog>}
   </section>
 }

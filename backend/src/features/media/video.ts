@@ -103,4 +103,5 @@ export async function processVideo(media: Media, signal: AbortSignal) {
       }
     })
   }
+  return true
 }

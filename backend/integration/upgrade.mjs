@@ -38,7 +38,7 @@ try {
   await db.query(`INSERT INTO media_assets(state,object_key,kind,mime,bytes,width,height,sha256)
     SELECT state,'originals/second',kind,mime,bytes,width,height,sha256 FROM media_assets WHERE object_key='originals/legacy'`)
   assert.equal(await schemaReady(db),true)
-  assert.equal((await db.query('SELECT FROM service_price_items WHERE service_id=$1 AND is_primary',[service.id])).rowCount,1)
+  assert.equal((await db.query('SELECT FROM services WHERE id=$1 AND amount=123',[service.id])).rowCount,1)
   await db.query("UPDATE pgmigrations SET checksum=repeat('0',64) WHERE id=1")
   assert.equal(await schemaReady(db),false)
   await assert.rejects(migrate,/checksum mismatch/)

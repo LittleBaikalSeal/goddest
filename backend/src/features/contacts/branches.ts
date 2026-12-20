@@ -1,4 +1,3 @@
-import { defaultContacts } from '../../../../shared/contacts.mjs'
 import type { Pool, PoolClient } from 'pg'
 import { recordChange } from '../../db/audit.js'
 import { transaction } from '../../db/pool.js'
@@ -77,7 +76,7 @@ export type BranchChange =
   | { action: 'update'; data: BranchInput }
   | { action: 'status'; data: { status: 'draft' | 'published' | 'hidden' } }
   | { action: 'gallery'; data: { assetIds: string[] } }
-  | { action: 'delete'; data: null; linked: Set<string | undefined> }
+  | { action: 'delete'; data: null }
 
 type Actor = { actor: 'telegram' | 'development'; telegramId?: string; requestId: string }
 
@@ -112,9 +111,6 @@ export function writeBranch(pool: Pool, id: string, user: Actor, match: string |
           await replaceGallery(client, id, data.assetIds, user.telegramId)
           break
         case 'delete':
-          if (change.linked.has(row.slug)) {
-            throw new BranchError(409, 'IN_USE', 'Филиал связан с отзывами или их источниками. Можно скрыть его.')
-          }
           await deleteBranch(client, id)
       }
     }
@@ -125,11 +121,4 @@ export function writeBranch(pool: Pool, id: string, user: Actor, match: string |
     }
     return result
   })
-}
-
-// Legacy reviews refer to the branch slug, not its PostgreSQL UUID.
-export async function reviewContacts(pool?: Pool): Promise<{ id: string; address: string }[]> {
-  if (!pool) return defaultContacts
-  const { rows } = await pool.query("SELECT slug AS id,address FROM branches WHERE status='published' ORDER BY position,created_at DESC,id")
-  return rows
 }

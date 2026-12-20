@@ -23,6 +23,10 @@ export const drawPortraitBackdrop: DrawBackdrop = (ctx, stage, bounds) => {
       ctx.clip()
       ctx.filter = getComputedStyle(photo).filter
     }
+    if (photo.style.transform === 'scaleX(-1)') {
+      ctx.translate(box.left + box.right, 0)
+      ctx.scale(-1, 1)
+    }
     ctx.drawImage(photo, box.x + (box.width - width) / 2, box.y + (video ? (box.height - height) / 2 : 0), width, height)
     ctx.restore()
   }

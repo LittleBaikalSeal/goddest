@@ -1,0 +1,39 @@
+.arrow-link {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 3.5em;
+  gap: 1.5em;
+  padding: .125em .125em .125em 2em;
+  border-radius: var(--radius-figma-max);
+  background: var(--color-primary-dark);
+  color: var(--color-primary-white);
+  font: var(--font-weight-figma-semibold) var(--text-figma-button-large)/1.25 var(--font-figma-base), sans-serif;
+  letter-spacing: .0125em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.arrow-link span {
+  display: grid;
+  place-items: center;
+  flex: none;
+  height: 100%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: currentColor;
+}
+.arrow-link img { width: 1.5em; }
+.arrow-link[data-light="true"] { color: var(--color-primary-dark); background: var(--color-primary-white); }
+@media (min-width: 960px) {
+  .arrow-link { min-width: 13.875em; }
+  a:is(:hover, :active, :focus-visible) .arrow-icon { rotate: 45deg; }
+  @media (prefers-reduced-motion: no-preference) {
+    .arrow-icon { transition: rotate 200ms ease; }
+  }
+}
+@media (max-width: 1279px) {
+  .section-actions .arrow-link { height: 44px; font-size: var(--text-figma-button-medium); gap: var(--spacing-figma-l); }
+}
+@media (max-width: 767px) {
+  .section-actions .arrow-link { padding-left: 20px; }
+}

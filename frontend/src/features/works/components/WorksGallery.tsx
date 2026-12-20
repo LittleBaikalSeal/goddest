@@ -2,7 +2,7 @@ import { useDesktop } from '../../../shared/hooks/useDesktop'
 import { useState } from 'react'
 import { CatalogueIntro, PageHeading } from '../../../shared/ui/PageHeading'
 import { CatalogueMessage, CatalogueToolbar } from '../../../shared/ui/CatalogueToolbar'
-import { catalogueCategories, workCategoryLabel } from '../data'
+import type { Category } from '../../services'
 import type { Work } from '../types'
 import { usePublishedWorks } from '../usePublishedWorks'
 import { WorksCarousel } from './WorksCarousel'
@@ -12,17 +12,16 @@ import { CategoryFilters } from '../../../shared/ui/CategoryFilters'
 import './WorksGallery.css'
 
 
-export function WorksGallery() {
+export function WorksGallery({ categories }: { categories: Category[] }) {
   const desktop = useDesktop()
   const { items, error } = usePublishedWorks()
   const [selectedCategory, setCategory] = useState<string>()
   const [selectedWork, setWork] = useState<string>()
   const [query, setQuery] = useState('')
 
-  const categories = [...new Set([...catalogueCategories, ...(items ?? []).map(item => item.category)])]
-  const category = selectedCategory ?? items?.[0]?.category ?? catalogueCategories[0]
+  const category = selectedCategory ?? items?.[0]?.categoryId ?? categories[0]?.id ?? ''
   const term = query.trim().toLocaleLowerCase('ru')
-  const visible = (items ?? []).filter(item => item.category === category &&
+  const visible = (items ?? []).filter(item => item.categoryId === category &&
     [item.title, item.category, item.service, item.description].some(value => value?.toLocaleLowerCase('ru').includes(term)))
   const featured = visible.find(item => item.id === selectedWork) ?? visible[0]
   const previews = visible.filter(item => item !== featured)
@@ -33,7 +32,7 @@ export function WorksGallery() {
       {desktop ? <CatalogueIntro spacious title="Работы" subtitle="До - после" description="Реальные результаты наших пациентов" /> : <PageHeading title="Работы" subtitle="До — после" />}
       <section className="catalogue-content works-catalogue" aria-label="Фотографии работ">
         <CatalogueToolbar label="Найти работу" query={query} onChange={setQuery}>
-          <CategoryFilters label="Категории работ" getLabel={workCategoryLabel} categories={categories} active={category} onChange={setCategory} />
+          <CategoryFilters label="Категории работ" getLabel={id => categories.find(c => c.id === id)!.title} categories={categories.map(c => c.id)} active={category} onChange={setCategory} />
         </CatalogueToolbar>
         {error && <CatalogueMessage>Не удалось обновить работы. Повторим загрузку автоматически.</CatalogueMessage>}
         {featured && desktop && <WorksCarousel key={category + term} items={visible} loading={false} catalogue />}
