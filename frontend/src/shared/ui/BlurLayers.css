@@ -1,7 +1,7 @@
 .progressive-blur-layer {
   --blur-radius: calc(var(--blur-max, 40px) * var(--blur-factor));
   position: absolute; inset: 0;
+  /* Vite adds the WebKit prefix. A manual duplicate can drop the standard filter. */
   backdrop-filter: blur(var(--blur-radius));
-  -webkit-backdrop-filter: blur(var(--blur-radius));
   mask-image: linear-gradient(var(--blur-direction, to bottom), transparent var(--blur-from), #000 var(--blur-to));
 }
