@@ -1,6 +1,7 @@
 import type { PoolClient } from 'pg'
 import { z } from 'zod'
 import { ContentError } from '../../content-errors.js'
+import { showDemoReviews } from '../../config.js'
 import { reviewLimits } from './media.js'
 
 const ids = (max: number) => z.array(z.uuid().toLowerCase()).max(max).refine(a => new Set(a).size === a.length)
@@ -17,7 +18,7 @@ export async function readReviews(db: PoolClient, admin: boolean, id?: string) {
     SELECT id FROM service_categories WHERE parent_id IS NULL AND status='published'
     UNION ALL SELECT c.id FROM service_categories c JOIN visible p ON p.id=c.parent_id WHERE c.status='published'
   )
-  SELECT r.id,r.author,r.body AS text,r.rating::float8 AS rating,
+  SELECT r.id,r.demo_key IS NOT NULL AS "isDemo",r.author,r.body AS text,r.rating::float8 AS rating,
     coalesce(r.date_label,to_char(r.reviewed_at AT TIME ZONE 'UTC','YYYY-MM-DD')) AS date,
     coalesce(s.provider,r.manual_provider) AS source,coalesce(b.address,'') AS branch,b.id AS "branchId",
     r.published_at AS "publishedAt",r.pin_position AS "pinPosition",
@@ -43,7 +44,8 @@ export async function readReviews(db: PoolClient, admin: boolean, id?: string) {
     ) attachments
   ) files
   WHERE r.deleted_at IS NULL AND ($1 OR r.status='published') AND ($2::uuid IS NULL OR r.id=$2)
-  ORDER BY r.imported_at DESC,r.id`, [admin,id])
+    AND ($1 OR $3 OR r.demo_key IS NULL)
+  ORDER BY r.imported_at DESC,r.id`, [admin,id,showDemoReviews(process.env)])
   return rows.map(row => ({ ...row, video: row.video ?? undefined, avatar: row.avatar ?? undefined }))
 }
 

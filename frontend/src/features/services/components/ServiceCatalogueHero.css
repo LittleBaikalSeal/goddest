@@ -24,13 +24,13 @@
   mask-image: linear-gradient(transparent, black 84%);
 }
 .consultation-copy { min-height: 775em; margin-left: 72em; width: 550em; text-align: right; padding-block: 64em; }
-.consultation-text h2, .consultation-price { font: var(--font-weight-figma-regular) 48em/1.166667 var(--font-figma-header), sans-serif; }
-.consultation-text h2, .consultation-text p { overflow-wrap: anywhere; }
-@media (min-width: 960px) { .consultation-text[data-compact=true] h2 { font-size: 32em; } }
-.consultation-text p, .consultation-code { font-size: max(12px, 16em); line-height: 1.5; }
-.consultation-text p { margin-top: 2.5em; opacity: var(--figma-Opacity-secondary); }
+.consultation-text > h2, .consultation-price { font: var(--font-weight-figma-regular) 48em/1.166667 var(--font-figma-header), sans-serif; }
+.consultation-text > h2, .consultation-text > p { overflow-wrap: anywhere; }
+@media (min-width: 960px) { .consultation-text[data-compact=true] > h2 { font-size: 32em; } }
+.consultation-text > p, .consultation-code { font-size: max(12px, 16em); line-height: 1.5; }
+.consultation-text > p { margin-top: 2.5em; opacity: var(--figma-Opacity-secondary); }
 .consultation-code { position: absolute; right: 3.75%; top: 8.258%; opacity: var(--figma-Opacity-hint); }
-.consultation-copy a[href="#booking"] { margin-top: 2.5em; font-size: max(13px, 16em); }
+.consultation-copy .consultation-book { margin-top: 2.5em; font-size: max(13px, 16em); }
 .consultation-controls { inset: 50% var(--glass-arrow-frame-inset) auto; transform: translateY(-50%); }
 .consultation-controls .glass-arrow { width: max(44px, 80em); height: max(44px, 80em); }
 @media (prefers-reduced-motion: no-preference) {
@@ -72,7 +72,7 @@
     mask-image: none;
   }
   .service-catalogue[data-catalogue="true"] .consultation-controls { top: calc(50% - .5em); }
-  .service-catalogue[data-catalogue="true"] .consultation-copy a[href="#booking"] img {
+  .service-catalogue[data-catalogue="true"] .consultation-copy .consultation-book img {
     width: 1.5em;
     height: 1.5em;
   }
@@ -90,7 +90,7 @@
       line-height: 40px;
     }
     .page-heading span + span { color: rgb(31 31 31 / 20%); }
-    .catalogue-intro p, .consultation-text p {
+    .catalogue-intro p, .consultation-text > p {
       font: var(--font-weight-figma-medium) var(--text-figma-caption-regular)/var(--leading-figma-caption-regular) var(--font-figma-base), sans-serif;
       letter-spacing: var(--tracking-figma-caption-regular);
       opacity: var(--figma-Opacity-hint);
@@ -136,16 +136,16 @@
       margin: 0 0 var(--spacing-figma-s);
       font-size: var(--text-figma-body-medium);
     }
-    .consultation-text h2 {
+    .consultation-text > h2 {
       font-size: min(36px, calc(var(--mobile-content-width) / 9.5));
       line-height: 40px;
       letter-spacing: var(--tracking-figma-heder-h1);
       text-wrap: balance;
     }
-    .consultation-text[data-compact=true] h2 { font-size: min(26px, 6.7vw); line-height: 1.2; }
-    .consultation-text p { margin-top: 6px; max-width: 32ch; }
+    .consultation-text[data-compact=true] > h2 { font-size: min(26px, 6.7vw); line-height: 1.2; }
+    .consultation-text > p { margin-top: 6px; max-width: 32ch; }
     .consultation-price { color: black; font-size: var(--text-figma-heder-h3); line-height: 44px; }
-    .consultation-copy a[href="#booking"] {
+    .consultation-copy .consultation-book {
       position: absolute;
       bottom: var(--spacing-figma-xl);
       width: calc(var(--mobile-content-width) - 136px);

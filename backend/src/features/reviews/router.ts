@@ -49,7 +49,7 @@ export function reviewsRouter(pool: Pool | undefined, admin: boolean) {
     const actor = { actor: mode, telegramId: telegramId?.toString(), requestId: res.locals.requestId }
     const result = await transaction(pool!, async db => {
       const current = create ? undefined : (await db.query(
-        'SELECT revision,source_id,status FROM reviews WHERE id=$1 AND deleted_at IS NULL FOR UPDATE',[id])).rows[0]
+        'SELECT revision,source_id,status,demo_key FROM reviews WHERE id=$1 AND deleted_at IS NULL FOR UPDATE',[id])).rows[0]
       if (!create) {
         if (!current) throw missing()
         if (!req.get('If-Match')) throw new ContentError(428,'PRECONDITION_REQUIRED','Укажите версию отзыва.')
@@ -86,6 +86,8 @@ export function reviewsRouter(pool: Pool | undefined, admin: boolean) {
         await saveLinks(db,id,links.parse(req.body))
       } else {
         const data = (create ? createFields : fields).parse(req.body)
+        if (current?.demo_key && (data.specialistIds.length || data.serviceIds.length !== 1 || data.source !== 'manual'))
+          throw new ContentError(422,'VALIDATION_FAILED','Тестовый отзыв должен относиться к одной услуге без специалиста и внешнего источника.')
         await saveManualReview(db,id,data,create,actor.telegramId)
       }
       const [saved] = await readReviews(db,true,id)

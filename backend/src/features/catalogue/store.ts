@@ -30,6 +30,7 @@ const service = z
     cardTitle: text.max(500),
     summary: text,
     description: text,
+    characteristics: z.array(z.strictObject({ name: name.max(80), value: name.max(200) })).max(8).optional(),
     cardImageId: z.uuid().nullable(),
     heroImageId: z.uuid().nullable(),
     details: z.array(z.strictObject({ title: name, paragraphs: z.array(text.min(1)).min(1) })).max(50),
@@ -74,17 +75,19 @@ export async function save(
       JSON.stringify(d.details),
       d.medicalCode,
       d.oldAmount,
+      JSON.stringify(d.characteristics),
     ]
     if (create)
       await db.query(
         `INSERT INTO services(id,title,position,category_id,amount,card_title,summary,description,
-      card_image_id,hero_image_id,details,medical_code,old_amount,slug) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14)`,
+      card_image_id,hero_image_id,details,medical_code,old_amount,characteristics,slug) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,coalesce($14::jsonb,'[]'),$15)`,
         [...args, slug],
       )
     else
       await db.query(
         `UPDATE services SET title=$2,position=$3,category_id=$4,amount=$5,card_title=$6,summary=$7,
-      description=$8,card_image_id=$9,hero_image_id=$10,details=$11,medical_code=$12,old_amount=$13 WHERE id=$1`,
+      description=$8,card_image_id=$9,hero_image_id=$10,details=$11,medical_code=$12,old_amount=$13,
+      characteristics=coalesce($14::jsonb,characteristics) WHERE id=$1`,
         args,
       )
     await db.query('DELETE FROM service_specialists WHERE service_id=$1', [id])
@@ -128,7 +131,9 @@ export async function catalogue(db: PoolClient, admin: boolean) {
   const services = (
     await db.query(
       `SELECT id,slug,title,position,category_id AS "categoryId",coalesce(card_title,'') AS "cardTitle",
-    summary,description,details,amount::float8,old_amount::float8 AS "oldAmount",medical_code AS "medicalCode",
+    summary,description,details,characteristics,amount::float8,old_amount::float8 AS "oldAmount",medical_code AS "medicalCode",
+    EXISTS (SELECT FROM media_assets a WHERE a.id=s.hero_image_id AND a.uploader_id IS NULL
+      AND a.original_name IN ('consultation-pair.webp','acne-treatment.webp','trichology-detail.webp')) AS "defaultHero",
     ARRAY(SELECT l.specialist_id FROM service_specialists l JOIN specialists t ON t.id=l.specialist_id
       WHERE l.service_id=s.id AND ($1 OR t.status='published') ORDER BY l.position) AS "specialistIds",
     ARRAY(SELECT DISTINCT b.id FROM service_specialists l JOIN specialists t ON t.id=l.specialist_id

@@ -13,10 +13,12 @@ export type Service = {
   cardTitle: string
   summary: string
   description: string
+  characteristics?: { name: string; value: string }[]
   details: { title: string; paragraphs: string[] }[]
   cardImage: string | null
   heroImage: string | null
   pairedPortraits?: boolean
+  defaultHero?: boolean
   specialistIds: string[]
   branchIds: string[]
 }

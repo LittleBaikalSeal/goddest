@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { procedureImage } from '../../services'
 import { UploadProgress } from '../MediaControls'
 import { useMediaUpload } from '../useMediaUpload'
 import { inputAmount, write, states } from '../content'
@@ -22,10 +23,12 @@ export function ServiceEditor({
 }: Props & { initial?: Row; tab: Tab; data: Data; people: Specialist[] }) {
   const [saved, setSaved] = useState(initial)
   const s = initial && 'categoryId' in initial ? initial : undefined
+  const [characteristics, setCharacteristics] = useState(s?.characteristics ?? [])
   const [details, setDetails] = useState(
     s?.details.map((d) => ({ title: d.title, text: d.paragraphs.join('\n\n') })) ?? [],
   )
   const [hero, setHero] = useState(s?.heroImageId ?? null)
+  const procedure = s && procedureImage(s.slug)
   const [photo, setPhoto] = useState(s?.cardImageId ?? null)
   const [busy, setBusy] = useState(false)
   const [dirty, setDirty] = useState(false)
@@ -74,7 +77,7 @@ export function ServiceEditor({
           e.preventDefault()
           const form = new FormData(e.currentTarget)
           void run(async () => {
-            const fields = catalogueFields(form, tab, data, saved, { category, photo, hero, details })
+            const fields = catalogueFields(form, tab, data, saved, { category, photo, hero, details, characteristics })
             setSaved(await write<Row>(tab, saved, fields))
             setDirty(false)
           })
@@ -112,15 +115,47 @@ export function ServiceEditor({
                   </label>
                 </div>
               </details>
+              {procedure && <details className="admin-fold">
+                <summary>Характеристики <small>{characteristics.length} из 8</small></summary>
+                <div>
+                  {characteristics.map((field, i) => <div key={i} className="grid gap-2">
+                    <label className="work-field">
+                      Название характеристики {i + 1}
+                      <input required maxLength={80} value={field.name}
+                        onChange={event => setCharacteristics(characteristics.with(i, { ...field, name: event.target.value }))} />
+                    </label>
+                    <label className="work-field">
+                      Значение характеристики {i + 1}
+                      <input required maxLength={200} value={field.value}
+                        onChange={event => setCharacteristics(characteristics.with(i, { ...field, value: event.target.value }))} />
+                    </label>
+                    <button className="work-button" type="button" onClick={() => {
+                      setDirty(true)
+                      setCharacteristics(characteristics.filter((_, j) => i !== j))
+                    }}>Убрать характеристику {i + 1}</button>
+                  </div>)}
+                  {characteristics.length < 8 && <button className="work-button" type="button" onClick={() => {
+                    setDirty(true)
+                    setCharacteristics([...characteristics, { name: '', value: '' }])
+                  }}>Добавить характеристику</button>}
+                </div>
+              </details>}
               <details className="admin-fold">
                 <summary>
                   Фотографии <small>{[hero, photo].filter(Boolean).length} из 2</small>
                 </summary>
                 <div>
                   <small className="admin-muted">
-                    JPG, PNG или WebP до 15 МБ. Если фото отсутствует, используется общее изображение.
+                    JPG, PNG или WebP до 15 МБ.{' '}
+                    {procedure ? 'Если убрать фото со страницы услуги, останется текстовый блок.' : 'Если фото отсутствует, используется общее изображение.'}
                   </small>
-                  <Photo placement={{ kind: 'serviceHero', slug: s?.slug, paired: s?.pairedPortraits }} label="Фото на странице услуги" id={hero} change={(f) => image(setHero, f)} />
+                  <Photo
+                    placement={procedure ? { kind: 'procedure' } : { kind: 'serviceHero', slug: s?.slug, paired: s?.pairedPortraits }}
+                    source={s?.defaultHero && hero && hero === s.heroImageId ? procedure : undefined}
+                    label="Фото на странице услуги"
+                    id={hero}
+                    change={(f) => image(setHero, f)}
+                  />
                   <Photo placement={{ kind: 'service', slug: s?.slug }} label="Фото для карточки" id={photo} change={(f) => image(setPhoto, f)} />
                 </div>
               </details>

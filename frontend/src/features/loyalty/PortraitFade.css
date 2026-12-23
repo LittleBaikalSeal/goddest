@@ -1,0 +1,14 @@
+.loyalty-portrait-fade {
+  --blur-max: 10.55px;
+  position: absolute;
+  z-index: -1;
+  inset: auto 0 0;
+  height: 237px;
+  pointer-events: none;
+}
+.loyalty-portrait-fade::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(transparent, var(--color-primary-white));
+}

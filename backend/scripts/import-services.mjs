@@ -10,6 +10,7 @@ import { createPool, transaction } from '../dist/db/pool.js'
 import { recordChange } from '../dist/db/audit.js'
 import { renderImage, maxImageBytes } from '../dist/features/media/images.js'
 import { save, tables, catalogue } from '../dist/features/catalogue/store.js'
+import { initialServiceContent } from './import-service-content.mjs'
 import {
   consultations,
   consultationSlugs,
@@ -38,6 +39,32 @@ const audit = { actor: 'system', requestId: randomUUID() }
 const rows = [],
   images = new Map()
 const digest = (b) => createHash('sha256').update(b).digest()
+// Same verified initial catalogue as migration 1797465614000. An empty
+// installation receives services only after that migration has run.
+const equipmentServices = {
+  'velashape': ['hardware', 'body-contouring'],
+  'aroma': ['spa'],
+  'candela-single': ['hair-removal'],
+  'cortexil': ['injections', 'acne'],
+  'rsl': ['hardware', 'body-contouring'],
+  'spa': ['spa', 'hardware'],
+  'spectrum': ['hardware'],
+  'inmode': ['hardware', 'acne'],
+  'pacer': ['hair-removal'],
+}
+
+async function linkEquipment(db) {
+  for (const [slug, services] of Object.entries(equipmentServices)) {
+    const { rows: [machine] } = await db.query('SELECT id,revision FROM equipment WHERE slug=$1 FOR UPDATE', [slug])
+    const links = await db.query(`INSERT INTO equipment_services(equipment_id, service_id)
+      SELECT $1,id FROM services WHERE slug=ANY($2::text[])`, [machine.id, services])
+    assert.equal(links.rowCount, services.length, slug)
+    const { rows: [updated] } = await db.query('SELECT revision FROM equipment WHERE id=$1', [machine.id])
+    await recordChange(db, { ...audit, action: 'equipment.import', entity: 'equipment', entityId: machine.id,
+      oldRevision: machine.revision, newRevision: updated.revision, fields: ['services'] })
+  }
+}
+
 function asset(src) {
   if (!src) return null
   if (!images.has(src)) images.set(src, randomUUID())
@@ -146,7 +173,7 @@ try {
         oldAmount: null,
         cardTitle: slide?.title ?? '',
         summary: card?.description ?? slide?.description ?? '',
-        description: slug === 'acne' ? 'Акне — хроническое воспалительное заболевание кожи' : '',
+        ...initialServiceContent(slug, p.title),
         cardImageId: asset(card?.image ?? slide?.artwork[0].image),
         heroImageId: asset(hero),
         specialistIds: [],
@@ -206,6 +233,7 @@ try {
           fields: Object.keys(data),
         })
       }
+      await linkEquipment(db)
     })
   }
   const data = await transaction(pool, (db) => catalogue(db, true), 'repeatable read')

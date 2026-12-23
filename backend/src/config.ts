@@ -42,7 +42,14 @@ export function storageConfig(env: NodeJS.ProcessEnv) {
 function mediaConfig(env: NodeJS.ProcessEnv) {
   const tmpDir = env.MEDIA_TMP_DIR || undefined
   if (tmpDir && !isAbsolute(tmpDir)) throw new Error('MEDIA_TMP_DIR must be an absolute path')
-  return { tmpDir: tmpDir ?? '/tmp/goddess-media' }
+  const pauseCleanup = env.NODE_ENV === 'development' && env.ADMIN_DEV_MODE === '1' &&
+    env.DEV_PAUSE_MEDIA_CLEANUP === '1'
+  return { tmpDir: tmpDir ?? '/tmp/goddess-media', pauseCleanup }
+}
+
+// Fail closed for production and for processes without an explicit development context.
+export function showDemoReviews(env: NodeJS.ProcessEnv) {
+  return env.NODE_ENV === 'development' && (env.ADMIN_DEV_MODE === '1' || env.TEST_ISOLATED === 'yes')
 }
 
 export function runtimeConfig(env: NodeJS.ProcessEnv) {

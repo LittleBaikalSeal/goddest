@@ -1,3 +1,4 @@
+import { bookingLink } from '../../booking'
 import { MobileControls } from '../../../shared/ui/MobileCarousel'
 import { InteriorLink } from '../../../shared/ui/InteriorLink'
 import { ArrowLink } from '../../../shared/ui/ArrowLink'
@@ -103,14 +104,14 @@ export function Promotions({ mode: requestedMode = 'default', exclude }: Promoti
                 <PromotionContent offer={offer} active={center} numericDate={desktop || mobileShowcase}
                   fullTitle={mode === 'about' || (!desktop && !mobileShowcase)}>
                   <InteriorLink className={`interior-button-fixed promo-terms ${center ? 'button-feedback-light' : ''}`} href={`/promotions/${offer.slug}`}>{desktop || mobileShowcase ? 'Подробнее' : 'Условия'}</InteriorLink>
-                  {!mobileShowcase && <ArrowLink href="#booking" light={center}>Записаться</ArrowLink>}
+                  {!mobileShowcase && <ArrowLink href={bookingLink()} light={center}>Записаться</ArrowLink>}
                 </PromotionContent>
               </article>
             )
           })}
         </div>
         {mobileShowcase ? (
-          <MobileControls href="#booking" dark label="Записаться" previous="Предыдущая акция"
+          <MobileControls href={bookingLink()} dark label="Записаться" previous="Предыдущая акция"
             next="Следующая акция" onMove={multiple ? turn : undefined} />
         ) : multiple && <div className="promo-navigation glass-arrows-scaled">
           <GlassArrows plain

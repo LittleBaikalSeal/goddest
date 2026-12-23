@@ -17,6 +17,7 @@
 .about-desktop-team {
   /* The team photo extends 44px above the 775px content frame in Figma. */
   --team-overlap: 44em;
+  width: min(1920em, 100%);
   margin-top: calc(-1 * var(--team-overlap));
   height: calc(775em + var(--team-overlap));
   overflow: clip;
@@ -27,21 +28,19 @@
   content: '';
   position: absolute;
   pointer-events: none;
-  inset: 0;
-  background: url('./assets/hero-ribbon.svg') center / 795.2em 1206.8em no-repeat;
-  width: 795.2em;
-  height: 1206.8em;
-  left: 106.5em;
-  top: calc(var(--team-overlap) - 150.9em);
-  transform: rotate(-105deg) scaleY(-1);
+  background: url('./assets/team-ribbon.webp') center / contain no-repeat;
+  width: 1151em;
+  height: 756em;
+  left: 0;
+  top: calc(var(--team-overlap) + 19.175em);
 }
 .about-team-fade, .about-desktop-team::after {
   position: absolute;
-  inset: auto -32em 0;
+  inset: auto 0 0;
   height: 94em;
   pointer-events: none;
 }
-.about-team-fade { --blur-max: 40em; }
+.about-team-fade { --blur-max: 20em; }
 .about-desktop-team::after {
   content: '';
   background: linear-gradient(transparent, var(--color-secondary-background) 92.368%);
@@ -55,7 +54,7 @@
 .about-team-fade::before { height: 100em; filter: blur(50em); }
 .about-team-fade::after { height: 269em; filter: blur(250em); opacity: .43; }
 
-.about-equipment { height: 705em; }
+.about-equipment { height: 705em; --glass-arrow-frame-inset: 0; }
 .about-equipment .about-carousel-deck {
   -webkit-user-select: none;
   user-select: none;
@@ -70,7 +69,12 @@
   top: -48em;
   width: 1920em;
   max-width: none;
-  height: 874em;
+  height: auto;
+  /* Retain the exported progressive blur and fade just the clipped scene edges. */
+  mask-image:
+    linear-gradient(transparent, #000 14% 82%, transparent),
+    linear-gradient(to right, transparent, #000 3% 97%, transparent);
+  mask-composite: intersect;
   pointer-events: none;
 }
 .about-equipment-copy {
@@ -88,9 +92,14 @@
 .about-equipment-copy > div { width: 655em; }
 .about-equipment-tags {
   display: flex;
+  gap: 1em;
+  flex-wrap: wrap;
+  overflow-wrap: anywhere;
   justify-content: space-between;
   margin-bottom: calc(40 / 18 * 1em);
   font: var(--font-weight-figma-regular) 18em/1.444444 var(--font-figma-base), sans-serif;
+}
+.about-equipment-copy .about-equipment-tags {
   color: color-mix(in srgb, var(--color-primary-dark) var(--figma-Opacity-secondary), transparent);
 }
 .about-equipment-copy h3, .about-education-copy h2, .about-care h2 {
@@ -120,12 +129,21 @@
   content: '';
   position: absolute;
   z-index: -1;
-  left: -287.72em;
-  top: -185.26em;
-  width: 794.89em;
-  height: 814.91em;
-  rotate: 180deg;
-  background: url('./assets/education-ribbon.svg') center / contain no-repeat;
+  /* Export includes the progressive layer blur and the clipping of vector 5062:82929. */
+  inset: 0 auto auto 0;
+  width: 526em;
+  height: 646em;
+  background: url('./assets/education-ribbon.webp') center / contain no-repeat;
+  mix-blend-mode: plus-lighter;
+}
+.about-education-fade {
+  position: absolute;
+  z-index: -1;
+  inset: auto auto 0 0;
+  width: 608em;
+  height: 216em;
+  --blur-max: 20em;
+  background: linear-gradient(transparent, var(--color-secondary-surface));
 }
 .about-education-copy .about-artwork { z-index: -1; }
 .about-education-copy p {
@@ -151,14 +169,13 @@
   background: url('./assets/care-ribbon-a.svg') center / contain no-repeat;
 }
 .about-care-ribbons::after {
-  left: 218em;
-  top: 104.5em;
-  width: 929.8em;
-  height: 1066em;
-  transform: rotate(-143.14deg) scaleY(-1);
-  background: url('./assets/care-ribbon-b.svg') center / contain no-repeat;
+  left: 102.47em;
+  top: 357.68em;
+  width: 1152em;
+  height: 646em;
+  background: url('./assets/care-ribbon.webp') center / contain no-repeat;
 }
-.about-care-product { position: absolute; height: auto; pointer-events: none; }
+.about-care-product { position: absolute; object-fit: contain; object-position: center bottom; pointer-events: none; }
 .about-care-fade {
   position: absolute;
   inset: 849em 44em auto 79em;
@@ -175,8 +192,10 @@
   font: var(--font-weight-figma-semibold) 16em/1.25 var(--font-figma-base), sans-serif;
   letter-spacing: var(--tracking-figma-button-large);
 }
-.about-care-arrow { position: absolute; top: 1039.5em; }
-.about-care-arrow img { width: 24em; height: 24em; rotate: -45deg; }
+.about-care-arrow { position: absolute; z-index: 1; top: 1039.5em; }
+.about-care-arrow img { rotate: -45deg; }
+.about-care-arrow button:disabled { cursor: not-allowed; }
+.about-care .about-carousel-arrows { --glass-arrow-frame-inset: 20em; }
 
 .about-promotions:has(> .section-marquee:only-child) { display: none; }
 .about-promotions {

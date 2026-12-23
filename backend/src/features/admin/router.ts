@@ -1,3 +1,5 @@
+import { productsRouter } from '../products/router.js'
+import { equipmentRouter } from '../equipment/router.js'
 import { articlesRouter } from '../articles/router.js'
 import { promotionsRouter } from '../promotions/router.js'
 import { loyaltyRouter } from '../loyalty/router.js'
@@ -60,6 +62,8 @@ export function createAdminRouter(config: AdminConfig, media?: Media) {
   })
 
   router.use('/v1/branches', branchRouter(media?.pool, true))
+  router.use('/v1/equipment', equipmentRouter(media?.pool, true))
+  router.use('/v1/products', productsRouter(media?.pool, true))
   router.use('/v1', specialistRouter(media?.pool, true))
   router.use('/v1/articles', articlesRouter(media?.pool, true))
   router.use('/v1/promotions', promotionsRouter(media?.pool, true))

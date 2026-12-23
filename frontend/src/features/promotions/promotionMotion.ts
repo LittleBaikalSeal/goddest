@@ -20,6 +20,8 @@ export const promotionMotion = {
     for (const card of deck.children) {
       if (!(card instanceof HTMLElement)) continue
       const offset = Number(card.dataset.index) - position
+      // data-position changes halfway through the transition, before rotation reaches zero.
+      card.toggleAttribute('data-settled', offset === 0)
       const distance = Math.abs(offset)
       const progress = Math.min(1, distance)
       const style = card.style

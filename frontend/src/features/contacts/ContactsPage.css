@@ -177,12 +177,11 @@
     background: url('../../shared/assets/booking-branch.webp') center / cover;
   }
   .clinic-directions::after {
-    width: 100.62%;
-    aspect-ratio: 794.893 / 814.914;
-    left: 125.28%;
-    top: 93.8%;
-    transform: translate(-50%, -50%) rotate(-60deg);
-    background: url('./assets/glow.svg') center / contain no-repeat;
+    width: 29.146%;
+    aspect-ratio: 232 / 446;
+    right: 0;
+    bottom: 0;
+    background: url('./assets/contact-ribbon.webp') center / contain no-repeat;
     mix-blend-mode: plus-lighter;
   }
   .clinic-rating span:first-child { font-size: var(--text-figma-body-large); }

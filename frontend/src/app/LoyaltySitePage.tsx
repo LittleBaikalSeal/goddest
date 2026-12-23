@@ -1,3 +1,5 @@
+import { LoyaltyRegistration } from '../features/loyalty/site'
+import { accountUrl } from './account'
 import type { Loyalty } from '../features/loyalty'
 import { Prices } from '../features/prices'
 import { BonusIntro } from '../features/promotions'
@@ -7,6 +9,7 @@ export function LoyaltySitePage({ data }: { data: Loyalty }) {
   return <>
     <BonusIntro program={data.program} />
     {data.offers.length > 0 && <Prices mode="bonus" offers={data.offers} />}
+    <LoyaltyRegistration href={accountUrl} />
     <Promotions mode="services" />
   </>
 }

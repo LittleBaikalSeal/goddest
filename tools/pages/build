@@ -1,0 +1,27 @@
+#!/usr/bin/env bash
+set -euo pipefail
+umask 077
+[[ $# == 0 ]] || { echo "Usage: bash tools/pages/build" >&2; exit 2; }
+here="$(cd "$(dirname "$0")" && pwd)"
+cd "$here/../.."
+exec 9<"$here"
+flock -n 9 || { echo "Pages build or publish in progress" >&2; exit 1; }
+
+# Build the current files (including uncommitted changes), without local .env files.
+tmp="$(mktemp -d)"
+trap 'rm -r -- "$tmp"' EXIT
+mkdir "$tmp/frontend"
+rsync -r --exclude=admin frontend/{src,public,index.html,package.json,tsconfig*.json} "$tmp/frontend/"
+rsync -r shared "$tmp/"
+ln -s "$PWD/frontend/node_modules" "$tmp/frontend/node_modules"
+cp "$here"/{vite.config.ts,demo.tsx} "$tmp/frontend/"
+cp "$here/main.tsx" "$tmp/frontend/src/main.tsx"
+cp "$here/useBookingForm.ts" "$tmp/frontend/src/features/booking/useBookingForm.ts"
+cp "$here/export.mjs" "$tmp/"
+
+(cd "$tmp/frontend" && node_modules/.bin/vite build --logLevel warn)
+(cd "$tmp" && node export.mjs)
+node "$here/verify.mjs" "$tmp/frontend/dist"
+[[ ! -L "$here/dist" ]]
+rsync -a --delete "$tmp/frontend/dist/" "$here/dist/"
+echo "Local build: $here/dist"

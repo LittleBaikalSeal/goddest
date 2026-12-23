@@ -18,7 +18,7 @@ export function priceFields(row: ServiceRow, value: string) {
   if (row.oldAmount !== null && (amount === null || amount >= row.oldAmount))
     throw new Error('Проверьте старую цену в карточке услуги.')
   const fields = Object.fromEntries(Object.entries(row).filter(
-    ([key]) => !['id', 'revision', 'status', 'slug', 'branchIds'].includes(key),
+    ([key]) => !['id', 'revision', 'status', 'slug', 'branchIds', 'defaultHero', 'pairedPortraits'].includes(key),
   ))
   return { ...fields, amount }
 }
@@ -27,6 +27,7 @@ export function catalogueFields(form: FormData, tab: Tab, data: Data, saved: Row
   category: string
   photo: string | null
   hero: string | null
+  characteristics?: Service['characteristics']
   details: { title: string; text: string }[]
 }) {
   const value = (key: string) => String(form.get(key) ?? '').trim()
@@ -46,6 +47,7 @@ export function catalogueFields(form: FormData, tab: Tab, data: Data, saved: Row
       description: value('description'),
       cardImageId: photo,
       heroImageId: hero,
+      characteristics: draft.characteristics,
       details: details.map((d) => ({ title: d.title, paragraphs: d.text.trim().split(/\n\s*\n/) })),
       specialistIds: form.getAll('people'),
       amount,

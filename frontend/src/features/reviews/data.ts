@@ -8,3 +8,11 @@ export function reviewCard(review: PublicReview, multiplePreviews = false): Revi
 export function pinnedFirst(a: PublicReview, b: PublicReview) {
   return (a.pinPosition ?? 4) - (b.pinPosition ?? 4)
 }
+
+export function averageRating(reviews: readonly Pick<Review, 'rating'>[]) {
+  if (!reviews.length) return null
+  const total = reviews.reduce((sum, review) => sum + review.rating, 0)
+  // Decimal ratings can land just below a half-tenth in binary (4.1 + 4.8).
+  const mean = Number((total / reviews.length).toFixed(12))
+  return Math.round(mean * 10) / 10
+}

@@ -53,7 +53,8 @@
   transform: rotate(45deg);
 }
 
-.hero-top-shade { height: 120px; --blur-direction: to top; }
+.hero-top-shade, .hero-bottom-shade { --blur-max: min(1.041667vw, 20px); }
+.hero-top-shade { height: min(6.25vw, 120px); --blur-direction: to top; }
 .hero-bottom-shade { height: 41.944%; --blur-direction: to bottom; }
 .hero-top-shade::after, .hero-bottom-shade::after { content: ''; position: absolute; inset: 0; }
 .hero-top-shade::after { background: linear-gradient(#0000000a, transparent); }
@@ -98,23 +99,19 @@
 
 .hero-actions > a { white-space: nowrap; }
 
+@media (width >= 960px) {
+  /* Keep the directions aligned with the photo when the buttons set the column width. */
+  .hero-directions--right { margin-inline-start: max(0px, 100% - min(524px, 27.291667vw)); }
+}
+
 @media (max-width: 1199px) {
   .hero {
     padding: 24px 24px 40px;
     border-radius: 0 0 64px 64px;
   }
 
-  .hero-content {
-    height: auto;
-    min-height: 440px;
-    gap: 24px;
-  }
-
-  .hero-lead-column,
-  .hero-summary {
-    width: auto;
-    gap: 28px;
-  }
+  .hero-content { height: 440px; gap: 24px; }
+  .hero-lead-column, .hero-summary { width: auto; gap: 28px; }
 }
 
 @media (width < 960px) {
@@ -132,9 +129,11 @@
     bottom: 0;
     transform: translateX(calc(-50% + 144px));
   }
-  .hero-wordmark { top: 267px; height: 244px; }
+  .hero-wordmark { top: 264px; height: auto; aspect-ratio: 390 / 313.937; }
   .hero-glow, .hero-top-shade > span, .hero-actions .arrow-link span { display: none; }
-  .hero-bottom-shade { height: 224px; --blur-max: 12px; }
+  .hero-bottom-shade { height: 224px; --blur-max: 20px; }
+  /* In the reflected mobile mask the first 28px contain only the gradient. */
+  .hero-bottom-shade > span { top: 12.5%; }
 
   .hero-ticker {
     display: flex;
@@ -152,7 +151,7 @@
   }
   .hero-ticker > div { padding-right: var(--spacing-figma-3xl); }
   .hero-directions br { display: none; }
-  .hero-content { margin: 0; flex: 1; flex-direction: column; align-items: stretch; }
+  .hero-content { height: auto; min-height: 440px; margin: 0; flex: 1; flex-direction: column; align-items: stretch; }
   .hero-lead, .hero-lead-column, .hero-summary {
     width: 100%;
     min-width: 0;

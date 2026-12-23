@@ -87,7 +87,7 @@ export function ReviewCard({ review, pinned = false, full = false, ribbon = fals
       <span className="review-avatar">{review.avatar ? <img src={review.avatar} alt="" loading="lazy" referrerPolicy="no-referrer" onError={event => { event.currentTarget.hidden = true }} /> : review.author.slice(0, 1)}</span>
       <div className="review-author-copy">
         <div className="review-author-line"><span>{pinned && <img className="review-pin" src={pin} alt="Закреплённый отзыв" />}{review.author}</span><time>{/^\d{4}-\d{2}-\d{2}/.test(review.date) ? new Date(review.date).toLocaleDateString('ru-RU') : review.date}</time></div>
-        <p>{specialistName ? `Специалист: ${specialistName}` : review.branch}</p>
+        <p>{review.isDemo ? <strong>Тестовый отзыв</strong> : specialistName ? `Специалист: ${specialistName}` : review.branch}</p>
       </div>
     </header>
     <div className="review-content">

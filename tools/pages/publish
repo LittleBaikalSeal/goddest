@@ -1,0 +1,29 @@
+#!/usr/bin/env bash
+set -euo pipefail
+umask 077
+if [[ $# != 2 || "$1" != --confirm || ! "$2" =~ ^[0-9a-f]{64}$ ]]; then
+  echo "Usage: bash tools/pages/publish --confirm SHA256" >&2
+  exit 2
+fi
+here="$(cd "$(dirname "$0")" && pwd)"
+exec 9<"$here"
+flock -n 9 || { echo "Pages build or publish in progress" >&2; exit 1; }
+
+# Only publish the exact verified files. No credentials, commits or remotes from the source project.
+tmp="$(mktemp -d)"
+trap 'rm -r -- "$tmp"' EXIT
+cp -R "$here/dist" "$tmp/site"
+result="$(node "$here/verify.mjs" "$tmp/site" --publish)"
+[[ "$result" == *"SHA256: $2" ]] || { echo "Build changed; check the current SHA256" >&2; exit 1; }
+
+cd "$tmp"
+git clone -q --depth=1 --branch main https://github.com/LittleBaikalSeal/goddess-demo.git published
+rsync -a --delete --exclude=.git site/ published/
+cd published
+git add -A
+git diff --cached --stat | tail -1
+if git diff --cached --quiet; then exit 0; fi
+git -c user.name=LittleBaikalSeal -c user.email=LittleBaikalSeal@users.noreply.github.com \
+  commit -qm "Обновить демоверсию SHA256 ${2:0:12}"
+git -c credential.helper= -c 'credential.helper=!gh auth git-credential' \
+  -c http.postBuffer=104857600 push origin HEAD:main

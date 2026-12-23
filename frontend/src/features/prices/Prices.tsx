@@ -1,3 +1,4 @@
+import { bookingLink } from '../booking'
 import { matchesSearch, searchText } from '../../../../shared/search.mjs'
 import { useCatalogueSearch } from '../../shared/hooks/useCatalogueSearch'
 import { priceText, rubles, type Catalogue, type Service } from '../services'
@@ -17,7 +18,7 @@ import './Prices.css'
 
 type PricesProps =
   | { mode: 'bonus'; offers: BonusOffer[]; data?: never; service?: never }
-  | { offers?: never; mode?: 'page' | 'catalogue' | 'other'; data: Catalogue; service?: Service }
+  | { offers?: never; mode?: 'page' | 'catalogue' | 'procedure' | 'other'; data: Catalogue; service?: Service }
 
 type Row = {
   id: string
@@ -43,26 +44,27 @@ function rows(data: Catalogue, service?: Service) {
         code: s.medicalCode,
         oldPrice: rubles(s.oldAmount),
         href: '/services/' + s.slug,
-        image: s.slug === 'integrative' ? undefined : s.cardImage || undefined,
+        image: s.cardImage || undefined,
       }
     })
 }
 
 export function Prices({ mode = 'page', data, service, offers }: PricesProps) {
   const bonus = mode === 'bonus'
-  const other = mode === 'other' || bonus
+  const procedure = mode === 'procedure'
+  const other = mode === 'other' || procedure || bonus
   const catalogue = mode === 'catalogue' || other
   const groups = data?.['service-categories'] ?? []
   const { query, terms, category, setCategory, setQuery } = useCatalogueSearch(service?.categoryId ?? groups[0]?.id ?? '')
-  const prices = useMemo(() => data ? rows(data, service) : [], [data, service])
+  const prices = useMemo(() => data ? rows(data, procedure ? undefined : service) : [], [data, service, procedure])
   const [page, setPage] = useState(1)
   const desktop = useDesktop()
   const mobileCatalogue = catalogue && !desktop
   const pageSize = mobileCatalogue ? (other ? 4 : 3) : 8
-  const paginate = mobileCatalogue || (desktop && (mode === 'catalogue' || bonus))
+  const paginate = mobileCatalogue || (desktop && (mode === 'catalogue' || procedure || bonus))
   const matching: Row[] = offers
-    ? offers.map(({ id, title, points, slug, medicalCode }) => ({
-        id, title, value: formatPoints(points), href: '/loyalty/' + slug, code: medicalCode,
+    ? offers.map(({ id, title, points, slug, medicalCode, image }) => ({
+        id, title, value: formatPoints(points), href: '/loyalty/' + slug, code: medicalCode, image: image || undefined,
       }))
     : prices.filter(row => (!category || row.categoryId === category) && matchesSearch(row.text, terms))
   const pageCount = Math.max(1, Math.ceil(matching.length / pageSize))
@@ -75,7 +77,9 @@ export function Prices({ mode = 'page', data, service, offers }: PricesProps) {
       data-bonus={bonus || undefined}
       aria-label={bonus ? 'Услуги за баллы' : 'Цены'}
     >
-      {other && (desktop || bonus) ? (
+      {procedure ? (
+        <SectionMarquee title="Цены" subtitle="Прайс" centered />
+      ) : other && (desktop || bonus) ? (
         <SectionMarquee title="Услуги" subtitle="Другие" centered={bonus} />
       ) : (
         !catalogue && <PageHeading title="Цены" subtitle="Инфо" />
@@ -110,7 +114,7 @@ export function Prices({ mode = 'page', data, service, offers }: PricesProps) {
         >
           {visible.map(({ id, title, value, code, oldPrice, href, image }) => (
             <li key={id}>
-              <img src={bonus && desktop ? bonusService : (image ?? consultation)} alt="" loading="lazy"
+              <img src={image ?? (bonus ? bonusService : consultation)} alt="" loading="lazy"
                 data-consultation={mobileCatalogue && !image || undefined} />
               <div className="price-table-label">
                 <p title={title}>
@@ -139,10 +143,10 @@ export function Prices({ mode = 'page', data, service, offers }: PricesProps) {
                 </span>
               )}
               {mobileCatalogue ? (
-                <a className="price-book button-feedback button-feedback-dark" href={bonus ? href + '#booking' : '#booking'} aria-label={`Записаться на услугу «${title}»`}>
+                <a className="price-book button-feedback button-feedback-dark" href={bookingLink(bonus ? href : undefined)} aria-label={`Записаться на услугу «${title}»`}>
                   <ArrowIcon light />
                 </a>
-              ) : <InteriorLink href={bonus ? href + '#booking' : '#booking'}>Записаться</InteriorLink>}
+              ) : <InteriorLink href={bookingLink(bonus ? href : undefined)}>Записаться</InteriorLink>}
             </li>
           ))}
         </ul>

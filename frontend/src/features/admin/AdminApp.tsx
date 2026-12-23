@@ -10,6 +10,8 @@ import './admin.css'
 const ArticlesAdmin = lazy(() => import('./ArticlesAdmin'))
 const PromotionsAdmin = lazy(() => import('./PromotionsAdmin'))
 const LoyaltyAdmin = lazy(() => import('./LoyaltyAdmin'))
+const ProductsAdmin = lazy(() => import('./ProductsAdmin'))
+const EquipmentAdmin = lazy(() => import('./EquipmentAdmin'))
 const ServicesAdmin = lazy(() => import('./ServicesAdmin'))
 const SpecialistsAdmin = lazy(() => import('./specialists/SpecialistsAdmin'))
 const WorksAdmin = lazy(() => import('./works/WorksAdmin').then(module => ({ default: module.WorksAdmin })))
@@ -20,6 +22,8 @@ const sections = [
   { id: 'works', title: 'Работы', detail: 'Фотографии до и после' },
   { id: 'specialists', title: 'Специалисты', detail: 'Карточки команды' },
   { id: 'services', title: 'Услуги', detail: 'Категории, описания и цены' },
+  { id: 'products', title: 'Космецевтика', detail: 'Товары, фотографии и ссылки' },
+  { id: 'equipment', title: 'Аппараты', detail: 'Характеристики, эффекты и услуги' },
   { id: 'articles', title: 'Статьи и новости', detail: 'Публикации, авторы и видео' },
   { id: 'promotions', title: 'Акции', detail: 'Предложения, цены и сроки действия' },
   { id: 'loyalty', title: 'Программа лояльности', detail: 'Карты, условия и услуги за баллы' },
@@ -110,6 +114,8 @@ export function AdminApp() {
                   {section.id === 'articles' ? <ArticlesAdmin goHome={goHome} registerBack={registerBack} />
                     : section.id === 'promotions' ? <PromotionsAdmin goHome={goHome} registerBack={registerBack} />
                     : section.id === 'loyalty' ? <LoyaltyAdmin goHome={goHome} registerBack={registerBack} />
+                    : section.id === 'products' ? <ProductsAdmin goHome={goHome} registerBack={registerBack} />
+                    : section.id === 'equipment' ? <EquipmentAdmin goHome={goHome} registerBack={registerBack} />
                     : section.id === 'services' ? <ServicesAdmin goHome={goHome} registerBack={registerBack} /> : section.id === 'specialists' ? <SpecialistsAdmin goHome={goHome} registerBack={registerBack} /> : section.id === 'reviews'
                     ? <ReviewsAdmin goHome={goHome} registerBack={registerBack} />
                     : <WorksAdmin goHome={goHome} registerBack={registerBack} />}

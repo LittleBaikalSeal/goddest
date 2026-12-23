@@ -1,0 +1,59 @@
+.specialist-reviews {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2.083333cqw;
+  cursor: pointer;
+  text-transform: uppercase;
+}
+.linked-rating {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-figma-s);
+}
+.service-reviews .linked-rating > span:first-child, .specialist-reviews .linked-rating {
+  color: color-mix(in srgb, currentColor var(--figma-Opacity-secondary), transparent);
+}
+:is(.specialist-reviews, .service-reviews):focus-visible { outline: 2px solid currentColor; outline-offset: 4px; }
+.specialist-review-count {
+  background: linear-gradient(currentColor, currentColor) left bottom / 0 1px no-repeat;
+  transition: background-size .25s ease;
+}
+:is(.specialist-reviews, .service-reviews):is(:hover, :focus-visible) .specialist-review-count { background-size: 100% 1px; }
+@media (width >= 960px) {
+  .specialist-reviews {
+    .linked-rating { gap: .5em; }
+    .review-stars { gap: .25em; }
+    .review-star, .review-star img { width: 1.5em; height: 1.5em; }
+  }
+}
+@media (width < 960px) {
+  .specialist-reviews { flex-direction: row; align-items: center; gap: var(--spacing-figma-m); }
+  .specialist-reviews :is(.review-star, img) { width: 16px; height: 16px; }
+}
+
+.service-reviews {
+  display: flex;
+  width: 100%;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--spacing-figma-s);
+  text-transform: uppercase;
+  cursor: pointer;
+  font: var(--font-weight-figma-regular) var(--text-figma-body-large)/var(--leading-figma-body-large) var(--font-figma-base), sans-serif;
+}
+.rating-demo {
+  padding: 2px var(--spacing-figma-s);
+  border: 1px solid currentColor;
+  border-radius: var(--radius-figma-max);
+  font: var(--font-weight-figma-medium) var(--text-figma-caption-regular)/var(--leading-figma-caption-regular) var(--font-figma-base), sans-serif;
+}
+@media (width < 960px) {
+  .service-reviews {
+    font-size: var(--text-figma-body-medium);
+    line-height: var(--leading-figma-body-medium);
+  }
+  .service-reviews :is(.review-star, img) { width: 16px; height: 16px; }
+  .service-reviews .rating-demo { order: 1; }
+}

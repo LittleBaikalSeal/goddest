@@ -1,3 +1,4 @@
+import { bookingLink } from '../../booking'
 import { MobileCarousel } from '../../../shared/ui/MobileCarousel'
 import { useDesktop } from '../../../shared/hooks/useDesktop'
 import { useCarouselDrag } from '../../../shared/hooks/useCarouselDrag'
@@ -205,7 +206,7 @@ function ServiceCarousel({ cards }: { cards: Card[] }) {
         detailsHref="/services"
         detailsLabel="Все услуги"
       >
-        <ArrowLink href="#booking">Записаться</ArrowLink>
+        <ArrowLink href={bookingLink()}>Записаться</ArrowLink>
       </SectionActions>
     </div></>
   )

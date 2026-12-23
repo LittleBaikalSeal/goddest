@@ -13,8 +13,10 @@ const pages: Record<string, () => Promise<InteriorPageProps>> = {
     return { title: 'Работы — до и после', active: 'Работы', booking: 'decorated', layout: 'works', children: <WorksGallery categories={(await getCatalogue())['service-categories']} /> }
   },
   [pagePaths.specialists]: async () => {
-    const { SpecialistsPage } = await import('../features/specialists/site')
-    return { title: 'Специалисты', active: 'Специалисты', booking: 'decorated', layout: 'specialists', children: <SpecialistsPage /> }
+    const [{ SpecialistsPage }, { SpecialistReviewList }] = await Promise.all([
+      import('../features/specialists/site'), import('../features/reviews'),
+    ])
+    return { title: 'Специалисты', active: 'Специалисты', booking: 'decorated', layout: 'specialists', children: <SpecialistReviewList>{reviews => <SpecialistsPage reviews={reviews} />}</SpecialistReviewList> }
   },
   [pagePaths.prices]: async () => {
     const [{ Prices }, { Promotions }] = await Promise.all([
@@ -64,6 +66,29 @@ const pages: Record<string, () => Promise<InteriorPageProps>> = {
 }
 
 async function resolveDetail(group: string, slug: string): Promise<InteriorPageProps | undefined> {
+  if (group === 'equipment') {
+    const { getEquipment, EquipmentHero } = await import('../features/about')
+    const equipment = await getEquipment()
+    const item = equipment.find(entry => entry.slug === slug)
+    if (!item) return
+    const [{ Promotions }, { Articles }] = await Promise.all([
+      import('../features/promotions/showcase'), import('../features/articles/showcase'),
+    ])
+    return {
+      title: item.title, active: 'О центре', layout: 'about', booking: 'decorated',
+      children: <><EquipmentHero item={item} items={equipment} /><Promotions mode="service" /><Articles variant="device" /></>,
+    }
+  }
+  if (group === 'specialists') {
+    const [{ getSpecialist, SpecialistDetail }, { SpecialistReviews }] = await Promise.all([
+      import('../features/specialists/site'), import('../features/reviews'),
+    ])
+    const profile = await getSpecialist(slug)
+    if (profile) return {
+      title: profile.surname + ' ' + profile.given, active: 'Специалисты', layout: 'specialists', booking: 'decorated',
+      children: <SpecialistDetail profile={profile} reviews={<SpecialistReviews id={profile.id} />} />,
+    }
+  }
   if (group === 'loyalty') {
     const [service, { BonusServiceDetail }] = await Promise.all([
       getBonusOffer(slug), import('../features/services/bonus'),

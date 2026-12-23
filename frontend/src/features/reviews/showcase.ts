@@ -1,1 +1,1 @@
-export { Reviews } from './components/Reviews'
+export { Reviews, ServiceReviews } from './components/Reviews'

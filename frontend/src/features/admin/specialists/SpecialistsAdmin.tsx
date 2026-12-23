@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
+import { DiplomaEditor } from './DiplomaEditor'
 import { PortraitEditor } from './PortraitEditor'
 import { adminRequest } from '../api'
 import { listBranches } from '../contacts/api'
@@ -16,6 +17,7 @@ type Branch = { id: string; address: string }
 const labels = { draft:'Черновик',published:'Опубликован',hidden:'Скрыт' }
 const empty: Fields = {
   surname:'', given:'', description:'', position:0, portraitId:null, videoAssetId:null,
+  isDoctor:false, practiceStartYear:null, diplomaIds:[],
   portraitPlacements:{}, portraitWidth:2, faceCenter:50, homePortrait:null, specializationIds:[], branchIds:[],
 }
 const message = (e: unknown) => e instanceof Error ? e.message : 'Не удалось сохранить.'
@@ -137,6 +139,18 @@ function Editor({people,initial,goHome,registerBack,tags,branches}: Props & {peo
       setNotice('Файл готов. Сохраните изменения.')
     })
   }
+  function attachDiplomas(files: File[]) {
+    void run(async()=>{
+      const ids = new Set(data.diplomaIds)
+      if (ids.size + files.length > 100) throw new Error('В карточке может быть до 100 дипломов.')
+      for (const file of files) {
+        const { assetId } = await media.upload(file, 'card')
+        ids.add(assetId)
+        change({ diplomaIds: [...ids] })
+      }
+      setNotice('Дипломы загружены. Сохраните изменения.')
+    })
+  }
   function toggle(field:'specializationIds'|'branchIds',id:string) {
     const ids = data[field]
     change({[field]:ids.includes(id)?ids.filter(value=>value!==id):[...ids,id]})
@@ -159,7 +173,15 @@ function Editor({people,initial,goHome,registerBack,tags,branches}: Props & {peo
         <label className="work-field">Имя и отчество<input required maxLength={200} value={data.given} onChange={e=>change({given:e.target.value})} /></label>
         <label className="work-field">Описание<textarea maxLength={10000} value={data.description} onChange={e=>change({description:e.target.value})} /></label>
         <label className="work-field">Порядок показа<input required type="number" min={0} max={99999} value={data.position} onChange={e=>change({position:Number(e.target.value)})} /></label>
-        <fieldset className="grid gap-2"><legend>Специализации</legend>
+        <label className="work-field">Год начала практики
+          <input type="number" min={1900} max={new Date().getFullYear()} value={data.practiceStartYear ?? ''}
+            onChange={e=>change({practiceStartYear:e.target.value ? Number(e.target.value) : null})} />
+        </label>
+        {saved?.practiceSource && saved.practiceStartYear === data.practiceStartYear &&
+          <p className="admin-muted wrap-anywhere">Год указан приблизительно. {saved.practiceSource}</p>}
+        <label><input type="checkbox" checked={data.isDoctor} onChange={e=>change({isDoctor:e.target.checked})} /> Врач</label>
+        <p className="admin-muted">Видеовизитка отображается только у врачей.</p>
+        <fieldset className="grid gap-2"><legend>Должности и специализации</legend>
           {tags.map(t=><label key={t.id}><input type="checkbox" checked={data.specializationIds.includes(t.id)}
             onChange={()=>toggle('specializationIds',t.id)} /> {t.title}</label>)}
           {!tags.length && <p className="admin-muted">Добавьте специализации в списке специалистов.</p>}
@@ -184,6 +206,8 @@ function Editor({people,initial,goHome,registerBack,tags,branches}: Props & {peo
             change({portraitId:null,portraitPlacements:{}})
           }}>Убрать портрет</button>
         </>}
+        <MediaField customEditor multiple label="Дипломы" onFiles={attachDiplomas} />
+        <DiplomaEditor ids={data.diplomaIds} onChange={diplomaIds=>change({ diplomaIds })} />
         <MediaField label="Видео" video onFiles={([file]) => attach(file, 'video')} />
         {data.videoAssetId && <>
           <button type="button" className="work-button" onClick={()=>void run(async()=>{

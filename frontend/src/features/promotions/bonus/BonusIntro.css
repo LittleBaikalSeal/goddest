@@ -1,7 +1,6 @@
 .bonus-intro { overflow-x: clip; }
 .bonus-intro .page-heading span + span { color: #1f1f1f33; }
 .bonus-badge { margin-inline: var(--page-gutter); }
-.bonus-badge-heading { display: none; }
 .bonus-scene {
   position: relative;
   isolation: isolate;
@@ -74,11 +73,23 @@
   position: absolute;
   left: 6.5%;
   top: 12%;
-  font: 500 4.65cqw/1.26 Arial, sans-serif;
+  display: grid;
+  justify-items: start;
+  gap: 3cqw;
+  max-width: 82%;
+  font: var(--font-weight-figma-regular) 4.65cqw/1.2 var(--font-figma-header), sans-serif;
   letter-spacing: -.035em;
   text-align: left;
   text-transform: uppercase;
   color: #201c1a;
+}
+.bonus-terms > span:last-child { max-width: 14em; text-wrap: balance; }
+.bonus-cashback {
+  padding: .4em .8em;
+  border: 1px solid currentColor;
+  border-radius: var(--radius-figma-max);
+  font: var(--font-weight-figma-medium) max(10px, 3cqw)/1.25 var(--font-figma-base), sans-serif;
+  letter-spacing: normal;
 }
 @media (prefers-reduced-motion: reduce) {
   .bonus-flip { transition: none; }
@@ -95,8 +106,9 @@
   text-transform: uppercase;
 }
 .bonus-referral > span { position: relative; z-index: 1; opacity: var(--figma-Opacity-hint); }
-.bonus-referral > div { display: flex; flex-direction: column; align-items: flex-start; }
-.bonus-referral div span {
+.bonus-referral-copy { display: flex; flex-direction: column; align-items: flex-start; }
+.bonus-referral h2 { white-space: pre-wrap; }
+.bonus-referral-copy > span {
   display: grid;
   place-items: center;
   border: 1px solid;
@@ -113,6 +125,7 @@
     margin: var(--spacing-figma-xl) 0 0;
   }
   .bonus-scene { flex: none; width: min(697.787px, 178.92vw); }
+  .bonus-card { top: 50%; width: calc(359.961 / 697.787 * 100%); }
 
   .bonus-referral {
     flex-direction: column;
@@ -124,8 +137,8 @@
     line-height: var(--leading-figma-body-medium);
     overflow-wrap: anywhere;
   }
-  .bonus-referral > div { flex: 1; }
-  .bonus-referral div span { padding: var(--spacing-figma-xs) var(--spacing-figma-s); }
+  .bonus-referral-copy { flex: 1; }
+  .bonus-referral-copy > span { padding: var(--spacing-figma-xs) var(--spacing-figma-s); }
   .bonus-referral h2 {
     margin-top: var(--spacing-figma-l2);
     font: var(--font-weight-figma-regular) 20px/28px var(--font-figma-header), sans-serif;
@@ -135,20 +148,11 @@
     align-self: center;
     width: 100cqw;
     max-width: none;
-    height: auto;
+    height: calc(436 / 342 * 100cqw);
+    object-fit: cover;
     margin-top: 13px;
     /* The lower 178px of the 342 × 436 portrait sit behind the terms. */
     margin-bottom: calc(-178 / 342 * 100cqw);
-  }
-  .bonus-referral::after {
-    content: '';
-    position: absolute;
-    z-index: -1;
-    inset: auto 0 0;
-    height: 324px;
-    background: linear-gradient(transparent, var(--color-primary-white));
-    backdrop-filter: blur(8px);
-    mask-image: linear-gradient(transparent, black 45%);
   }
   .bonus-gifts .info-row[open] > summary { padding-bottom: var(--spacing-figma-l2); }
   .bonus-gifts .info-row-details { padding: 0 var(--spacing-figma-xl) var(--spacing-figma-xl); }
@@ -203,54 +207,13 @@
     height: 44.125em;
     background: url('./assets/ribbon.webp') center / contain no-repeat;
   }
-  .bonus-referral img { bottom: 0; left: .8125em; width: 63.4375em; z-index: 0; }
-  .bonus-referral > div { width: 40.5em; }
-  .bonus-referral div span { height: 2.625em; padding-inline: 1em; }
-  .bonus-referral h2 { margin-top: .5em; font: 400 3em/calc(56 / 48) var(--font-figma-header), sans-serif; }
-  .bonus-badge {
-    position: relative;
-    container-type: inline-size;
-    overflow: clip;
-    margin-top: var(--intro-gap);
-    border-radius: 4.7% / 10.13%;
-    background: var(--color-secondary-surface);
+  .bonus-referral img { bottom: 0; left: .8125em; width: 63.4375em; height: 46.4375em; object-fit: contain; object-position: center bottom; z-index: 0; }
+  .bonus-referral-copy { width: 40.5em; }
+  .bonus-referral-copy > span { height: 2.625em; padding-inline: 1em; }
+  .bonus-referral h2 {
+    margin-top: .5em;
+    font: 400 3em/calc(56 / 48) var(--font-figma-header), sans-serif;
   }
-  .bonus-badge::before {
-    content: 'Б';
-    position: absolute;
-    inset: -72% -6% auto;
-    text-align: center;
-    font: italic 100cqw/.95 Georgia, serif;
-    color: #eaeaea;
-    transform: rotate(22deg) scaleX(1.7);
-    filter: blur(.35cqw);
-    pointer-events: none;
-  }
-  .bonus-badge-heading {
-    position: absolute;
-    inset: 0 0 auto;
-    z-index: 1;
-    display: flex;
-    justify-content: space-between;
-    align-items: flex-start;
-    padding: 2.55cqw;
-    text-transform: uppercase;
-  }
-  .bonus-badge-heading h2 {
-    font: var(--font-weight-figma-regular) 2.64cqw/1.13 var(--font-figma-header), sans-serif;
-  }
-  .bonus-badge-heading > div {
-    width: 40%;
-    text-align: right;
-    font-size: max(12px, .94cqw);
-    line-height: 1.4;
-  }
-  .bonus-badge-heading p { opacity: var(--figma-Opacity-secondary); }
-  .bonus-badge-heading .arrow-link {
-    width: fit-content;
-    margin: .3em 0 0 auto;
-    font-size: max(12px, .85cqw);
-  }
-  .bonus-scene { height: 46.4cqw; aspect-ratio: auto; }
-  .bonus-card, .bonus-arrows { top: 60%; }
+  /* The terms sit inside a 40% opacity group in the desktop design. */
+  .bonus-referral p { opacity: calc(var(--figma-Opacity-secondary) * .4); }
 }

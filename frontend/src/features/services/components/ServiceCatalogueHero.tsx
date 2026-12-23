@@ -1,4 +1,5 @@
-import { useRef, useState } from 'react'
+import { bookingLink } from '../../booking'
+import { useRef, useState, type ReactNode } from 'react'
 import { CatalogueIntro } from '../../../shared/ui/PageHeading'
 import { GlassArrows } from '../../../shared/ui/glass/GlassArrowButton'
 import { ArrowLink } from '../../../shared/ui/ArrowLink'
@@ -10,9 +11,15 @@ import defaultPair from '../assets/consultation-pair.webp'
 import ribbon from '../assets/catalogue-ribbon.svg'
 import './ServiceCatalogueHero.css'
 
+function inDialog(target: EventTarget) {
+  return target instanceof Element && !!target.closest('dialog')
+}
+
+type DetailSlide = CatalogueSlide & { media?: ReactNode; reviews?: ReactNode }
+
 function CatalogueCard({ slide, compactTitle, linkTitle, mobile }: {
   mobile: boolean
-  slide: CatalogueSlide
+  slide: DetailSlide
   compactTitle: boolean
   linkTitle: boolean
 }) {
@@ -21,14 +28,14 @@ function CatalogueCard({ slide, compactTitle, linkTitle, mobile }: {
 
   const usePair = !artwork && (slide.pairedPortraits || !photo)
 
-  return <div className="consultation-card relative">
-    <div className="consultation-art pointer-events-none absolute inset-0 -z-10" aria-hidden="true">
+  return <div className="consultation-card relative" data-no-photo={slide.media === null || undefined}>
+    <div className="consultation-art pointer-events-none absolute inset-0 -z-10" aria-hidden={slide.media === undefined}>
       {!mobile && <>
         <img className="consultation-wordmark" src={wordmark} alt="" />
         <img className="consultation-ribbon" src={ribbon} alt="" />
       </>}
       <div className="consultation-portraits">
-        {usePair ? <>
+        {slide.media !== undefined ? <div className="service-hero-photo">{slide.media}</div> : usePair ? <>
           <div className="consultation-doctor"><img src={photo || defaultPair} alt="" fetchPriority="high" /></div>
           <div className="consultation-client"><img src={photo || defaultPair} alt="" /></div>
           <div className="consultation-client consultation-client-blur">
@@ -48,24 +55,25 @@ function CatalogueCard({ slide, compactTitle, linkTitle, mobile }: {
           <img src={photo} alt="" fetchPriority="high" />
         </div>}
       </div>
-      {mobile && <div className="consultation-fade"><BlurLayers /></div>}
+      {mobile && <div className="consultation-fade"><BlurLayers smooth={slide.media !== undefined} /></div>}
     </div>
     <div className="consultation-copy flex flex-col justify-between uppercase">
       <div className="consultation-text" data-compact={compactTitle}>
         <h2>{linkTitle && href ? <a className="hover:underline" href={href}>{title}</a> : title}</h2>
         {code && <span className="consultation-code">{code}</span>}
-        <p>{description}</p>
+        {description && <p>{description}</p>}
+        {slide.reviews}
       </div>
       <div className="flex flex-col items-end">
         {price && <p className="consultation-price">{price}</p>}
-        <ArrowLink href="#booking">Записаться</ArrowLink>
+        <ArrowLink className="consultation-book" href={bookingLink()}>Записаться</ArrowLink>
       </div>
     </div>
   </div>
 }
 
 type Props = { slides: readonly CatalogueSlide[]; mobileSlides: readonly CatalogueSlide[]; detail?: never; compactTitle?: never; onNavigate?: never } |
-  { slides?: never; mobileSlides?: never; detail: CatalogueSlide; compactTitle: boolean; onNavigate?: (step: number) => void }
+  { slides?: never; mobileSlides?: never; detail: DetailSlide; compactTitle: boolean; onNavigate?: (step: number) => void }
 
 export function ServiceCatalogueHero({ detail, slides:wide, mobileSlides, compactTitle, onNavigate }: Props) {
   const desktop = useDesktop()
@@ -88,18 +96,20 @@ export function ServiceCatalogueHero({ detail, slides:wide, mobileSlides, compac
       tabIndex={interactive ? 0 : undefined}
       onTouchStart={mobile && interactive ? event => {
         const point = event.touches[0]
-        touch.current = event.touches.length === 1 ? { x: point.clientX, y: point.clientY } : null
+        touch.current = !inDialog(event.target) && event.touches.length === 1 ? { x: point.clientX, y: point.clientY } : null
       } : undefined}
+      onTouchCancel={() => { touch.current = null }}
       onTouchEnd={mobile && interactive ? event => {
-        if (!touch.current) return
-        const point = event.changedTouches[0]
-        const dx = point.clientX - touch.current.x
-        const dy = point.clientY - touch.current.y
+        const start = touch.current
         touch.current = null
+        if (!start || inDialog(event.target)) return
+        const point = event.changedTouches[0]
+        const dx = point.clientX - start.x
+        const dy = point.clientY - start.y
         if (Math.abs(dx) > Math.max(48, Math.abs(dy))) move(dx < 0 ? 1 : -1)
       } : undefined}
       onKeyDown={event => {
-        if (!interactive || (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight')) return
+        if (!interactive || inDialog(event.target) || (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight')) return
         event.preventDefault()
         move(event.key === 'ArrowLeft' ? -1 : 1)
       }}>

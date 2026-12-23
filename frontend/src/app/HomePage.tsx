@@ -7,7 +7,7 @@ import { Reviews } from '../features/reviews/showcase'
 import { Services } from '../features/services/showcase'
 import { Specialists } from '../features/specialists/site'
 import { Hero } from '../features/home'
-import { Booking } from '../features/booking'
+import { Booking, bookingSectionEnabled } from '../features/booking'
 import { Footer } from '../features/footer'
 
 export default function HomePage() {
@@ -23,7 +23,7 @@ export default function HomePage() {
         <Reviews homeDesktop={desktop} />
         <Promotions mode="home" />
         <Articles />
-        <Booking decorated />
+        {bookingSectionEnabled && <Booking decorated />}
       </main>
       <Footer variant="home" />
     </div>

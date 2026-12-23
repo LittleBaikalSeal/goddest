@@ -99,7 +99,7 @@ export function ReviewsAdmin({ goHome, registerBack }: Props) {
     {rows && limits && <button className="work-button admin-action" disabled={busy} onClick={add}>Добавить отзыв</button>}
     {rows?.length === 0 && <p className="admin-muted">Отзывов пока нет.</p>}
     {rows?.slice().sort(pinnedFirst).map(review => <article key={review.id} className="admin-item space-y-3">
-      <h2 className="font-medium">{review.author}{review.branch && ' · ' + review.branch}</h2>
+      <h2 className="font-medium">{review.isDemo && <strong>Тестовый отзыв · </strong>}{review.author}{review.branch && ' · ' + review.branch}</h2>
       <ReviewStars rating={review.rating} />
       <p className="admin-muted text-sm">{review.status === 'published' ? 'Опубликован' : 'Не опубликован'} · {review.sourceId === 'manual' ? `Добавлен вручную · ${review.source === 'manual' ? 'Без сервиса' : review.source === 'yandex' ? 'Яндекс' : '2ГИС'}` : 'Импорт: ' + review.source}</p>
       <p className="line-clamp-3 whitespace-pre-wrap wrap-anywhere">{review.text || 'Отзыв с медиа'}</p>
@@ -257,16 +257,17 @@ function ReviewEditor({ initial, choices, contacts, limits, onClose, onSave, reg
   return <section className="admin-card admin-panel">
     <button className="work-button" disabled={busy || !!upload} onClick={close}>← Назад</button>
     <h1>{initial.revision ? 'Редактировать отзыв' : 'Новый отзыв'}</h1>
+    {draft.isDemo && <p>Тестовый отзыв. Выберите одну услугу. Привязка к специалистам и внешним площадкам отключена.</p>}
     <form className="space-y-4" onSubmit={event => { event.preventDefault(); void save(published ? 'published' : 'pending') }}>
       <fieldset disabled={busy || !!upload} className="grid min-w-0 gap-3">
-        {(['serviceIds', 'specialistIds'] as const).map(key => (
+        {(['serviceIds', 'specialistIds'] as const).filter(key => !draft.isDemo || key === 'serviceIds').map(key => (
           <details key={key} className="admin-fold">
             <summary className="cursor-pointer">{key === 'serviceIds' ? 'Услуги' : 'Специалисты'} · выбрано {draft[key].length}</summary>
             {choices[key].filter(item => item.status === 'published' || draft[key].includes(item.id)).map(item => (
               <label key={item.id} className="flex min-h-11 items-center gap-2 text-sm">
-                <input type="checkbox" checked={draft[key].includes(item.id)} onChange={event => {
+                <input type={draft.isDemo ? 'radio' : 'checkbox'} name={key} checked={draft[key].includes(item.id)} onChange={event => {
                   const ids = event.currentTarget.checked ? [...draft[key], item.id] : draft[key].filter(id => id !== item.id)
-                  setDraft({ ...draft, [key]: ids })
+                  setDraft({ ...draft, [key]: draft.isDemo ? [item.id] : ids })
                 }} />
                 {item.title}
               </label>
@@ -280,7 +281,7 @@ function ReviewEditor({ initial, choices, contacts, limits, onClose, onSave, reg
           <option value="">Без привязки</option>
           {contacts.filter(c => c.status === 'published' || c.id === draft.branchId).map(c => <option key={c.id} value={c.id}>{c.address}</option>)}
         </select></label>
-        <label className="work-field">Сервис, с которого перенесён отзыв<select value={draft.source} onChange={event => setDraft({ ...draft, source: event.target.value as ReviewDraft['source'] })}><option value="manual">Без сервиса</option><option value="yandex">Яндекс</option><option value="2gis">2ГИС</option></select></label>
+        <label className="work-field">Сервис, с которого перенесён отзыв<select disabled={draft.isDemo} value={draft.source} onChange={event => setDraft({ ...draft, source: event.target.value as ReviewDraft['source'] })}><option value="manual">Без сервиса</option><option value="yandex">Яндекс</option><option value="2gis">2ГИС</option></select></label>
         <div><p className="mb-1 text-sm">Количество звёзд *</p><ReviewStars rating={draft.rating} onChange={rating => setDraft({ ...draft, rating })} /><p className="admin-muted text-sm">Левая половина звезды — неполная оценка, правая — целая.</p></div>
         <label className="work-field">Текст отзыва<textarea rows={7} maxLength={limits.text} value={draft.text} onChange={event => setDraft({ ...draft, text: event.target.value })} /></label>
         <MediaField placement={{ kind: 'review', count: draft.photos.length, index: 0, video: !!draft.video }}

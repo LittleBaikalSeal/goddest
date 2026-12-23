@@ -1,5 +1,6 @@
 import { pipeline } from 'node:stream/promises'
 import type { Request, Response } from 'express'
+import { showDemoReviews } from '../../config.js'
 import { recordChange } from '../../db/audit.js'
 import { transaction } from '../../db/pool.js'
 import type { Media } from './files.js'
@@ -43,6 +44,8 @@ export async function privateFile(media: Media, req: Request, res: Response, act
     : `SELECT v.object_key,v.mime,v.bytes,v.sha256 FROM media_assets a JOIN media_variants v ON a.id=v.asset_id
        WHERE a.id=$1 AND a.state='ready' AND v.profile=$3 AND v.recipe=1
          AND (a.uploader_id IS NOT DISTINCT FROM $2 OR
+           (v.profile='image' AND EXISTS (SELECT FROM specialist_diplomas WHERE asset_id=a.id)) OR
+           (v.profile='image' AND EXISTS (SELECT FROM products WHERE image_id=a.id)) OR
            (v.profile='image' AND EXISTS (SELECT FROM reviews WHERE avatar_id=a.id)) OR
            EXISTS (SELECT FROM review_media m WHERE m.asset_id=a.id AND
              v.profile=CASE m.kind WHEN 'photo' THEN 'work-preview' ELSE 'playback' END) OR
@@ -71,6 +74,7 @@ const visible = new Map([
   ['branches', `SELECT FROM branches b JOIN branch_media m ON m.branch_id=b.id
     WHERE b.id=$4 AND b.status='published' AND m.asset_id=v.asset_id AND v.profile='image'`],
   ['reviews', `SELECT FROM reviews r WHERE r.id=$4 AND r.status='published' AND r.deleted_at IS NULL
+    AND ($5 OR r.demo_key IS NULL)
     AND ((r.avatar_id=v.asset_id AND v.profile='image') OR EXISTS
       (SELECT FROM review_media m WHERE m.review_id=r.id AND m.asset_id=v.asset_id
         AND v.profile=CASE m.kind WHEN 'photo' THEN 'work-preview' ELSE 'playback' END))`],
@@ -79,7 +83,10 @@ const visible = new Map([
     AND p.asset_id=v.asset_id AND v.profile=p.preview_profile AND v.recipe=p.preview_recipe
     AND EXISTS (SELECT FROM work_services ws JOIN services s ON s.id=ws.service_id
       WHERE ws.work_id=w.id AND s.status='published' AND s.category_id IN (SELECT id FROM categories))`],
-  ['specialists', `SELECT FROM specialists WHERE id=$4 AND status='published' AND portrait_id=v.asset_id AND v.profile='portrait'`],
+  ['specialists', `SELECT FROM specialists WHERE id=$4 AND status='published' AND (
+    (portrait_id=v.asset_id AND v.profile='portrait') OR (v.profile='image' AND EXISTS (
+      SELECT FROM specialist_diplomas d WHERE d.specialist_id=$4 AND d.asset_id=v.asset_id)))`],
+  ['products', `SELECT FROM products WHERE id=$4 AND status='published' AND image_id=v.asset_id AND v.profile='image'`],
   ['services', `SELECT FROM services WHERE id=$4 AND status='published' AND category_id IN (SELECT id FROM categories)
     AND v.asset_id IN (card_image_id,hero_image_id) AND v.profile='image'`],
   ['promotions', `SELECT FROM promotions WHERE id=$4 AND status='published' AND starts_at<=now() AND (ends_at IS NULL OR ends_at>now())
@@ -92,6 +99,7 @@ const visible = new Map([
       (SELECT FROM article_blocks b WHERE b.article_id=a.id AND b.image_id=v.asset_id)))
       OR (v.profile='portrait' AND a.author_portrait_id=v.asset_id))`],
   ['videos', `SELECT FROM videos WHERE id=$4 AND status='published' AND published_at<=now()
+    AND NOT EXISTS (SELECT FROM specialists s WHERE s.video_id=$4 AND s.status<>'published')
     AND ((asset_id=v.asset_id AND v.profile='playback') OR (cover_id=v.asset_id AND v.profile='image'))`],
 ])
 
@@ -104,9 +112,9 @@ export async function publicFile(media: Media, req: Request, res: Response) {
     UNION ALL SELECT c.id FROM service_categories c JOIN categories p ON c.parent_id=p.id WHERE c.status='published'
   ) SELECT v.object_key,v.mime,v.bytes,v.sha256 FROM media_variants v JOIN media_assets a ON a.id=v.asset_id
     WHERE a.state='ready' AND v.asset_id=$1 AND v.profile=$2 AND v.recipe=$3 AND EXISTS (${link})`,
-  [id, profile, recipe, ownerId])
+  [id, profile, recipe, ownerId, ...(owner === 'reviews' ? [showDemoReviews(process.env)] : [])])
   if (!file || file.mime !== (ext === 'mp4' ? 'video/mp4' : 'image/webp')) throw missing()
-  if (owner !== 'loyalty' && owner !== 'offers' && owner !== 'services' && owner !== 'specialists' && owner !== 'videos' && owner !== 'works' && owner !== 'reviews' && owner !== 'promotions' && owner !== 'articles') {
+  if (owner === 'branches') {
     res.set('Cache-Control', 'public, max-age=300, must-revalidate')
   }
   await send(media, req, res, file)

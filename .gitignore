@@ -26,10 +26,27 @@ logs/
 *.tmp
 *.local
 
-# Local tools and editors
+# Keep only the project's skills and agent definitions under version control.
 .agents/
-.aws/
+!/.agents/
+/.agents/*
+!/.agents/skills/
+/.agents/skills/*
+!/.agents/skills/figma-to-code/
+!/.agents/skills/visual-qa/
+/.agents/skills/*/*
+!/.agents/skills/*/SKILL.md
 .codex/
+!/.codex/
+/.codex/*
+!/.codex/agents/
+/.codex/agents/*
+!/.codex/agents/architecture_reviewer.toml
+!/.codex/agents/visual_qa_reviewer.toml
+!/.codex/agents/frontend_developer.toml
+
+# Local tools and editors
+.aws/
 .idea/
 .vscode/
 .DS_Store

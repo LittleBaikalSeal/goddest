@@ -1,3 +1,4 @@
+import { bookingLink } from '../../booking'
 import { InteriorLink } from '../../../shared/ui/InteriorLink'
 import { ArrowLink } from '../../../shared/ui/ArrowLink'
 import { BlurLayers } from '../../../shared/ui/BlurLayers'
@@ -8,7 +9,7 @@ import bookingLight from '../../../shared/assets/booking-light.svg'
 import glowLeft from '../assets/glow-left.svg'
 import glowRight from '../assets/glow-right.svg'
 import heroPhoto from '../assets/hero-photo.webp'
-import mobileWordmark from '../../../shared/assets/wordmark-mobile.svg'
+import mobileWordmark from '../assets/wordmark-mobile.svg'
 import wordmark from '../assets/wordmark.svg'
 import './Hero.css'
 
@@ -48,8 +49,8 @@ export function Hero({ header }: { header: ReactNode }) {
         <img src={heroPhoto} alt="" width="1672" height="941" fetchPriority="high" className="hero-photo absolute" />
         <img src={glowRight} alt="" className="hero-glow hero-glow--right absolute" />
         <img src={glowLeft} alt="" className="hero-glow hero-glow--left absolute" />
-        <div className="hero-top-shade absolute inset-x-0 top-0"><BlurLayers /></div>
-        <div className="hero-bottom-shade absolute inset-x-0 bottom-0"><BlurLayers equalVariance={!desktop} /></div>
+        <div className="hero-top-shade absolute inset-x-0 top-0"><BlurLayers smooth /></div>
+        <div className="hero-bottom-shade absolute inset-x-0 bottom-0"><BlurLayers smooth /></div>
       </div>
 
       {header}
@@ -84,7 +85,7 @@ export function Hero({ header }: { header: ReactNode }) {
             <InteriorLink href="/works" className="interior-button-fixed button-feedback-light shrink-0 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white">
               Смотреть работы
             </InteriorLink>
-            <ArrowLink href="#booking" light className="shrink-0 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white">Записаться</ArrowLink>
+            <ArrowLink href={bookingLink()} light className="shrink-0 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white">Записаться</ArrowLink>
           </div>
         </div>
       </div>

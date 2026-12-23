@@ -1,9 +1,9 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import type { Offer } from '../promotions'
 import { rubles } from '../services'
-import { adminRequest } from './api'
-import { inputAmount, list, money, reordered, states, write, type Version } from './content'
-import { Actions, AdminItem, Arrows, Photo } from './ContentControls'
+import { OrderedList } from './OrderedList'
+import { inputAmount, money, states, write, type Version } from './content'
+import { Actions, Photo } from './ContentControls'
 import { useEditorBack, type Props } from './useEditorBack'
 import { UploadProgress } from './MediaControls'
 import { useMediaUpload } from './useMediaUpload'
@@ -24,55 +24,9 @@ function status(row: Promotion) {
   return states[row.status]
 }
 
-export default function PromotionsAdmin({ goHome, registerBack }: Props) {
-  const [rows, setRows] = useState<Promotion[]>()
-  const [editor, edit] = useState<{ row?: Promotion }>()
-  const [error, setError] = useState('')
-  const [busy, setBusy] = useState(false)
-  const [version, reload] = useState(0)
-
-  useEffect(() => {
-    if (editor) return
-    const controller = new AbortController()
-    const { signal } = controller
-    list<Promotion>('promotions', signal)
-      .then(items => { if (!signal.aborted) setRows(items) })
-      .catch(e => { if (!signal.aborted) setError(message(e)) })
-    return () => controller.abort()
-  }, [editor, version])
-
-  async function move(i: number, j: number) {
-    if (!rows) return
-    setBusy(true)
-    setError('')
-    try {
-      const result = await adminRequest('/v1/promotions/order', {
-        method: 'PATCH', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ rows: reordered(rows, i, j) }),
-      })
-      setRows((await result.json()).items)
-    } catch (e) { setError(message(e)) } finally { setBusy(false) }
-  }
-
-  if (editor && rows) return <PromotionEditor initial={editor.row} position={(rows.at(-1)?.position ?? -1) + 1}
-    registerBack={registerBack} goHome={() => { edit(undefined); setRows(undefined); setError('') }} />
-
-  return <section className="admin-card admin-panel">
-    <button className="work-button" onClick={goHome}>← Назад</button>
-    <h1>Акции</h1>
-    {error && <div role="alert">{error}
-      <button className="work-button" onClick={() => { setError(''); reload(v => v + 1) }}>Обновить</button>
-    </div>}
-    {!rows && !error && <p role="status">Загрузка…</p>}
-    {rows && <fieldset disabled={busy} className="grid min-w-0 gap-3">
-      <button className="work-button admin-action" onClick={() => edit({})}>Добавить акцию</button>
-      {!rows.length && <p className="admin-muted">Акций пока нет.</p>}
-      {rows.map((row, i) => <AdminItem key={row.id} title={row.title} edit={() => edit({ row })}
-        description={[row.amount !== null && rubles(row.amount), status(row)].filter(Boolean).join(' · ')}>
-        <Arrows label={row.title} count={rows.length} index={i} move={j => void move(i, j)} />
-      </AdminItem>)}
-    </fieldset>}
-  </section>
+export default function PromotionsAdmin(props: Props) {
+  return <OrderedList<Promotion> {...props} path="promotions" title="Акции" add="Добавить акцию" empty="Акций пока нет."
+    Editor={PromotionEditor} describe={row => [row.amount !== null && rubles(row.amount), status(row)].filter(Boolean).join(' · ')} />
 }
 
 function PromotionEditor({ initial, position, ...props }: Props & { initial?: Promotion; position: number }) {

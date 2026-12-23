@@ -80,7 +80,10 @@ export async function readArticle(db: PoolClient, admin: boolean, key: string) {
     : `WITH feed AS (SELECT a.*,lead(id) OVER (ORDER BY ${order}) AS following,
         first_value(id) OVER (ORDER BY ${order}) AS first FROM articles a WHERE ${visible})
        SELECT ${card},CASE WHEN s.id IS NOT NULL THEN jsonb_build_object('name',s.surname||' '||s.given,
-         'specialty',s.description,'portrait','/api/v1/media/specialists/'||s.id||'/'||s.portrait_id||'/portrait/1.webp')
+         'specialty',coalesce((SELECT string_agg(t.title,', ' ORDER BY l.position)
+           FROM specialist_specializations l JOIN specializations t ON t.id=l.specialization_id
+           WHERE l.specialist_id=s.id),s.description),
+         'portrait','/api/v1/media/specialists/'||s.id||'/'||s.portrait_id||'/portrait/1.webp')
          WHEN a.byline IS NOT NULL THEN a.byline || jsonb_build_object('portrait',
            '/api/v1/media/articles/'||a.id||'/'||a.author_portrait_id||'/portrait/1.webp') END AS author,
          CASE WHEN n.id IS NOT NULL THEN json_build_object('title',n.title,'slug',n.slug) END AS next

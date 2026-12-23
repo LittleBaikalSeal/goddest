@@ -1,16 +1,16 @@
+import { bookingLink } from '../../booking'
 import { MobileControls } from '../../../shared/ui/MobileCarousel'
 import { ArrowLink } from '../../../shared/ui/ArrowLink'
 import { useRef } from 'react'
-import type { CSSProperties, RefObject } from 'react'
+import type { CSSProperties, ReactNode, RefObject } from 'react'
 import { GlassArrows } from '../../../shared/ui/glass/GlassArrowButton'
 import { BlurLayers } from '../../../shared/ui/BlurLayers'
 import { InteriorLink } from '../../../shared/ui/InteriorLink'
-import { DetailsDialog, SectionActions } from '../../../shared/ui/SectionActions'
+import { pagePaths } from '../../../../../shared/site-routes.mjs'
 import { GlassIconButton } from '../../../shared/ui/glass/GlassIconButton'
 import type { SpecialistProfile, PortraitRole, Placement } from '../profiles'
 import savedSettings from '../portrait-settings.json'
 import { catalogue } from '../catalogue'
-import star from '../../../shared/assets/rating-star.svg'
 import preview from '../assets/preview.webp'
 import mobilePreview from '../assets/preview-mobile.webp'
 import play from '../../../shared/assets/play-large.svg'
@@ -25,19 +25,35 @@ function artwork(profile: SpecialistProfile) {
   return profile.id ? Object.values(catalogue).find(card => card.id === profile.id) : catalogue[profile.surname]
 }
 
+const referenceHeadHeight = 735 / 1.81
+
+// Express both the responsive crop and the round preview in head heights.
+function portraitGeometry(profile: SpecialistProfile, frame?: typeof catalogue[string]['showcase']) {
+  if (!frame) return { width: profile.portraitWidth, inset: 0, face: profile.faceCenter }
+  const [x, y, width] = frame
+  return {
+    width: width / referenceHeadHeight,
+    inset: (y - 29) / referenceHeadHeight,
+    face: (1278 - x) / width * 100,
+  }
+}
+
 function portraitStyle(profile: SpecialistProfile, role: PortraitRole, settings: PortraitSettings, fallback?: typeof catalogue[string], showcase = false) {
   const adjustment = profile.portraitPlacements?.[showcase ? 'catalogue' : role]
   const placement = settings[profile.surname]?.[role]
   const scale = (placement?.scale ?? 100) / 100
-  const design = role === 'catalogue' ? (artwork(profile) ?? fallback)?.portrait : undefined
+  const card = artwork(profile) ?? fallback
+  const design = role === 'catalogue' ? card?.portrait : undefined
+  const { width, inset, face } = portraitGeometry(profile, showcase ? card?.showcase : undefined)
   return {
     translate: adjustment && `${adjustment.x}cqw ${adjustment.y}cqw`,
     scale: adjustment && adjustment.scale / 100,
-    '--portrait-width': profile.portraitWidth * scale,
+    '--portrait-width': width * scale,
+    '--portrait-inset': inset,
     '--catalogue-width': design && `${design.width * scale / 19.2}cqw`,
     '--catalogue-left': design && `${design.x / 19.2}%`,
     '--catalogue-top': design && `${design.y / 10.8}%`,
-    '--face-offset': `-${profile.faceCenter}%`,
+    '--face-offset': `-${face}%`,
     marginLeft: `${placement?.x ?? 0}cqw`,
     marginTop: placement && `${placement.y}cqw`,
   } as CSSProperties
@@ -92,44 +108,71 @@ function homeTags(tags: string[]) {
     const index = tagOrder.indexOf(tag)
     return index < 0 ? tagOrder.length : index
   }
-  const sorted = [...tags].sort((a, b) => rank(a) - rank(b))
-  if (sorted.length === 2 && sorted[0] === 'Косметолог' && sorted[1] === 'Медицинская сестра') {
-    return [sorted.join('- ')]
-  }
-  return sorted
+  return [...tags].sort((a, b) => rank(a) - rank(b))
 }
 
-export function SpecialistStage({ mobile = false, profile, next, advance, outgoing, stage, side, showcase = false, desktopHome = false, settings = savedSettings }: {
+const plural = new Intl.PluralRules('ru')
+
+function experience(start?: number | null) {
+  if (!start) return
+  const years = new Date().getFullYear() - start
+  if (years <= 0) return
+  const form = plural.select(years)
+  return years + ' ' + (form === 'one' ? 'год' : form === 'few' ? 'года' : 'лет')
+}
+
+export function SpecialistStage({ mobile = false, profile, next, advance, outgoing, stage, side, detail = false, reviews, showcase = false, desktopHome = false, settings = savedSettings }: {
   mobile?: boolean
   profile: SpecialistProfile; next?: SpecialistProfile; advance?: (direction: -1 | 1) => void;
   outgoing?: { profile: SpecialistProfile; next?: SpecialistProfile; finish: () => void }
-  showcase?: boolean; desktopHome?: boolean; stage: RefObject<HTMLDivElement | null>; side?: 'left' | 'right'; settings?: PortraitSettings
+  showcase?: boolean; desktopHome?: boolean; stage: RefObject<HTMLDivElement | null>; settings?: PortraitSettings
+  side?: 'left' | 'right' | 'auto'; detail?: boolean; reviews?: ReactNode
 }) {
   const title = profile.surname + ' ' + profile.given
   const mobileCatalogue = mobile && showcase
   const original = artwork(profile)
-  const fallback = side === 'right' ? catalogue['Тегерлина'] : catalogue['Якубовская']
-  const card = side ? original ?? fallback : undefined
+  const card = side ? original ?? catalogue[side === 'right' ? 'Тегерлина' : 'Якубовская'] : undefined
   const heading = (card || desktopHome) && original?.heading && [title, profile.given+' '+profile.surname].includes(original.heading.join(' '))
     ? original.heading : [profile.surname, profile.given]
-  const description = profile.description ?? original?.description ?? profile.tags?.join(', ')
-  const tags = profile.tags ?? original?.tags.map(tag => tag.label) ?? []
+  const tags = profile.tags ?? []
   const touchStart = useRef<number | null>(null)
-  const details = useRef<HTMLDialogElement>(null)
   const player = useRef<HTMLDialogElement>(null)
   const clip = typeof profile.video === 'string' ? profile.video : undefined
-  const still = profile.video && profile.id ? profile.photo : mobileCatalogue ? mobilePreview : preview
-  const actions = (
-    <SectionActions title={title} description={description}>
-      <ArrowLink href="#booking">Записаться</ArrowLink>
-    </SectionActions>
-  )
+  const clinicPreview = showcase || card ? mobilePreview : preview
+  const usePreview = clip && profile.id === catalogue['Якубовская'].id
+  const crop = portraitGeometry(profile, original?.showcase)
+  const posterStyle = usePreview ? undefined : {
+    width: crop.width * 57 + '%',
+    top: 6 + crop.inset * 57 + '%',
+    transform: 'translateX(-' + crop.face + '%)',
+  }
+  const url = !detail && profile.id ? pagePaths.specialists + '/' + encodeURIComponent(profile.id) : undefined
+  const portraitLink = url && <a className="specialist-portrait-link" href={url}
+    tabIndex={-1} aria-hidden="true" />
+  const name = card ? heading.join(' ') : <>{heading[0]}<br />{heading[1]}</>
+  const labels = homeTags(tags).map(role => <span key={role}>{role}</span>)
+  const header = <div className="specialist-home-header" aria-live={advance ? 'polite' : undefined}>
+    {mobile ? (
+      <div className="specialist-marquee">
+        <div className="specialist-marquee-track" key={profile.id ?? title}>
+          {/* Three repeats per half keep even a single specialty in view. */}
+          {[0, 1, 2, 3, 4, 5].map(copy => (
+            <div key={copy} aria-hidden={copy !== 0}>{labels}</div>
+          ))}
+        </div>
+      </div>
+    ) : <div className="specialist-home-tags">{labels}</div>}
+    <h3 style={mobile ? { '--name-length': Math.max(heading[0].length, heading[1].length) } as CSSProperties : undefined}>
+      {url ? <a href={url} className="specialist-name button-feedback">{name}</a> : name}
+    </h3>
+  </div>
 
-  const video = (profile.video || original) && (
-    <div className="specialist-video">
-      <img className="specialist-video-still" src={still} alt="" loading="lazy" />
-      <GlassIconButton backgroundRef={stage} drawBackdrop={drawPortraitBackdrop} disabled={!clip}
-        onClick={() => player.current?.showModal()} ariaLabel={clip ? 'Открыть видео специалиста' : 'Видео специалиста пока недоступно'}>
+  const video = (
+    <div className="specialist-video" data-portrait={!usePreview || undefined}>
+      <img className="specialist-video-still" style={posterStyle} src={usePreview ? clinicPreview : profile.photo} alt="" loading="lazy" />
+      <GlassIconButton backgroundRef={stage} drawBackdrop={drawPortraitBackdrop}
+        disabled={!clip} onClick={() => player.current?.showModal()}
+        ariaLabel={(clip ? 'Открыть видео специалиста ' : 'Видео пока недоступно — ') + title}>
         <img src={play} alt="" />
       </GlassIconButton>
       {clip && <dialog key={clip} ref={player} aria-label={title} className="m-auto max-w-[95vw] rounded-xl bg-black text-white"
@@ -140,13 +183,25 @@ export function SpecialistStage({ mobile = false, profile, next, advance, outgoi
     </div>
   )
 
+  const catalogueCard = !!card || showcase
+  const practice = catalogueCard && experience(profile.practiceStartYear)
+  const bottom = <div className="specialist-home-bottom">
+    {video}
+    {(practice || reviews) && <div className="specialist-home-stats">
+      {practice && <div className="specialist-experience" title={profile.approximateStart ? 'Стаж указан приблизительно' : undefined}>
+        <span>Опыт работы:</span>
+        <span>{practice}</span>
+      </div>}
+      {catalogueCard && reviews ? <div className="specialist-rating-slot">{reviews}</div> : reviews}
+    </div>}
+  </div>
+
   if (!card) {
-    const roles = (desktopHome || mobile) && original ? homeTags(tags) : tags
-    const name = <>{heading[0]}<br />{heading[1]}</>
-    const labels = roles.map(role => <span key={role}>{role}</span>)
     return (
       <div ref={stage} className="specialists-stage specialists-stage--home"
+        data-catalogue-card={catalogueCard || undefined}
         onPointerDown={mobile ? event => {
+          if (event.target instanceof Element && event.target.closest('dialog')) return
           if (event.isPrimary && event.pointerType === 'touch') touchStart.current = event.clientX
         } : undefined}
         onPointerCancel={mobile ? () => { touchStart.current = null } : undefined}
@@ -158,60 +213,27 @@ export function SpecialistStage({ mobile = false, profile, next, advance, outgoi
         } : undefined}>
         {outgoing && <Portraits mobile={mobile} showcase={showcase} desktopHome={desktopHome} key={outgoing.profile.photo} {...outgoing} settings={settings} />}
         <Portraits mobile={mobile} showcase={showcase} desktopHome={desktopHome} key={profile.photo} profile={profile} next={next} settings={settings} entering={!!outgoing} />
-        <div className="specialist-fade" aria-hidden="true">{mobileCatalogue && <BlurLayers />}</div>
+        <div className="specialist-fade" aria-hidden="true">{showcase && <BlurLayers smooth />}</div>
+        {portraitLink}
+        {desktopHome && next?.id && !detail && <a className="specialist-next-link"
+          href={pagePaths.specialists + '/' + encodeURIComponent(next.id)}
+          aria-label={next.surname + ' ' + next.given} />}
 
         <div className="specialist-home-left">
-          <div className="specialist-home-header" aria-live={advance ? 'polite' : undefined}>
-            {mobile ? (
-              <div className="specialist-marquee">
-                <div className="specialist-marquee-track" key={profile.id ?? title}>
-                  {/* Three repeats per half keep even a single specialty in view. */}
-                  {[0, 1, 2, 3, 4, 5].map(copy => (
-                    <div key={copy} aria-hidden={copy !== 0}>{labels}</div>
-                  ))}
-                </div>
-              </div>
-            ) : <div className="specialist-home-tags">{labels}</div>}
-            <h3 style={mobileCatalogue ? { '--name-length': Math.max(heading[0].length, heading[1].length) } as CSSProperties : undefined}>
-              {mobileCatalogue && description
-                ? <button className="button-feedback" type="button" aria-haspopup="dialog" onClick={() => details.current?.showModal()}>{name}</button>
-                : name}
-            </h3>
-          </div>
-
-          <div className="specialist-home-bottom">
-            {video || <div />}
-
-            {original && <div className="specialist-home-stats">
-              <div className="specialist-home-stat">
-                <span className="specialist-home-stat-label">Опыт работы:</span>
-                <span>18 лет</span>
-              </div>
-              <div className="specialist-home-stat">
-                <div className="specialist-home-rating" aria-label="Оценка 5 из 5">
-                  <span>5</span>
-                  <div className="specialist-home-stars" aria-hidden="true">
-                    {Array.from({ length: 5 }, (_, i) => <img key={i} src={star} alt="" width="24" height="24" />)}
-                  </div>
-                </div>
-                <span>34 отзывов</span>
-              </div>
-            </div>}
-          </div>
+          {header}
+          {bottom}
         </div>
 
-        {mobileCatalogue && description && <DetailsDialog ref={details} title={title} description={description} />}
         {mobileCatalogue && advance ? (
           <div className="specialist-controls">
-            <GlassArrows plain previousLabel="Предыдущий специалист" nextLabel="Следующий специалист" onMove={advance} />
-            <InteriorLink href="#booking" dark className="interior-button-fixed">Записаться</InteriorLink>
+            <GlassArrows plain backgroundRef={stage} drawBackdrop={drawPortraitBackdrop}
+              previousLabel="Предыдущий специалист" nextLabel="Следующий специалист" onMove={advance} />
+            <InteriorLink href={bookingLink()} dark className="interior-button-fixed">Записаться</InteriorLink>
           </div>
         ) : mobile ? (
-          <MobileControls href="#booking" dark label="Записаться" previous="Предыдущий специалист"
+          <MobileControls href={bookingLink()} dark label="Записаться" previous="Предыдущий специалист"
             next="Следующий специалист" onMove={advance} />
-        ) : advance && !next
-          ? <div className="specialist-home-book">{actions}</div>
-          : <ArrowLink href="#booking" className="specialist-home-book">Записаться</ArrowLink>}
+        ) : <ArrowLink href={bookingLink()} className="specialist-home-book">Записаться</ArrowLink>}
 
         {!mobile && advance && (
           <>
@@ -241,30 +263,21 @@ export function SpecialistStage({ mobile = false, profile, next, advance, outgoi
     )
   }
 
+  // Keep the text opposite the portrait even when an editor reorders the list.
+  const textSide = card.portrait.x + card.portrait.width / 2 < 960 ? 'right' : 'left'
   return (
-    <div ref={stage} className="specialists-stage" data-profile-side={side}
-      style={{ '--ribbon-x': `${card.ribbonX / 19.2}cqw`, '--caption-gap': profile.surname === 'Якубовская' ? '0.416667cqw' : '0.104167cqw' } as CSSProperties}>
+    <div ref={stage} className="specialists-stage" data-catalogue-card
+      data-profile-side={side === 'auto' ? textSide : side}
+      style={{ '--ribbon-x': `${card.ribbonX / 19.2}cqw` } as CSSProperties}>
       <div className="specialist-ribbons" aria-hidden="true" />
-      <div className="catalogue-mist catalogue-mist-top" aria-hidden="true"><i /><i /><i /></div>
-      <img className="specialist-primary" style={portraitStyle(profile, 'catalogue', settings, fallback)} src={profile.photo} alt="" loading="lazy" />
-      <div className="catalogue-mist catalogue-mist-bottom" aria-hidden="true"><i /><i /><i /></div>
-      <div className="specialist-intro">
-        <h3>{heading[0]}<br />{heading[1]}</h3>
-        {description && <p>{description}</p>}
-        <div className="catalogue-summary">
-          {original && <><div className="catalogue-rating">
-            <span aria-label="Оценка 5 из 5">5 <span className="catalogue-stars" aria-hidden="true">{Array.from({ length: 5 }, (_, i) => <img key={i} src={star} alt="" />)}</span></span>
-            <span>34 отзыва</span>
-          </div>
-          <div className="catalogue-experience"><span>Опыт работы:</span><span>18 лет</span></div></>}
-          {actions}
-        </div>
+      <div className="catalogue-mist catalogue-mist-top" aria-hidden="true"><BlurLayers smooth /></div>
+      <img className="specialist-primary" style={portraitStyle(profile, 'catalogue', settings, card)} src={profile.photo} alt="" loading="lazy" />
+      <div className="catalogue-mist catalogue-mist-bottom" aria-hidden="true"><BlurLayers smooth /></div>
+      {portraitLink}
+      <div className="specialist-home-left">
+        {header}
+        {bottom}
       </div>
-      <div className="specialist-tags catalogue-tags">{tags.map((label,i) => {
-        const tag = card.tags[i] ?? fallback.tags[i % fallback.tags.length]
-        return <span key={label} style={{ '--tag-left': `${tag.x / 19.2}%`, '--tag-top': `${tag.y / 10.8}%` } as CSSProperties}>{label}</span>
-      })}</div>
-      {video}
     </div>
   )
 }

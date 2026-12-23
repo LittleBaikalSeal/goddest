@@ -1,3 +1,5 @@
 export { SpecialistsPage } from './components/SpecialistsPage'
 export { Specialists } from './components/Specialists'
 export { useSpecialists } from './useSpecialists'
+export { SpecialistDetail } from './components/SpecialistDetail'
+export { getSpecialist } from './useSpecialists'

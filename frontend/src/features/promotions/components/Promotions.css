@@ -17,7 +17,7 @@
   font-size: min(.05208333cqw, 1.2px);
   height: var(--promo-stage-height, 667em);
 }
-.promo-deck { position: relative; width: 1856em; height: 538em; perspective: 3136em; touch-action: pan-y pinch-zoom; }
+.promo-deck { position: relative; width: 1856em; height: 538em; touch-action: pan-y pinch-zoom; }
 .promo-card {
   --promo-brand-fade: #a8b3a8;
   --surface: var(--color-secondary-gray);
@@ -35,7 +35,7 @@
     margin: auto;
   }
   width: 658em; height: 538em;
-  transform: translateX(var(--promo-x)) rotateY(var(--promo-angle)) scale(calc(1 - .18 * var(--promo-distance)));
+  transform: perspective(3136em) translateX(var(--promo-x)) rotateY(var(--promo-angle)) scale(calc(1 - .18 * var(--promo-distance)));
   padding: 40em;
   border-radius: 64em;
   background: var(--surface);
@@ -74,7 +74,7 @@
 }
 @media (max-width: 959px) {
   .promo-stage { height: auto; padding: 0 16px 32px; margin-top: 24px; gap: 16px; font-size: 1px; }
-  .promo-deck { display: grid; overflow: clip; width: min(100%, 560px); height: auto; perspective: none; }
+  .promo-deck { display: grid; overflow: clip; width: min(100%, 560px); height: auto; }
   .promo-card {
     grid-area: 1 / 1; transform: translateX(var(--promo-mobile-x));
     position: relative; inset: auto; width: 100%; height: auto; min-height: 365px;
@@ -145,7 +145,8 @@
 }
 .promo-blur img { filter: blur(12px); }
 @media (min-width: 960px) {
-  .promotions-catalogue :is(.promo-deck, .promo-navigation) { translate: 0 .5em; }
+  .promotions-catalogue .promo-navigation { translate: 0 .5em; }
+  .promo-blur img { filter: blur(10.55em); }
   .promo-card {
     background: color-mix(in srgb, var(--color-secondary-gray) calc(100% * var(--promo-distance)), var(--color-primary-brand));
   }
@@ -173,7 +174,7 @@
     --promo-scale-y: calc((538 - 88 * var(--promo-distance)) / var(--base-height));
     width: calc(var(--base-width) * 1em);
     height: calc(var(--base-height) * 1em);
-    transform: translateX(var(--promo-x)) rotateY(var(--promo-angle))
+    transform: perspective(3136em) translateX(var(--promo-x)) rotateY(var(--promo-angle))
       scale(var(--promo-scale-x), var(--promo-scale-y));
     border-radius: calc(64em / var(--promo-scale-x)) / calc(64em / var(--promo-scale-y));
 
@@ -182,6 +183,10 @@
       --base-height: 450;
     }
     /* Keep the gradient start at 289em across the change of base height. */
+    & > .promo-blur {
+      --promo-scale-y: inherit;
+      mask-image: linear-gradient(transparent calc(289em / var(--promo-scale-y)), black 94%);
+    }
     &::before {
       --promo-scale-y: inherit;
       transform-origin: bottom;
@@ -196,6 +201,9 @@
     }
     & > .promo-footer { transform-origin: -40em calc(100% + 40em); }
   }
+  /* All cards start at the deck centre and share its vanishing point. Applying perspective
+     per card lets the stationary one render without resampling at fractional screen densities. */
+  .promo-deck .promo-card[data-settled] { transform: none; }
 }
 
 @media (width < 960px) {
@@ -215,7 +223,7 @@
     .promo-card::before {
       inset: auto 0 0;
       height: 111px;
-      background: linear-gradient(transparent, var(--promo-fade-color, #97a697) var(--promo-fade-stop, 35.928%));
+      background: linear-gradient(transparent, #97a697 35.928%);
       backdrop-filter: blur(6px);
       mask-image: linear-gradient(transparent, black 35.928%);
     }

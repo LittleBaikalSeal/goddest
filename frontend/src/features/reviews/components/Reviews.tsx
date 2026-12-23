@@ -1,5 +1,7 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type CSSProperties } from 'react'
 import { pagePaths } from '../../../../../shared/site-routes.mjs'
+import { useDesktop } from '../../../shared/hooks/useDesktop'
+import { LinkedRating } from './SpecialistReviews'
 import { SectionMarquee } from '../../../shared/ui/SectionMarquee'
 import { usePublishedReviews } from '../usePublishedReviews'
 import { reviewColumns, ribbonDuration, ribbonItems } from '../reviewRibbon'
@@ -8,12 +10,33 @@ import { ReviewsDialog } from './ReviewsDialog'
 import { ReviewPhotoDialog } from './ReviewPhotoDialog'
 import './Reviews.css'
 
-export function Reviews({ homeDesktop = false }: { homeDesktop?: boolean }) {
-  const { items: reviews, error, retry } = usePublishedReviews(homeDesktop)
+export function Reviews({ homeDesktop: desktop = false }: { homeDesktop?: boolean }) {
+  const state = usePublishedReviews(desktop)
+  return <ReviewShowcase desktop={desktop} state={state} />
+}
+
+// The hero and the ribbon use the same published snapshot and polling timer.
+export function ServiceReviews({ id, children }: { id: string; children: (rating: ReactNode) => ReactNode }) {
+  const desktop = useDesktop()
+  const state = usePublishedReviews(desktop)
+  const items = useMemo(() => state.items?.filter(review => review.serviceIds.includes(id)) ?? null, [state.items, id])
+  return <>
+    {children(items?.length ? <LinkedRating service reviews={items} /> : null)}
+    {(!!items?.length || state.error) &&
+      <ReviewShowcase desktop={desktop} service state={{ ...state, items }} />}
+  </>
+}
+
+function ReviewShowcase({ desktop, state, service = false }: {
+  desktop: boolean
+  state: ReturnType<typeof usePublishedReviews>
+  service?: boolean
+}) {
+  const { items: reviews, error, retry } = state
   const { items, duration } = useMemo(() => {
     const items = ribbonItems(reviews ?? [])
-    return { items, duration: ribbonDuration(items, reviews ?? [], homeDesktop) }
-  }, [reviews, homeDesktop])
+    return { items, duration: ribbonDuration(items, reviews ?? [], desktop) }
+  }, [reviews, desktop])
   const stage = useRef<HTMLDivElement>(null)
   const dialog = useRef<HTMLDialogElement>(null)
   const photoDialog = useRef<HTMLDialogElement>(null)
@@ -24,7 +47,7 @@ export function Reviews({ homeDesktop = false }: { homeDesktop?: boolean }) {
 
   useLayoutEffect(() => {
     const element = stage.current
-    if (!element || !homeDesktop) return
+    if (!element || !desktop) return
     const measure = () => setScale(Math.min(1, element.clientWidth / 1920))
     measure()
     const resize = new ResizeObserver(measure)
@@ -32,7 +55,7 @@ export function Reviews({ homeDesktop = false }: { homeDesktop?: boolean }) {
     const observer = new IntersectionObserver(([entry]) => setVisible(entry.isIntersecting))
     observer.observe(element)
     return () => { resize.disconnect(); observer.disconnect() }
-  }, [homeDesktop])
+  }, [desktop])
 
   useEffect(() => {
     const element = stage.current
@@ -82,7 +105,7 @@ export function Reviews({ homeDesktop = false }: { homeDesktop?: boolean }) {
       observer.disconnect()
       releases.forEach(release => release())
     }
-  }, [reviews, homeDesktop])
+  }, [reviews, desktop])
 
   const selected = reading && reviews?.find(review => review.id === reading)
   function openReviews(id: string) {
@@ -95,13 +118,13 @@ export function Reviews({ homeDesktop = false }: { homeDesktop?: boolean }) {
     photoDialog.current?.showModal()
   }
 
-  return <section id="reviews" className="reviews overflow-hidden" aria-labelledby="reviews-heading">
+  return <section id="reviews" className="reviews overflow-hidden" data-service={service || undefined} aria-labelledby="reviews-heading">
     <h2 id="reviews-heading" className="sr-only">Отзывы</h2>
     <SectionMarquee centered title="Отзывы" subtitle="Оценки" />
     {error && <p className="reviews-message" role="alert">Не удалось обновить отзывы. <button className="button-feedback" onClick={retry}>Повторить</button></p>}
     <div ref={stage} className="reviews-stage relative" data-paused={!!reading || !!photo || !visible}
-      style={!homeDesktop ? undefined : { height: 1080 * scale, '--review-scale': scale, '--review-duration': `${Math.max(1, duration)}s` } as CSSProperties}>
-      {!homeDesktop ? (
+      style={!desktop ? undefined : { height: 1080 * scale, '--review-scale': scale, '--review-duration': `${Math.max(1, duration)}s` } as CSSProperties}>
+      {!desktop ? (
         <div className="reviews-mobile">
           {reviews?.slice(0, 3).map(review => (
             <div className="relative" key={review.id}>
@@ -125,7 +148,9 @@ export function Reviews({ homeDesktop = false }: { homeDesktop?: boolean }) {
         </div>
       </div>}
       {!reviews?.length && <p className="reviews-empty" role="status">{!reviews ? error ? 'Отзывы временно недоступны.' : 'Загружаем отзывы…' : 'Опубликованных отзывов пока нет.'}</p>}
-      {homeDesktop && !!reviews?.length && <a href={pagePaths.reviews} className="reviews-all button-feedback">Прочитать все отзывы</a>}
+      {desktop && !!reviews?.length && (service
+        ? <button type="button" className="reviews-all button-feedback" onClick={() => openReviews(reviews[0].id)}>Прочитать все отзывы</button>
+        : <a href={pagePaths.reviews} className="reviews-all button-feedback">Прочитать все отзывы</a> )}
     </div>
     <ReviewsDialog ref={dialog} title="Отзывы" onClose={() => setReading(undefined)}>
       {reading && <div className="reviews-list">

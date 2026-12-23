@@ -60,25 +60,15 @@
 }
 .specialist-home-tags {
   display: flex;
-  justify-content: space-between;
-  gap: 1.25cqw;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: .625cqw 6.666667cqw;
   width: 100%;
   font: 400 0.9375cqw/1.4444 Geologica, sans-serif;
   color: rgb(31 31 31 / 60%);
   white-space: nowrap;
 }
 
-:is(.home-page, .specialist-showcase) .specialist-home-tags {
-  justify-content: flex-end;
-  gap: var(--spacing-figma-6xl);
-}
-
-:is(.home-page, .specialist-showcase) .specialist-home-tags:has(> :nth-child(3)) {
-  justify-content: space-between;
-  gap: 0;
-}
-
-.specialist-home-tags:has(> :nth-child(4)) { flex-wrap: wrap; }
 .specialist-home-header h3 {
   font: 400 2.5cqw/1.166667 'Gros Ventre', sans-serif;
   letter-spacing: 0;
@@ -97,12 +87,12 @@
   flex: none;
   width: 16.458333cqw;
 }
-.specialists-stage--home .specialist-video .glass-arrow {
+:is(.specialists-stage--home, [data-profile-side]) .specialist-video .glass-arrow {
   width: 4.166667cqw;
   height: 4.166667cqw;
   padding: 0.208333cqw;
 }
-.specialists-stage--home .specialist-video .glass-arrow img {
+:is(.specialists-stage--home, [data-profile-side]) .specialist-video .glass-arrow img {
   width: 1.25cqw;
   height: 1.25cqw;
 }
@@ -111,34 +101,31 @@
   flex-direction: column;
   align-items: flex-end;
   gap: 6.666667cqw;
-  text-align: right;
-  text-transform: uppercase;
-  font: 400 0.9375cqw/1.4444 Geologica, sans-serif;
-  color: #1f1f1f;
+  margin-left: auto;
+  font: var(--font-weight-figma-regular) .833333cqw/1.5 var(--font-figma-base), sans-serif;
+  color: var(--color-primary-dark);
 }
-.specialist-home-stat {
+.specialist-experience {
   display: flex;
   flex-direction: column;
   align-items: flex-end;
   gap: 2.083333cqw;
-  white-space: nowrap;
+  text-transform: uppercase;
 }
-.specialist-home-stat-label {
-  color: rgb(31 31 31 / 60%);
+.specialist-experience > span:first-child { opacity: var(--figma-Opacity-secondary); }
+.specialist-name { display: inline-block; }
+.specialist-portrait-link { position: absolute; inset: 0 12% 0 45%; }
+.specialist-portrait-link:has(+ .specialist-next-link) { right: 31%; }
+.specialist-next-link { position: absolute; inset: 16% 6% 0 69%; }
+.specialist-next-link:focus-visible { outline: 2px solid currentColor; outline-offset: -4px; }
+.specialist-home-header dialog { text-align: left; text-transform: none; overflow-wrap: anywhere; }
+[data-profile-side=right] .specialist-portrait-link { inset: 0 45% 0 12%; }
+@media (width < 960px) {
+  .specialist-portrait-link { inset: 30% 0 16%; }
 }
-.specialist-home-rating {
-  display: flex;
-  align-items: center;
-  gap: 0.416667cqw;
-  color: rgb(31 31 31 / 60%);
-}
-.specialist-home-stars {
-  display: flex;
-  gap: 0.208333cqw;
-}
-.specialist-home-stars img {
-  width: 1.25cqw;
-  height: 1.25cqw;
+.specialist-name:focus-visible { outline: 2px solid currentColor; outline-offset: 4px; }
+@media (hover: hover) {
+  .specialist-name:hover { text-decoration: underline; text-underline-offset: .1em; }
 }
 .specialist-home-book {
   position: absolute;
@@ -147,16 +134,6 @@
   z-index: 2;
   font-size: .833333cqw;
 }
-:where(div).specialist-home-book { display: flex; align-items: center; height: 2.916667cqw; }
-
-.specialist-intro { position: absolute; top: 4.44%; left: 1.667%; }
-.specialist-intro > h3 { font: 3.333cqw/1.125 var(--font-figma-header),sans-serif; letter-spacing: -.052cqw; text-transform: uppercase; }
-.specialist-intro > p { margin-top: .4167cqw; color: #1f1f1fb3; font-size: max(14px,.9375cqw); line-height: 1.444; }
-.specialist-intro > div { margin-top: 1.25cqw; }
-.specialist-tags span { position: absolute; background: rgb(0 0 0 / 24%); backdrop-filter: blur(4px); color: var(--color-primary-white); border-radius: 99px; padding: .4167cqw 1.667cqw; font: 1.146cqw/1.273 var(--font-figma-header),sans-serif; }
-.specialist-tags span:nth-child(1) { left: 69.375%; top: 10.65%; }
-.specialist-tags span:nth-child(2) { left: 42.917%; top: 35.46%; }
-.specialist-tags span:nth-child(3) { left: 70.938%; top: 40.93%; }
 .specialist-video { position: absolute; left: 1.667%; bottom: 4.44%; width: 23.542%; aspect-ratio: 1; border-radius: 50%; overflow: hidden; display: grid; place-items: center; background: center/cover url('../../../shared/assets/skin-diagnostics.webp'); }
 .specialist-video-still { position: absolute; width: 155.31%; max-width: none; height: 207.08%; object-fit: cover; left: -35.62%; top: -21.68%; filter: brightness(.68); }
 .specialist-prev { left: var(--glass-arrow-inset, 2.083333%); }
@@ -177,22 +154,11 @@
   .specialists-stage--home .specialist-video .glass-arrow { width: 44px; height: 44px; padding: 3px; }
   .specialists-stage--home .specialist-video .glass-arrow img { width: 18px; height: 18px; }
   .specialist-home-stats { gap: 16px; font-size: 13px; }
-  .specialist-home-stat { gap: 4px; }
-  .specialist-home-rating { gap: 6px; }
-  .specialist-home-stars { gap: 3px; }
-  .specialist-home-stars img { width: 14px; height: 14px; }
   .specialist-home-book { position: static; align-self: flex-start; height: 44px; gap: 12px; padding: 2px 2px 2px 20px; font-size: 14px; }
   .specialist-home-book > span:last-child { width: 40px; height: 40px; }
   .specialist-home-book img { width: 18px; height: 18px; }
-  .specialist-intro { position: relative; inset: auto; }
-  .specialist-intro > h3 { font-size: clamp(28px,6.5vw,44px); }
-  .specialist-intro > div { margin-top: 16px; }
   .specialist-primary { --head-height: 23cqw; left: 43%; top: calc(100% - var(--portrait-area) + 10px); }
   .specialist-secondary { --head-height: 19.55cqw; left: 82%; top: calc(100% - var(--portrait-area) * .68); }
-  .specialist-tags span { font-size: 11px; padding: 3px 9px; }
-  .specialist-tags span:nth-child(1) { left: 59%; top: 48%; }
-  .specialist-tags span:nth-child(2) { left: 17%; top: 63%; }
-  .specialist-tags span:nth-child(3) { left: 65%; top: 70%; }
   .specialist-video { left: 4%; bottom: 3%; width: 25%; }
   .specialist-prev { left: 16px; }
   .specialist-next { right: 16px; }
@@ -208,24 +174,22 @@
 }
 
 /* Catalogue artwork is drawn on a 1920 × 1080 canvas. */
-.specialist-catalogue { display: grid; gap: var(--page-gap); }
-.specialists-stage[data-profile-side] { margin-top: 0; }
-.catalogue-mist { display: contents; pointer-events: none; }
-.catalogue-mist-top { --mist-direction: to top; --mist-top: 0; }
-.catalogue-mist-bottom { --mist-direction: to bottom; --mist-bottom: 0; }
-/* Each pass samples the original backdrop. Isolating these in a stacking context hides the portrait from the filters. */
-.catalogue-mist i, .catalogue-mist::after {
-  position: absolute; inset-inline: 0; height: 38.24%;
-  top: var(--mist-top, auto); bottom: var(--mist-bottom, auto);
+.specialists-stage[data-profile-side] { margin-top: 0; content-visibility: auto; }
+.catalogue-mist {
+  --blur-max: 2.083333cqw;
+  position: absolute;
+  inset-inline: 0;
+  height: 38.24%;
+  pointer-events: none;
 }
-.catalogue-mist i {
-  -webkit-backdrop-filter: blur(var(--blur)); backdrop-filter: blur(var(--blur));
-  mask-image: linear-gradient(var(--mist-direction), transparent var(--start), black var(--end));
+.catalogue-mist-top { --blur-direction: to top; top: 0; }
+.catalogue-mist-bottom { --blur-direction: to bottom; bottom: 0; }
+.catalogue-mist::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(var(--blur-direction), transparent, var(--color-secondary-background) 92.368%);
 }
-.catalogue-mist i:nth-child(1) { --blur: .26cqw; --start: 0%; --end: 30%; }
-.catalogue-mist i:nth-child(2) { --blur: .78cqw; --start: 20%; --end: 65%; }
-.catalogue-mist i:nth-child(3) { --blur: 1.88cqw; --start: 52%; --end: 98%; }
-.catalogue-mist::after { content: ''; background: linear-gradient(var(--mist-direction), transparent, #f0f1f3 92.368%); }
 [data-profile-side] .specialist-ribbons {
   background: url('../assets/catalogue-ribbon-right.webp') no-repeat calc(var(--ribbon-x) - 6.92708cqw) 1.61458cqw / 65.78125cqw auto;
 }
@@ -235,51 +199,16 @@
   background-size: 65.83333cqw auto;
 }
 [data-profile-side] .specialist-ribbons::after { display: none; }
-[data-profile-side] .specialist-intro, [data-profile-side] .specialist-video { z-index: 2; }
-[data-profile-side] .specialist-intro > h3 { text-transform: none; letter-spacing: 0; }
-.catalogue-summary { width: fit-content; max-width: 100%; }
-.catalogue-rating, .catalogue-experience, .catalogue-rating > span:first-child, .catalogue-stars { display: flex; align-items: center; }
-.catalogue-rating, .catalogue-experience { justify-content: space-between; gap: 12px; }
-.catalogue-rating > span:first-child, .catalogue-experience > span:first-child { color: #1f1f1f99; }
-.catalogue-rating > span:first-child { gap: .41667cqw; }
-.catalogue-stars { gap: .20833cqw; }
-.catalogue-stars img { width: max(14px, 1.25cqw); height: auto; }
-.catalogue-experience { margin-block: .41667cqw .83333cqw; }
-@media (min-width: 768px) {
-  .specialists-stage[data-profile-side] .specialist-primary {
-    left: var(--catalogue-left); top: var(--catalogue-top); width: var(--catalogue-width);
-    transform-origin: top center; transform: none; mask-image: none;
-  }
-  [data-profile-side] .specialist-intro, [data-profile-side] .specialist-video { left: 3.75%; }
-  [data-profile-side] .specialist-video { bottom: 4.4444%; width: 23.54167%; }
-  [data-profile-side] .specialist-video .glass-arrow { width: 4.16667cqw; height: 4.16667cqw; }
-  [data-profile-side] .specialist-intro > h3 { font: 400 2.5cqw/1.16667 'Gros Ventre', sans-serif; }
-  [data-profile-side] .specialist-intro > p, .catalogue-summary { font: 400 .9375cqw/1.44444 Geologica, sans-serif; }
-  [data-profile-side] .specialist-intro > p { margin-top: var(--caption-gap); color: #1f1f1f99; }
-  [data-profile-side] .specialist-intro > .catalogue-summary { margin-top: 2.5cqw; }
-  [data-profile-side="right"] .specialist-intro, [data-profile-side="right"] .specialist-video { left: auto; right: 3.75%; text-align: right; }
-  [data-profile-side="right"] .catalogue-summary { margin-left: auto; }
-  .catalogue-summary > .flex { gap: .41667cqw; }
-  .catalogue-summary > .flex > :is(button,a) {
-    justify-content: center; padding: 0; height: 2.91667cqw; width: 8.28125cqw;
-    font: 600 .83333cqw/1.25 Geologica, sans-serif; letter-spacing: .010417cqw;
-  }
-  .catalogue-summary > .flex > a { width: 10.625cqw; padding-inline: 1.66667cqw .10417cqw; padding-block: .10417cqw; justify-content: space-between; gap: 0; }
-  .catalogue-summary > .flex > a img { width: 1.25cqw; }
-  .catalogue-tags:has(> :nth-child(4)) {
-    position: absolute; inset: auto 4% 4%; display: flex; flex-wrap: wrap; justify-content: center; gap: 4px;
-  }
-  .catalogue-tags:has(> :nth-child(4)) span { position: static; }
-  .catalogue-tags span:nth-child(n) { left: var(--tag-left); top: var(--tag-top); backdrop-filter: none; }
+.specialists-stage[data-profile-side] .specialist-primary {
+  left: var(--catalogue-left); top: var(--catalogue-top); width: var(--catalogue-width);
+  transform-origin: top center; transform: none; mask-image: none;
 }
-@media (max-width: 767px) {
-  [data-profile-side] .specialist-intro > h3 { font-size: clamp(28px,6.5vw,44px); }
-  [data-profile-side] .catalogue-summary { font-size: 14px; }
-  .catalogue-experience { margin: 4px 0 10px; }
-  .catalogue-rating > span:first-child, .catalogue-stars { gap: 4px; }
-  .catalogue-tags { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 12px; }
-  .catalogue-tags span:nth-child(n) { position: static; }
-  [data-profile-side] .specialist-primary { left: 58%; }
+[data-profile-side] .specialist-home-left { top: 4.444444%; bottom: 4.444444%; left: 5.833333%; }
+[data-profile-side=right] .specialist-home-left { left: auto; right: 3.75%; }
+[data-profile-side] .specialist-video { position: relative; inset: auto; flex: none; width: 16.458333cqw; }
+[data-profile-side] .specialist-home-tags {
+  font-size: .833333cqw;
+  line-height: 1.5;
 }
 
 @media (min-width: 960px) {
@@ -291,13 +220,25 @@
       url('../assets/showcase-wordmark.png') center top / 100% auto no-repeat;
     margin-top: calc(-1 * var(--intro-gap));
   }
-  .specialist-showcase .specialists-stage { aspect-ratio: 1920 / 952; }
+  .specialist-showcase .specialists-stage { aspect-ratio: 1920 / 952; overflow: visible; }
   .specialist-showcase .specialist-primary {
     left: 66.5625%;
     top: 3.046%;
     --head-height: calc(735 / 1.81 / 19.2 * 1cqw);
     /* Allow for the fixed-width actions as the 1920px artboard shrinks. */
     margin-top: clamp(0px, 222px - 11.5625cqw, 2.916667cqw);
+  }
+  .specialist-showcase .specialist-fade {
+    --blur-max: 2.083333cqw;
+    inset: auto 0 -3.333333cqw;
+    height: 16.458333cqw;
+    background: none;
+  }
+  .specialist-showcase .specialist-fade::after {
+    inset: 0;
+    backdrop-filter: none;
+    mask-image: none;
+    background: linear-gradient(transparent, var(--color-secondary-background) 92.368%);
   }
   .specialist-showcase .specialist-home-tags {
     color: var(--color-primary-dark);
@@ -306,11 +247,11 @@
     font-variation-settings: 'CRSV' 0, 'SHRP' 0;
   }
   .specialist-showcase .specialist-home-tags > span { opacity: var(--figma-Opacity-secondary); }
-  .specialist-showcase .specialist-home-book {
-    background: none;
-    padding: 0;
-    color: inherit;
-    font-size: inherit;
+  :is(.specialist-showcase, [data-profile-side]) .specialist-video-still {
+    left: 0;
+    top: -6%;
+    width: 107.55%;
+    height: 143.41%;
   }
 
   /* The photo viewport starts at the marquee border. The controls and copy
@@ -339,15 +280,6 @@
     line-height: 1.5;
   }
 
-  .home-page .specialist-home-tags:has(> :nth-child(2)) {
-    justify-content: space-between;
-    gap: 0;
-  }
-
-  .specialist-showcase .specialists-stage:has(> .specialist-primary[data-framed=true]:not(.portrait-exit)) .specialist-home-tags span:nth-child(2) {
-    order: -1;
-  }
-
   .home-page .specialist-video-still {
     left: 0;
     top: -0.989583cqw;
@@ -374,10 +306,8 @@
     .specialist-home-header { align-items: center; text-align: center; gap: var(--spacing-figma-l); }
     h3 { font-size: min(24px, 6.3vw); line-height: 30px; }
     .specialist-home-bottom { justify-content: center; }
-    .specialist-home-stats { gap: 4px; font-size: 12px; line-height: 16px; align-items: center; }
-    .specialist-home-stat { flex-direction: row; align-items: center; gap: var(--spacing-figma-m); }
-    .specialist-home-stars { gap: 4px; }
-    .specialist-home-stars img { width: 16px; height: 16px; }
+    .specialist-experience { flex-direction: row; gap: var(--spacing-figma-m); }
+    .specialist-home-stats { margin-left: 0; gap: 4px; font-size: 12px; line-height: 16px; align-items: center; }
     .specialist-primary {
       --head-height: 225px;
       left: 65%;
@@ -406,6 +336,9 @@
         url('../../../shared/assets/catalogue-wordmark-mobile.svg') center top / 390px auto no-repeat,
         url('../../../shared/assets/wordmark-mobile.svg') center 230px / 390px auto no-repeat;
     }
+    &:has(> [data-catalogue-card])::before {
+      background-image: url('../assets/catalogue-wordmark.svg'), url('../../../shared/assets/wordmark-mobile.svg');
+    }
     .specialists-stage--home {
       margin-top: 0;
       overflow: visible;
@@ -419,23 +352,26 @@
       overflow-wrap: anywhere;
       text-wrap: balance;
     }
-    .specialist-home-header h3 button { cursor: pointer; text-transform: uppercase; }
+
     .specialist-home-stats {
       font-weight: var(--font-weight-figma-medium);
       letter-spacing: var(--tracking-figma-caption-regular);
     }
     .specialist-primary {
-      --head-height: 188.23px;
+      --head-height: min(188.23px, 48.26cqw);
       left: calc(50% + min(52px, 13.33cqw));
-      top: calc(100% - 470px);
+      top: calc(100% - 472px + var(--portrait-inset) * var(--head-height));
       bottom: auto;
-      max-height: 530px;
+      max-height: none;
       object-position: center top;
       mask-image: linear-gradient(black 80%, transparent);
     }
     .specialist-fade {
-      --blur-max: 16px;
-      inset: auto 0 -61px;
+      --blur-max: 40px;
+      /* Below the 390px artboard the portrait shrinks but the controls stay put.
+         Move the blur up with the photo so it still covers the lower edge. */
+      --portrait-shrink: clamp(0px, 390px - 100cqw, 70px);
+      inset: auto min(0px, 50% - 50vw) calc(-61px + var(--portrait-shrink));
       height: 263px;
       background: none;
     }
@@ -443,7 +379,7 @@
       inset: 0;
       backdrop-filter: none;
       mask-image: none;
-      background: linear-gradient(transparent, var(--color-secondary-background) 92%);
+      background: linear-gradient(transparent, var(--color-secondary-background) 92.368%);
     }
     .specialist-video { bottom: 230px; width: min(126px, 33cqw); }
     .specialist-video .glass-arrow { width: 44px; height: 44px; }
@@ -497,3 +433,47 @@
     overflow-wrap: anywhere;
   }
 }
+
+/* The catalogue has independent experience and rating rows. Missing API
+   fields leave their own row free without moving the other controls. */
+.specialists-stage[data-catalogue-card] {
+  .specialist-home-stats {
+    display: grid;
+    justify-items: end;
+    align-self: flex-start;
+    font-variation-settings: 'CRSV' 0, 'SHRP' 0;
+  }
+  .specialist-rating-slot { grid-row: 2; }
+  .specialist-home-tags, .specialist-marquee { min-height: 1lh; }
+  .specialist-home-header h3 { width: 100%; }
+}
+
+@media (width >= 960px) {
+  .specialists-stage[data-catalogue-card] {
+    .specialist-home-stats {
+      grid-template-rows: repeat(2, 4.583333cqw);
+      gap: 6.666667cqw;
+      font-size: .833333cqw;
+    }
+    .specialist-home-tags { font-variation-settings: 'CRSV' 0, 'SHRP' 0; }
+  }
+}
+
+@media (width < 960px) {
+  .specialists-stage[data-catalogue-card] {
+    .specialist-home-bottom { min-height: 36px; }
+    .specialist-home-stats { grid-template-rows: 16px minmax(16px, auto); justify-items: center; }
+    .specialist-video .glass-arrow { width: 46px; height: 46px; }
+    /* The mobile Figma blur is mirrored. Its first 1/8 stays sharp. */
+    .specialist-fade .progressive-blur-layer { top: 12.5%; }
+  }
+}
+
+.specialist-video[data-portrait] {
+  background: linear-gradient(135deg, var(--color-secondary-background), var(--color-primary-dark));
+}
+.specialist-video[data-portrait] .specialist-video-still {
+  left: 50%;
+  height: auto;
+}
+.specialist-video .glass-arrow:disabled { cursor: default; }

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useTrackpadSwipe } from '../../../shared/hooks/useTrackpadSwipe'
 import { useDesktop } from '../../../shared/hooks/useDesktop'
 import type { SpecialistProfile } from '../profiles'
@@ -15,7 +15,9 @@ async function prepare(profiles: SpecialistProfile[], index: number) {
   await image.decode().catch(() => undefined)
 }
 
-export function SpecialistCarousel({ home = false, profiles }: { home?: boolean; profiles: SpecialistProfile[] }) {
+export function SpecialistCarousel({ home = false, profiles, reviews }: {
+  home?: boolean; profiles: SpecialistProfile[]; reviews?: (id: string) => ReactNode
+}) {
   const desktop = useDesktop()
   const mobile = !desktop
   const paired = home && !mobile
@@ -49,10 +51,11 @@ export function SpecialistCarousel({ home = false, profiles }: { home?: boolean;
   useTrackpadSwipe(stage, step, count > 1)
 
   if (!count) return null
-  if (count === 1) return <SpecialistStage mobile={mobile} showcase={!home} desktopHome={home && desktop} stage={stage} profile={profiles[0]} />
+  const profile = at(profiles,index)
 
-  return <SpecialistStage mobile={mobile} showcase={!home} desktopHome={home && desktop} stage={stage} profile={at(profiles,index)} next={paired ? at(profiles,index + 1) : undefined}
-    advance={step}
+  return <SpecialistStage mobile={mobile} showcase={!home} desktopHome={home && desktop} stage={stage} profile={profile} next={paired && count > 1 ? at(profiles,index + 1) : undefined}
+    reviews={profile.id && reviews?.(profile.id)}
+    advance={count > 1 ? step : undefined}
     outgoing={previous === undefined ? undefined : {
       profile: at(profiles,previous), next: paired ? at(profiles,previous + 1) : undefined,
       finish: () => setSlide(current => current.index === index ? { index } : current),

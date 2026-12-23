@@ -5,12 +5,13 @@ export type Placement =
   | { kind: 'promo' | 'promoHero'; slug?: string; fallback?: boolean }
   | { kind: 'article'; fallback: boolean; videoFallback: boolean }
   | { kind: 'review'; index: number; count: number; video: boolean }
-  | { kind: 'cover' | 'still' | 'room' | 'referral' | 'bonus' }
+  | { kind: 'procedure' | 'cover' | 'still' | 'room' | 'referral' | 'bonus' }
 
 // Desktop design dimensions before the carousel applies perspective.
 export const frames = {
   service: ['Главная', 532, 683, 96],
   price: ['Прайс', 90, 90, 45],
+  procedure: ['Страница услуги', 992, 751, 88],
   serviceHero: ['Страница услуги', 1920, 775, 0],
   catalogue: ['Каталог услуг', 1920, 775, 0],
   promo: ['Центральная карточка', 658, 538, 64],
@@ -61,6 +62,7 @@ export function previewCopy(form: HTMLFormElement | null) {
 
 // Mobile sizes in the 390px viewport. Proportional desktop layouts keep their units.
 const phoneFrames: Partial<Record<View, [width: number, height: number, radius: number]>> = {
+  procedure: [390, 375, 0],
   serviceHero: [100 / .095, 800, 0],
   promo: [358, 365, 32],
   promoHero: [358, 530, 32],

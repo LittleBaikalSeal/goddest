@@ -1,6 +1,7 @@
 import { useEffect, type ReactNode } from 'react'
 import { useDesktop } from '../../shared/hooks/useDesktop'
-import { Booking } from '../../features/booking'
+import { InteriorLink } from '../../shared/ui/InteriorLink'
+import { Booking, bookingLink, bookingSectionEnabled } from '../../features/booking'
 import { Footer } from '../../features/footer'
 import { Header } from './Header'
 import './InteriorPage.css'
@@ -21,7 +22,10 @@ export function InteriorPage({ title, active, booking, layout, children }: Inter
     layout === 'promotion' || layout === 'reviews' || layout === 'contacts' || layout === 'articles' ||
     layout === 'article' || layout === 'jobs' || layout === 'jobs-list' || layout === 'loyalty' || layout === 'legal'
   ))
-  const hasBooking = !!booking && (booking !== 'mobile-only' || !desktop) && (booking !== 'desktop-only-decorated' || desktop)
+  const hasBooking = bookingSectionEnabled && !!booking && (booking !== 'mobile-only' || !desktop) && (booking !== 'desktop-only-decorated' || desktop)
+  const showMobileBookingLink = !desktop && !bookingSectionEnabled && (
+    layout === 'works' || layout === 'reviews' || layout === 'articles' || layout === 'contacts'
+  )
 
   useEffect(() => {
     document.title = `${title} — Богиня`
@@ -29,9 +33,14 @@ export function InteriorPage({ title, active, booking, layout, children }: Inter
 
   return (
     <div className="interior-page" data-layout={layout} data-catalogue={catalogue || undefined}>
-      <Header interior active={active} bookingHref={hasBooking ? '#booking' : '/#booking'} />
+      <Header interior active={active} bookingHref={bookingLink(hasBooking ? '' : '/')} />
       <main>
         {children}
+        {showMobileBookingLink && (
+          <InteriorLink href={bookingLink()} dark className="interior-button-fixed self-center w-(--mobile-content-width)">
+            Записаться
+          </InteriorLink>
+        )}
         {hasBooking && booking !== 'inline' && (
           <Booking decorated={booking === 'decorated' || booking === 'desktop-only-decorated' ||
             (booking === 'desktop-decorated' && desktop) || (booking === 'mobile-only' && catalogue)}

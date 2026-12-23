@@ -1,18 +1,6 @@
 import type { DrawBackdrop } from '../../../shared/ui/glass/glassLens'
-
-function drawCover(ctx: CanvasRenderingContext2D, image: HTMLImageElement, box: DOMRect) {
-  const scale = Math.max(box.width / image.naturalWidth, box.height / image.naturalHeight)
-  const width = image.naturalWidth * scale, height = image.naturalHeight * scale
-  ctx.drawImage(image, box.left + (box.width - width) / 2, box.top + (box.height - height) / 2, width, height)
-}
-
-export const drawVideoBackdrop: DrawBackdrop = (ctx, image) => {
-  if (!(image instanceof HTMLImageElement) || !image.complete || !image.naturalWidth) return
-  ctx.save()
-  ctx.filter = getComputedStyle(image).filter
-  drawCover(ctx, image, image.getBoundingClientRect())
-  ctx.restore()
-}
+import { drawCover } from '../../../shared/ui/glass/drawPhotoBackdrop'
+export { drawVideoBackdrop } from '../../../shared/ui/glass/drawPhotoBackdrop'
 
 export const drawArticleBackdrop: DrawBackdrop = (ctx, source, bounds) => {
   const cards = (source.matches('[data-article-photo]') ? [source] : [...source.querySelectorAll<HTMLElement>('[data-article-photo]')])

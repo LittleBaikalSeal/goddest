@@ -9,7 +9,7 @@
 .price-table li { display: flex; align-items: center; gap: clamp(8px, .8333vw, 16px); min-width: 0; }
 .price-table li > img { width: clamp(44px, 4.688vw, 90px); aspect-ratio: 1; object-fit: cover; border-radius: 50%; }
 .price-table-label { min-width: 0; flex: 1; }
-.price-table-label p { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: clamp(14px, .938vw, 18px); }
+.price-table-label p { overflow-wrap: anywhere; font-size: clamp(14px, .938vw, 18px); }
 .price-table-label small, .price-table del { color: #1f1f1f80; }
 .price-table-value { white-space: nowrap; font-size: clamp(13px, .938vw, 18px); }
 .price-table .interior-button { flex: none; }
@@ -21,7 +21,6 @@
 }
 @media (max-width: 540px) {
   .price-table li { display: grid; grid-template-columns: auto 1fr auto; }
-  .price-table-label p { white-space: normal; }
   .price-table li > a { grid-column: 2 / -1; justify-self: start; }
 }
 
@@ -63,7 +62,7 @@
   .service-prices[data-paginated] .price-table {
     margin: 0 var(--catalogue-inset);
     grid-auto-flow: column;
-    grid-template-rows: repeat(var(--price-rows), min(6.510417vw, 125px));
+    grid-template-rows: repeat(var(--price-rows), minmax(min(6.510417vw, 125px), auto));
     grid-auto-columns: minmax(0, 1fr);
   }
   .service-prices[data-paginated] .price-table:empty { display: none; }
@@ -85,7 +84,7 @@
 @media (min-width: 960px) {
   .service-prices[data-bonus] .catalogue-content { margin-inline: var(--page-gutter); }
   .service-prices[data-bonus] .price-table { margin-inline: 0; }
-  .service-prices[data-bonus] .price-table li { position: relative; border-bottom: 1px solid var(--color-secondary-gray); }
+  .service-prices[data-bonus] .price-table li { position: relative; }
   .service-prices[data-bonus] .price-table-value { color: black; }
   .service-prices[data-bonus] .price-table-label a::after { content: ''; position: absolute; inset: 0; }
   .service-prices[data-bonus] .interior-button { position: relative; }
@@ -125,7 +124,6 @@
     .price-table-label p {
       font-size: inherit;
       line-height: 20px;
-      white-space: nowrap;
     }
     .price-table-label small { display: contents; font: inherit; color: inherit; }
     .price-new { justify-self: start; }

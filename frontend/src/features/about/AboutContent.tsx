@@ -1,12 +1,14 @@
-import { useRef, type ReactNode, type RefObject } from 'react'
+import type { ReactNode } from 'react'
+import { isHttpUrl } from '../../shared/api/validation'
+import type { DrawBackdrop } from '../../shared/ui/glass/glassLens'
 import { GlassArrows } from '../../shared/ui/glass/GlassArrowButton'
 import { useCarouselDrag } from '../../shared/hooks/useCarouselDrag'
 import { ArrowIcon } from '../../shared/ui/ArrowLink'
 import { useDesktop } from '../../shared/hooks/useDesktop'
-import { diplomas } from './desktopData'
 import './AboutContent.css'
 
-export function AboutCarousel<T>({ items, label, className, renderSlide, stacked = false }: {
+export function AboutCarousel<T>({ items, label, className, renderSlide, stacked = false, drawBackdrop }: {
+  drawBackdrop?: DrawBackdrop
   stacked?: boolean; items: readonly T[]; label: string; className: string; renderSlide: (item: T, index: number) => ReactNode
 }) {
   const desktop = useDesktop()
@@ -40,19 +42,17 @@ export function AboutCarousel<T>({ items, label, className, renderSlide, stacked
       })}
     </div>
     {multiple && <div className="about-carousel-arrows glass-arrows-scaled">
-      <GlassArrows plain previousLabel={`Предыдущий слайд: ${label}`} nextLabel={`Следующий слайд: ${label}`} onMove={turn} />
+      <GlassArrows plain backgroundRef={drawBackdrop ? deck : undefined} drawBackdrop={drawBackdrop} previousLabel={`Предыдущий слайд: ${label}`} nextLabel={`Следующий слайд: ${label}`} onMove={turn} />
     </div>}
     <span className="sr-only" role="status">Слайд {wrap(active) + 1} из {items.length}</span>
   </div>
 }
 
-export function Diplomas() {
-  return <AboutCarousel items={diplomas} label="Дипломы специалистов" className="about-diplomas"
-    renderSlide={(item, index) => <a href={item.original} target="_blank" rel="noreferrer" draggable={false}
+export function Diplomas({ certificates }: { certificates: string[] }) {
+  return <AboutCarousel items={certificates} label="Дипломы специалистов" className="about-diplomas"
+    renderSlide={(src, index) => <a href={src} target="_blank" rel="noreferrer" draggable={false}
       aria-label={`Диплом ${index + 1} в полном разрешении`}>
-      {/* With object-fit: cover, 793em of height needs up to 1128em of source width. */}
-      <img src={item.src} srcSet={item.srcSet} sizes="(width < 960px) min(100vw, 550px), min(59vw, 1360px)" draggable={false}
-        alt={`Диплом ${index + 1}`} width={item.width} height={item.height} loading="lazy" decoding="async" />
+      <img src={src} draggable={false} alt={`Диплом ${index + 1}`} loading="lazy" decoding="async" />
     </a>} />
 }
 
@@ -63,22 +63,19 @@ export function EducationText() {
   </div>
 }
 
-export function CareHeading({ dialog }: { dialog?: RefObject<HTMLDialogElement | null> }) {
-  const localDialog = useRef<HTMLDialogElement>(null)
-  const shop = dialog ?? localDialog
+const shopUrl = import.meta.env.VITE_SHOP_URL
+const fallbackShop = isHttpUrl(shopUrl) && shopUrl.startsWith('https://') ? shopUrl : undefined
+
+// Only the desktop heading links to the shop itself. On mobile the action
+// belongs to the front product, including its explicit null URL.
+export function CareHeading({ productUrl: href = fallbackShop }: { productUrl?: string | null }) {
+  const label = <>Магазин <span><ArrowIcon /></span></>
   return <>
     <div>
       <h2>Долголетие - биохакинг</h2>
       <p>Собственное производство линейки качественных товаров для ежедневного пользования.</p>
     </div>
-    <button type="button" className="about-shop button-feedback button-feedback-dark" onClick={() => shop.current?.showModal()}>
-      Магазин <span><ArrowIcon /></span>
-    </button>
-    <dialog ref={shop} aria-labelledby="about-shop-title" className="m-auto rounded-3xl p-8 text-center normal-case backdrop:bg-black/50">
-      <h3 id="about-shop-title" className="text-2xl">Скоро! :)</h3>
-      <form method="dialog" className="mt-4">
-        <button className="interior-button interior-button-fixed button-feedback">Закрыть</button>
-      </form>
-    </dialog>
+    {href ? <a href={href} className="about-shop button-feedback button-feedback-dark">{label}</a> :
+      <button type="button" className="about-shop cursor-not-allowed" disabled title="Магазин пока недоступен">{label}</button>}
   </>
 }

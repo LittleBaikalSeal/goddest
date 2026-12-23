@@ -1,3 +1,4 @@
+import { bookingLink } from '../../booking'
 import { DetailHero } from '../../../shared/ui/DetailHero'
 import { InteriorLink } from '../../../shared/ui/InteriorLink'
 import { formatPoints, type BonusOffer } from '../../loyalty'
@@ -11,7 +12,7 @@ export function BonusServiceDetail({ service }: { service: BonusOffer }) {
         <p>{formatPoints(service.points)}</p>
         <div>
           <InteriorLink href="/loyalty">Система лояльности</InteriorLink>
-          <InteriorLink dark href="#booking">Записаться</InteriorLink>
+          <InteriorLink dark href={bookingLink()}>Записаться</InteriorLink>
         </div>
       </>}>
       {service.description && <p className="mt-4">{service.description}</p>}

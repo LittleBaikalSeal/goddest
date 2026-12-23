@@ -1,2 +1,3 @@
 export * from './catalogue'
-export { detailArtwork, slideArtwork } from './catalogueSlides'
+export { procedureImage } from './procedureImages'
+export { slideArtwork } from './catalogueSlides'

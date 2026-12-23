@@ -1,0 +1,147 @@
+.procedure-hero {
+  /* Transparent Figma exports include both 100px progressive layer blurs. */
+  background:
+    url('../assets/procedure-ribbon-top.png') right top / 28.83% auto no-repeat,
+    url('../assets/procedure-ribbon-bottom.png') left 48.26% bottom / 51.13% auto no-repeat,
+    var(--color-secondary-surface);
+  overflow-wrap: anywhere;
+}
+.procedure-hero:has(.detail-hero-media:empty) {
+  grid-template-columns: minmax(0, 1fr);
+  min-height: auto;
+}
+.procedure-hero .detail-hero-media:empty { display: none; }
+.procedure-photo {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+}
+.procedure-photo > img {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  object-fit: cover;
+}
+.procedure-photo .glass-arrow {
+  width: clamp(56px, 4.16667vw, 80px);
+  height: auto;
+  aspect-ratio: 1;
+  cursor: default;
+}
+.procedure-hero .detail-hero-copy h1 { max-width: calc(10em + 2px); }
+.procedure-hero .detail-hero-copy { gap: clamp(24px, 2.5vw, var(--spacing-figma-4xl)); }
+.procedure-reviews:not(:empty) { margin-top: var(--spacing-figma-l); }
+.procedure-hero .detail-hero-actions p {
+  margin-bottom: var(--spacing-figma-s);
+  font-size: clamp(22px, 1.458333vw, var(--text-figma-heder-h3));
+  line-height: calc(44 / 28);
+}
+.procedure-hero del {
+  margin-left: var(--spacing-figma-m);
+  font-size: var(--text-figma-heder-h5);
+  opacity: var(--figma-Opacity-hint);
+}
+.procedure-hero .interior-button:not(.interior-button-dark) { width: min(11.2vw, 215px); min-width: max-content; }
+.procedure-characteristics {
+  display: grid;
+  gap: var(--spacing-figma-l);
+  margin-top: clamp(32px, 3.33333vw, var(--spacing-figma-5xl));
+  font: var(--font-weight-figma-regular) clamp(14px, .8333vw, var(--text-figma-body-medium))/1.5 var(--font-figma-base), sans-serif;
+  overflow-wrap: anywhere;
+}
+.procedure-characteristics > div {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: var(--spacing-figma-m);
+}
+.procedure-characteristics dt {
+  max-width: 50%;
+  flex-shrink: 0;
+  color: color-mix(in srgb, var(--color-primary-dark) var(--figma-Opacity-secondary), transparent);
+}
+.procedure-characteristics dd { text-align: right; }
+.procedure-info > .info-row > summary .info-row-icon { filter: brightness(.12); }
+.procedure-info .info-row-details .info-row {
+  color: var(--color-primary-dark);
+  background: var(--color-secondary-background);
+}
+.procedure-info .info-row-details > p + .info-rows { margin-top: var(--spacing-figma-xl); }
+
+@media (width < 960px) {
+  #service-info.procedure-info > .info-row > .info-row-details {
+    opacity: 1;
+    > .info-rows { margin-inline: calc(-1 * var(--spacing-figma-m)); }
+    .info-row > summary { grid-template-columns: minmax(0, 1fr) 38px; padding-inline: var(--spacing-figma-s); }
+    .info-row-icon { display: none; }
+    .info-row-indicator { grid-column: 2; }
+  }
+  .procedure-mobile .service-catalogue { overflow: clip; }
+  .procedure-mobile .consultation-text { width: 100%; gap: var(--spacing-figma-m); }
+  .procedure-mobile .consultation-copy { font-size: var(--text-figma-body-medium); }
+  .procedure-mobile .consultation-art {
+    .service-hero-photo { height: min(375em, 100% - 88px); }
+    .consultation-fade, &::after { height: 190px; bottom: -34px; }
+  }
+  .procedure-mobile .procedure-photo > img {
+    mask-image:
+      linear-gradient(transparent, rgb(0 0 0 / 20%) 3%, black 12% 78%, transparent),
+      linear-gradient(to right, transparent, black var(--fade-edge, 0px), black calc(100% - var(--fade-edge, 0px)), transparent);
+    mask-composite: intersect;
+  }
+  .procedure-mobile .consultation-art::after {
+    background: linear-gradient(transparent, var(--color-secondary-background) 82%);
+  }
+  .procedure-mobile .consultation-card[data-no-photo] {
+    min-height: auto;
+    padding-bottom: 104px;
+  }
+  .procedure-mobile .consultation-card[data-no-photo] .consultation-art { display: none; }
+  .procedure-mobile .procedure-photo .glass-arrow img { position: static; width: 24px; height: 24px; }
+  .procedure-photo[data-crop="hair-removal"] > img { object-position: center bottom; }
+  .procedure-photo[data-crop="injections"] > img { object-position: center 62%; }
+  .procedure-photo[data-crop="hardware"] > img { object-position: 25% bottom; }
+  .procedure-photo[data-crop="trichology"] > img { object-position: 25% bottom; }
+  .procedure-photo[data-crop="skin-lesion-removal"] > img { object-position: 52% bottom; }
+  .procedure-photo:is([data-crop="hardware"], [data-crop="trichology"], [data-crop="skin-lesion-removal"]) > img {
+    height: 88%;
+    top: 0;
+  }
+  .info-rows.procedure-info { margin-top: calc(var(--spacing-figma-xl) - var(--page-gap)); }
+  .procedure-characteristics, .procedure-mobile > .interior-button {
+    width: var(--mobile-content-width);
+    margin: var(--spacing-figma-xl) auto 0;
+  }
+  .procedure-mobile > .interior-button { text-transform: uppercase; }
+}
+
+@media (568px < width < 960px) {
+  .procedure-mobile .procedure-photo { --fade-edge: 42px; }
+}
+
+@media (width < 440px) {
+  .procedure-characteristics > div {
+    flex-direction: column;
+    gap: var(--spacing-figma-xs);
+  }
+  .procedure-characteristics dt { max-width: 100%; }
+  .procedure-characteristics dd { text-align: left; }
+}
+
+@media (width >= 960px) {
+  /* The photo frames share the 992 × 751 mask, but have different focal points. */
+  .procedure-photo[data-crop="acne"] > img { width: 116.65%; object-position: center 49.3%; }
+  .procedure-photo[data-crop="injections"] > img { width: 104.13%; object-position: center 20.1%; }
+  .procedure-photo[data-crop="aesthetics"] > img { width: 113.91%; }
+  .procedure-photo[data-crop="hardware"] > img { width: 104.03%; object-position: center 82.9%; }
+  .procedure-photo:is([data-crop="skin-lesion-removal"], [data-crop="body-contouring"], [data-crop="spa"]) > img { width: 105.85%; }
+  .procedure-photo[data-crop="trichology"] > img { width: 115.625%; object-position: center 75.6%; }
+  .procedure-photo[data-crop="hair-removal"] > img { object-position: center 85.6%; }
+  .info-rows.procedure-info {
+    margin-top: calc(var(--spacing-figma-s) - var(--page-gap));
+    margin-inline: var(--page-gutter);
+    --catalogue-inset: min(2.08333vw, 40px);
+  }
+}

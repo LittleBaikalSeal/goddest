@@ -4,40 +4,18 @@ import { CatalogueIntro } from '../../shared/ui/PageHeading'
 import { Pagination } from '../../shared/ui/Pagination'
 import { CatalogueMessage, CatalogueToolbar } from '../../shared/ui/CatalogueToolbar'
 import { CategoryFilters } from '../../shared/ui/CategoryFilters'
-import { MobileCarousel } from '../../shared/ui/MobileCarousel'
+import { PublicationCards, Published } from './components/PublicationCards'
 import { BlurLayers } from '../../shared/ui/BlurLayers'
-import { PinnedArticle } from './components/Articles'
-import { useArticles, type Article, type Card } from './api'
-import dateIcon from './assets/clock.svg'
+import { croppedPortrait, PinnedArticle } from './components/Articles'
+import { useArticles, type Article } from './api'
 import arrow from '../../shared/assets/booking-arrow.svg'
-import left from './assets/ribbon-left.svg'
-import right from './assets/ribbon-desktop.webp'
+import wideCover from './assets/article-cover-desktop.webp'
+import acneCover from '../../shared/assets/acne-treatment.webp'
 import './ArticlePages.css'
 
 const description = 'Актуальные события нашей клиники'
 const articlePageSize = 4
 const sortLabels: Record<string, string> = { newest: 'Сначала новые', oldest: 'Сначала старые' }
-
-function Published({ date, today }: { date: string; today?: string }) {
-  const formatted = date.split('-').reverse().join('.')
-  return <time dateTime={date} className="publication-date flex items-center rounded-full">
-    <img src={dateIcon} alt="" />{formatted === today ? 'Сегодня' : formatted}
-  </time>
-}
-
-function PublicationLink({ item, mobile = false, today }: { item: Card; mobile?: boolean; today?: string }) {
-  return <a href={`/articles/${item.slug}`} draggable={mobile ? false : undefined}
-    className={mobile ? 'article-card' : 'publication relative isolate flex min-w-0 flex-col items-start justify-between overflow-hidden'}
-    data-pinned={(mobile && item.pinned) || undefined} data-active={mobile || undefined}>
-    <img className={mobile ? 'article-photo' : 'absolute -z-10 max-w-none'} src={item.image} alt="" loading="lazy" />
-    {!mobile && <div className="publication-fade" aria-hidden="true"><BlurLayers /></div>}
-    <Published date={item.published} today={today} />
-    <div className="article-card-copy">
-      <h3>{item.title}</h3>
-      <p>{item.description}</p>
-    </div>
-  </a>
-}
 
 export function ArticleList() {
   const desktop = useDesktop()
@@ -52,7 +30,6 @@ export function ArticleList() {
   const { feed, error } = useArticles('?' + params, query.trim() ? 200 : 0)
   const items = feed?.items ?? []
   const visible = desktop && !query.trim() ? items.filter(item => !item.pinned) : items
-  const today = new Date().toLocaleDateString('ru-RU')
   const pageCount = Math.max(1, Math.ceil((feed?.total ?? 0) / articlePageSize))
 
   function changeSort(value: string) {
@@ -74,11 +51,7 @@ export function ArticleList() {
         </label> : <CategoryFilters label="Сортировка" categories={Object.keys(sortLabels)}
           active={sort} getLabel={id => sortLabels[id]} onChange={changeSort} />}
       </CatalogueToolbar>
-      {desktop ? <div className="grid gap-3 grid-cols-2">
-        {visible.map(item => <PublicationLink key={item.id} item={item} today={today} />)}
-      </div> : <MobileCarousel key={params.toString()} items={visible} paginationLabel="Страницы статей">
-        {item => <PublicationLink item={item} mobile today={today} />}
-      </MobileCarousel>}
+      <PublicationCards key={params.toString()} desktop={desktop} items={visible} />
       {!visible.length && (!feed?.pinned || query.trim()) && <CatalogueMessage>
         {error ? 'Не удалось загрузить публикации.' : !feed ? 'Загрузка…' : query.trim() ? 'Статьи не найдены.' : 'Публикаций пока нет.'}
       </CatalogueMessage>}
@@ -88,41 +61,56 @@ export function ArticleList() {
   </>
 }
 
-export function ArticleDetail({ article }: { article: Article }) {
+// Only these imported revisions have matching design exports. An editor's replacement
+// must always win, including when the published media URL has the Pages prefix.
+const originalCard = '/2d4a2281-a49f-4da6-a2f9-e90bde3c19df/image/1.webp'
+const originalAcneCover = '/c4a08794-f5e1-4116-9fd5-2a1e0278197d/image/1.webp'
+
+function PublicationImage({ article, desktop }: { article: Article; desktop: boolean }) {
+  const cover = article.cover.endsWith(croppedPortrait) ? article.image : article.cover
+  const useWideCrop = desktop && cover === article.image && cover.endsWith(originalCard)
+  const hasLargeVariant = cover.endsWith(originalAcneCover)
+  return <img
+    className="publication-image"
+    data-card={!useWideCrop && cover === article.image}
+    src={useWideCrop ? wideCover : cover}
+    srcSet={hasLargeVariant ? `${cover} 1920w, ${acneCover} 2400w` : undefined}
+    sizes={hasLargeVariant ? '(max-width: 959px) 860px, 96vw' : undefined}
+    alt=""
+  />
+}
+
+export function ArticleDetail({ article, showNext = false }: { article: Article; showNext?: boolean }) {
   const desktop = useDesktop()
   const { author, sections, next } = article
   return <>
-    <CatalogueIntro spacious={!desktop} title="Новость" subtitle="Инфо"
+    <CatalogueIntro spacious={!desktop} title={desktop ? 'Новость' : 'Новости'} subtitle="Статьи"
       description={desktop ? description : 'Современные решения для вашей красоты'} />
-    <article className="article-banner articles overflow-hidden uppercase">
-      <div className="articles-body">
-        <header className="article-pinned publication-cover">
-          <div className="article-pinned-art">
-            {desktop && <>
-              <img className="article-pinned-ribbon article-pinned-ribbon--left" src={left} alt="" />
-              <img className="article-pinned-ribbon article-pinned-ribbon--right" src={right} alt="" />
-            </>}
-            <img className="publication-image" data-pinned={article.pinned} data-card={article.cover === article.image} src={article.cover} alt="" />
+    <article className="article-banner overflow-hidden uppercase">
+      <header className="publication-cover">
+        <div className="publication-hero">
+          <PublicationImage article={article} desktop={desktop} />
+          <div className="publication-fade" aria-hidden="true"><BlurLayers smooth /></div>
+          <Published date={article.published} />
+          <div className="publication-summary">
+            <h2>{article.title}</h2>
+            <p>{article.description}</p>
           </div>
-          <div className="article-pinned-fade" aria-hidden="true">{!desktop && <BlurLayers />}</div>
-          <div className="article-pinned-layout">
-            <Published date={article.published} />
-            <div className="article-pinned-side">
-              <h2>{article.title}</h2>
-              {!desktop && <p className="publication-description">{article.description}</p>}
-              {author && <div className="publication-author flex items-center rounded-full">
-                {author.portrait && <img className="rounded-full object-cover" src={author.portrait} alt="" />}
-                <div><small>Автор статьи</small><p>{author.name}</p><small>{author.specialty}</small></div>
-              </div>}
-            </div>
+        </div>
+        {author && <div className="publication-author flex items-center rounded-full">
+          {author.portrait && <img className="rounded-full object-cover" src={author.portrait} alt="" />}
+          <div>
+            <small>Автор статьи</small>
+            <p>{author.name}</p>
+            <small>{author.specialty}</small>
           </div>
-        </header>
-      </div>
+        </div>}
+      </header>
       <nav className="publication-row" aria-label="Содержание">
         <h2>Содержание</h2>
         <ol>{sections.map((section, index) => <li key={index}>
           <a className="flex items-center gap-3 py-4 hover:underline" href={`#section-${index + 1}`}>
-            <strong>{String(index + 1).padStart(2, '0')}</strong>
+            <strong className="type-button-large">{String(index + 1).padStart(2, '0')}</strong>
             <span className="flex-1 opacity-60">{section.title}</span><img src={arrow} alt="" />
           </a>
         </li>)}</ol>
@@ -140,7 +128,7 @@ export function ArticleDetail({ article }: { article: Article }) {
               </table>
             </div>
           })}
-          {index === sections.length - 1 && next &&
+          {showNext && index === sections.length - 1 && next &&
             <a className="flex items-center justify-between gap-3 hover:underline" href={`/articles/${next.slug}`}>
               {next.title}<img src={arrow} alt="" />
             </a>}

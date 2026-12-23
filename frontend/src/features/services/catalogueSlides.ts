@@ -32,15 +32,6 @@ export function slideArtwork(slug: string, image: string): Artwork[] | undefined
     return [{ image, frame: [649, -20, 1202, 794], crop: [-4.64, 0, 104.64, 100], mirror: true }]
 }
 
-export function detailArtwork(slug: string, image: string): Artwork[] | undefined {
-  if (slug === 'acne') return slideArtwork(slug, image)
-  // Figma 4932:35868 uses a different photograph and crop from the catalogue.
-  if (slug === 'trichology') return [{
-    image, frame: [622, -207, 1123, 1108], crop: [-26.011, 24.063, 98.655, 100],
-    rotation: -19.639, mirror: true,
-  }]
-}
-
 // Source data for the one-time import.
 const consultationDetails = {
   title: 'Интегративная консультация',

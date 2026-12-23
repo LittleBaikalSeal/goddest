@@ -5,7 +5,6 @@ const count = metals.length
 const indexOf = (value: number) => ((value % count) + count) % count
 const wrap = (distance: number) => indexOf(distance + count / 2) - count / 2
 const step = Math.PI / 16
-const span = .49
 
 export function mountCarousel(scene: HTMLElement, content: Program['cards']) {
   const cards = Array.from(scene.querySelectorAll<HTMLButtonElement>('.bonus-card'))
@@ -13,6 +12,7 @@ export function mountCarousel(scene: HTMLElement, content: Program['cards']) {
   const { signal } = controller
   const reduce = matchMedia('(prefers-reduced-motion: reduce)')
   const desktop = matchMedia('(min-width: 960px)')
+  const stepWidth = () => desktop.matches ? .49 : .615
   let position = 1
   let target = 1
   let zoom = 0
@@ -27,6 +27,8 @@ export function mountCarousel(scene: HTMLElement, content: Program['cards']) {
   function render() {
     const width = scene.clientWidth
     const height = scene.clientHeight
+    // The mobile centre is already full-size, with neighbouring cards outside the viewport.
+    const span = stepWidth()
     const radius = width * span / Math.sin(step)
     const selected = indexOf(Math.round(target))
 
@@ -36,14 +38,12 @@ export function mountCarousel(scene: HTMLElement, content: Program['cards']) {
       // Move the outer edge fully beyond the viewport before wrapping.
       const edge = Math.max(0, Math.abs(d) - 1)
       const x = radius * Math.sin(angle) + Math.sign(d) * edge ** 2 * width * .14
-      // The enlarged card already fits at the badge's 60% center.
-      const drop = i === selected ? (desktop.matches ? 0 : .075) : .22
+      const drop = desktop.matches ? (i === selected ? .075 : .22) : 0
       const y = radius * (1 - Math.cos(angle)) + height * zoom * drop
-      // Leave the mobile card inside the content gutters when flipped.
-      const scale = 1 + (i === selected ? (desktop.matches ? .49 : .18) * zoom : 0)
+      const scale = 1 + (i === selected && desktop.matches ? .49 * zoom : 0)
 
-      // Only the unframed mobile carousel uses asymmetric side positions.
-      const side = desktop.matches ? 0 : Math.sin(Math.PI * Math.min(Math.abs(d), 3 - 2 * Math.abs(d)) / 2) * (1 - zoom)
+      // The outer cards sit at different offsets in the unframed layout.
+      const side = desktop.matches ? Math.sin(Math.PI * Math.min(Math.abs(d), 3 - 2 * Math.abs(d)) / 2) * (1 - zoom) : 0
       const sideCenter = d < 0 ? 82 : 1785.3
       const offsetX = side * width * (sideCenter / 1856 - .5 - Math.sign(d) * span)
       const offsetY = side * (71 / 1856 * width - radius * (1 - Math.cos(step)))
@@ -97,6 +97,13 @@ export function mountCarousel(scene: HTMLElement, content: Program['cards']) {
     schedule()
   }
 
+  function toggle(card: HTMLButtonElement) {
+    stopWheel()
+    target += wrap(cards.indexOf(card) - target)
+    opened = !opened
+    schedule()
+  }
+
   scene.addEventListener('click', event => {
     if (suppress && event.detail) {
       suppress = false
@@ -105,19 +112,17 @@ export function mountCarousel(scene: HTMLElement, content: Program['cards']) {
     if (!(event.target instanceof Element) || event.target.closest('.bonus-arrows')) return
     const card = event.target.closest('button')
     if (!card) return close()
-    stopWheel()
-    target += wrap(cards.indexOf(card) - target)
-    opened = !opened
-    schedule()
+    toggle(card)
   }, { signal })
   document.addEventListener('click', event => {
     if (event.target instanceof Node && !scene.contains(event.target)) close()
   }, { signal })
 
   scene.addEventListener('pointerdown', event => {
-    if (event.button !== 0 || !event.isPrimary || opened ||
+    if (event.button !== 0 || !event.isPrimary ||
       (event.target instanceof Element && event.target.closest('.bonus-arrows'))) return
     suppress = false
+    if (opened && event.pointerType !== 'touch') return
     drag = { id: event.pointerId, x: event.clientX, start: position, moved: false, time: event.timeStamp, velocity: 0 }
   }, { signal })
   scene.addEventListener('pointermove', event => {
@@ -129,7 +134,7 @@ export function mountCarousel(scene: HTMLElement, content: Program['cards']) {
           drag.moved = true
           scene.setPointerCapture(event.pointerId)
         }
-        const next = drag.start - dx / (scene.clientWidth * span)
+        const next = drag.start - dx / (scene.clientWidth * stepWidth())
         const dt = Math.max(1, event.timeStamp - drag.time)
         drag.velocity += ((next - position) / dt - drag.velocity) * (1 - Math.exp(-dt / 40))
         drag.time = event.timeStamp
@@ -147,6 +152,14 @@ export function mountCarousel(scene: HTMLElement, content: Program['cards']) {
         ? drag.velocity * 160 * Math.exp(-(event.timeStamp - drag.time) / 65) : 0
       target = Math.round(position + Math.max(-2, Math.min(2, coast)))
       schedule()
+    } else if (event.type === 'pointerup' && event.pointerType === 'touch') {
+      // Browsers may discard the first synthetic click after a swipe. Handle
+      // the tap on release, and ignore its compatibility click if one arrives.
+      const card = event.target instanceof Element && event.target.closest('button')
+      if (card && cards.includes(card) && Math.abs(event.clientX - drag.x) < 6) {
+        suppress = true
+        toggle(card)
+      }
     }
     drag = null
   }

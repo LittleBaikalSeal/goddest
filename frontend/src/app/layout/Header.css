@@ -30,6 +30,11 @@
   }
 }
 
+@media (min-width: 1200px) and (max-width: 1399px) {
+  .hero-navigation .hero-nav-link { font-size: min(1.13vw, var(--text-figma-body-medium)); }
+  .hero-header > a:first-child { width: 13vw; }
+}
+
 @media (max-width: 1199px) {
   .hero-header {
     flex-wrap: wrap;
@@ -69,6 +74,8 @@
 }
 
 @media (max-width: 959px) {
+  .hero-header > a:first-child { min-width: 0; flex-shrink: 1; }
+  .hero-account img { width: 40px; }
   .hero-header {
     flex-wrap: nowrap;
     gap: 8px;
@@ -107,9 +114,20 @@
   }
 }
 
-@media (max-width: 390px) {
-  .hero-header > a:first-child { min-width: 0; flex-shrink: 1; }
+@media (max-width: 460px) {
   .hero-header-booking, .hero-menu-toggle { padding-inline: 8px; }
+  .hero-menu-toggle {
+    flex: none;
+    width: 40px;
+    font-size: 0;
+    padding: 0;
+  }
+  .hero-menu-toggle[aria-expanded=false] { background: url('./assets/menu.svg') center no-repeat; }
+  .hero-menu-toggle[aria-expanded=true]::before { content: '×'; font-size: 24px; }
+}
+
+@media (max-width: 359px) {
+  .hero-header-booking img { display: none; }
 }
 
 @media (hover: hover) {
@@ -121,6 +139,7 @@
 @media (max-width: 1199px) {
   .hero-header--interior .hero-navigation { background: #f0f1f3; border-color: #cccdcf; }
   .hero-header--interior .hero-menu-toggle { border-color: #1f1f1f99; }
+  .hero-header--interior .hero-menu-toggle[aria-expanded=false] { filter: brightness(.12); }
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -237,5 +256,4 @@
     width: var(--mobile-content-width);
     background: transparent;
   }
-  .interior-page[data-catalogue] .hero-menu-toggle[aria-expanded=false] { filter: brightness(.12); }
 }

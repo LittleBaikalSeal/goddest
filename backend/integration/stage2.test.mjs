@@ -22,7 +22,7 @@ const reject = (sql, code = '23514', values) => assert.rejects(query(sql, values
 
 test('schema, FK coverage, application grants and internal health', async () => {
   const count = await query("SELECT count(*) FROM pg_tables WHERE schemaname='public' AND tablename<>'pgmigrations'")
-  assert.equal(Number(count.rows[0].count), 30)
+  assert.equal(Number(count.rows[0].count), 34)
   const missing = await query(`SELECT conname FROM pg_constraint c
     WHERE contype='f' AND connamespace='public'::regnamespace
     AND NOT EXISTS (SELECT FROM pg_index i WHERE i.indrelid=c.conrelid

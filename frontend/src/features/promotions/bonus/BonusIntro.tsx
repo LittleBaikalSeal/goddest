@@ -1,6 +1,5 @@
 import { useLayoutEffect, useRef } from 'react'
 import { useDesktop } from '../../../shared/hooks/useDesktop'
-import { ArrowLink } from '../../../shared/ui/ArrowLink'
 import { GlassArrows } from '../../../shared/ui/glass/GlassArrowButton'
 import { CatalogueIntro } from '../../../shared/ui/PageHeading'
 import { SectionMarquee } from '../../../shared/ui/SectionMarquee'
@@ -10,11 +9,16 @@ import info from '../../../shared/assets/info.svg'
 import alert from '../../../shared/assets/alert.svg'
 import chevron from '../../../shared/assets/chevron-up.svg'
 import type { Program } from '../../loyalty'
+import { PortraitFade } from '../../loyalty/site'
 import { Gradient } from './Gradient'
 import { metals } from './cards'
 import { mountCarousel } from './carousel'
+import desktopReferral from './assets/referral.webp'
 import mobileReferral from './assets/referral-mobile.webp'
 import './BonusIntro.css'
+
+// Only the original imported photo has separate art-directed replacements.
+const originalReferral = '/2bcedca4-635d-4b12-84db-b9ef30bb22ea/image/1.webp'
 
 function CardCarousel({ cards }: Pick<Program, 'cards'>) {
   const desktop = useDesktop()
@@ -40,7 +44,10 @@ function CardCarousel({ cards }: Pick<Program, 'cards'>) {
           <span className="bonus-name">{card.name}</span>
         </span>
         <span className="bonus-face bonus-back">
-          <span className="bonus-terms">{card.condition}<br />Кэшбэк {card.cashback}</span>
+          <span className="bonus-terms">
+            <span className="bonus-cashback">Кэшбэк {card.cashback}</span>
+            <span>{card.condition}</span>
+          </span>
         </span>
       </span>
     </button>)}
@@ -54,19 +61,15 @@ function CardCarousel({ cards }: Pick<Program, 'cards'>) {
 export function BonusIntro({ program }: { program: Program }) {
   const desktop = useDesktop()
   const { referral } = program
+  const referralImage = program.image?.endsWith(originalReferral)
+    ? (desktop ? desktopReferral : mobileReferral)
+    : program.image
   const detailsIcon = desktop ? alert : info
   return <>
     <div className="bonus-intro">
       <CatalogueIntro spacious={!desktop} title={program.title} subtitle="Информация"
         description={desktop ? program.description : 'Современные решения для вашей красоты'} />
       <div className="bonus-badge">
-        <div className="bonus-badge-heading">
-          <h2>Виртуальные бонусные<br />карты сети «Богиня»</h2>
-          <div>
-            <p>{referral.title}</p>
-            <ArrowLink href="#booking">Записаться</ArrowLink>
-          </div>
-        </div>
         <CardCarousel cards={program.cards} />
       </div>
     </div>
@@ -74,14 +77,15 @@ export function BonusIntro({ program }: { program: Program }) {
       {desktop && <SectionMarquee centered title="Бонусы" subtitle="Подарки" />}
       <div className="catalogue-content info-rows info-rows--prominent info-rows--detail">
         <article className="bonus-referral">
-          {desktop && program.image && <img src={program.image} alt="" loading="lazy" />}
+          {desktop && referralImage && <img src={referralImage} alt="" loading="lazy" />}
           <span>{referral.period}</span>
-          <div>
+          <div className="bonus-referral-copy">
             <span>{referral.label}</span>
-            <h2>{referral.title}</h2>
-            {!desktop && <img src={mobileReferral} alt="" width="684" height="872" />}
+            <h2>{referral.title.replace(/ +(?=\d+ баллов)/iu, '  ')}</h2>
+            {!desktop && referralImage && <img src={referralImage} alt="" loading="lazy" width="684" height="872" />}
             <p className={desktop ? undefined : 'type-caption-regular'}>{referral.text}</p>
           </div>
+          {!desktop && referralImage && <PortraitFade />}
         </article>
         {program.details.map(({ title, text }, index) =>
           <InfoRow key={index} title={title} icon={index === 0 ? question : detailsIcon} indicator={chevron} summary={text}><p>{text}</p></InfoRow>)}

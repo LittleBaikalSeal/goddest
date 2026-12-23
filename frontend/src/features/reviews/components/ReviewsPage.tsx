@@ -2,7 +2,7 @@ import { matchesSearch, searchText, searchTerms } from '../../../../../shared/se
 import { useDesktop } from '../../../shared/hooks/useDesktop'
 import { useMemo, useRef, useState } from 'react'
 import { useCarouselDrag } from '../../../shared/hooks/useCarouselDrag'
-import { pinnedFirst, type Review } from '../data'
+import { averageRating, pinnedFirst, type Review } from '../data'
 import { useSpecialists } from '../../specialists/site'
 import { useCatalogue } from '../../services'
 import { CatalogueIntro } from '../../../shared/ui/PageHeading'
@@ -76,12 +76,14 @@ export function ReviewsPage() {
   const platforms = <div className="review-platform-stage interior-content" ref={deck} {...(!desktop && gestures)}>
     <ul className="review-platforms" aria-label="Площадки отзывов">
       {providers.map(({ name, href, logo, reviews }, index) => {
-        const rating = reviews?.length ? reviews.reduce((sum, review) => sum + review.rating, 0) / reviews.length : 4.7
+        const rating = reviews && averageRating(reviews)
         return <li key={name}>
           <a href={href} target="_blank" rel="noopener noreferrer" aria-label={`Отзывы о клинике на ${name} (новая вкладка)`}
             draggable={desktop} onFocus={() => deck.current?.style.setProperty('--platform-focus', String(index))}>
             <span className="platform-logo">{logo}</span>
-            <div className="platform-rating" title={reviews?.length ? 'Средняя оценка опубликованных отзывов' : 'Оценка из макета'}><span>{rating.toLocaleString('ru', { maximumFractionDigits: 1 })}</span><ReviewStars rating={rating} /></div>
+            {rating != null && <div className="platform-rating" title="Средняя оценка опубликованных отзывов">
+              <span>{rating.toLocaleString('ru', { minimumFractionDigits: 1 })}</span><ReviewStars rating={rating} />
+            </div>}
           </a>
         </li>
       })}

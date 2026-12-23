@@ -1,4 +1,6 @@
+import { bookingLink } from '../booking'
 import { useDesktop } from '../../shared/hooks/useDesktop'
+import { BlurLayers } from '../../shared/ui/BlurLayers'
 import { ArrowLink } from '../../shared/ui/ArrowLink'
 import { InteriorLink } from '../../shared/ui/InteriorLink'
 import { CatalogueIntro } from '../../shared/ui/PageHeading'
@@ -11,6 +13,7 @@ import './PromotionPages.css'
 
 function OfferHero({ offer, desktop }: { offer: Offer; desktop: boolean }) {
   const { combined, expires } = offer
+  const shade = <div className="offer-hero-shade" aria-hidden="true"><BlurLayers /></div>
   const artwork = <>
     {(desktop || combined) && <>
       <div className="offer-tree" />
@@ -24,8 +27,9 @@ function OfferHero({ offer, desktop }: { offer: Offer; desktop: boolean }) {
     <article className="promo-card">
       <img className="promo-glow" src={mobileGlow} alt="" />
       <div className="offer-artwork" data-combined={combined}>{artwork}</div>
+      {shade}
       <PromotionContent offer={offer} fullTitle>
-        <InteriorLink className="interior-button-fixed" href="#booking">Записаться</InteriorLink>
+        <InteriorLink className="interior-button-fixed" href={bookingLink()}>Записаться</InteriorLink>
       </PromotionContent>
     </article>
   )
@@ -33,6 +37,7 @@ function OfferHero({ offer, desktop }: { offer: Offer; desktop: boolean }) {
   return (
     <article className="offer-hero offer-hero--featured">
       {artwork}
+      {shade}
       <div className="offer-hero-copy">
         {expires && <time dateTime={expires}>До {expires.split('-').reverse().join('.')}</time>}
         <h2>{offer.title}</h2>
@@ -41,7 +46,7 @@ function OfferHero({ offer, desktop }: { offer: Offer; desktop: boolean }) {
       <div className="offer-hero-actions">
         {offer.amount !== null && <p>{rubles(offer.amount)} {offer.oldAmount !== null && <del>{rubles(offer.oldAmount)}</del>}</p>}
         <div>
-          <ArrowLink light href="#booking">Записаться</ArrowLink>
+          <ArrowLink light href={bookingLink()}>Записаться</ArrowLink>
         </div>
       </div>
     </article>

@@ -14,6 +14,7 @@ function isMedia(value: unknown, kind: ReviewMedia['kind']): value is ReviewMedi
 function isReview(value: unknown): value is PublicReview {
   return isRecord(value) && isText(value.id) && isText(value.author) &&
     (value.pinPosition == null || [1, 2, 3].some(position => position === value.pinPosition)) &&
+    (value.isDemo === undefined || typeof value.isDemo === 'boolean') &&
     typeof value.text === 'string' && isText(value.date) && typeof value.branch === 'string' &&
     typeof value.rating === 'number' && value.rating >= 1 && value.rating <= 5 &&
     (value.source === 'manual' || value.source === 'yandex' || value.source === '2gis') &&

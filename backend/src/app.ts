@@ -1,3 +1,5 @@
+import { productsRouter } from './features/products/router.js'
+import { equipmentRouter } from './features/equipment/router.js'
 import { articlesRouter } from './features/articles/router.js'
 import { promotionsRouter } from './features/promotions/router.js'
 import { loyaltyRouter } from './features/loyalty/router.js'
@@ -27,6 +29,8 @@ export function createApp(adminConfig: AdminConfig, frontendDist = defaultFronte
   app.use('/api/booking', createBookingRouter(createBookingSender(adminConfig), bookingOrigins))
   app.use('/api/admin', createAdminRouter(adminConfig, media))
   app.use('/api/v1/branches', branchRouter(media?.pool, false))
+  app.use('/api/v1/equipment', equipmentRouter(media?.pool, false))
+  app.use('/api/v1/products', productsRouter(media?.pool, false))
   app.use('/api/v1', specialistRouter(media?.pool, false))
   app.use('/api/v1/articles', articlesRouter(media?.pool, false))
   app.use('/api/v1/promotions', promotionsRouter(media?.pool, false))

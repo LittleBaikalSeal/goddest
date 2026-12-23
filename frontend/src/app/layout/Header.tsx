@@ -1,4 +1,7 @@
+import { accountUrl } from '../account'
+import account from './assets/account.svg'
 import { useState } from 'react'
+import { bookingLink } from '../../features/booking'
 import { useHeaderScroll } from './useHeaderScroll'
 import logo from './assets/logo-header.svg'
 import interiorLogo from './assets/logo-header-interior.svg'
@@ -16,7 +19,7 @@ const navigation = [
   ['Контакты', '/contacts'],
 ]
 
-export function Header({ interior = false, active, bookingHref = '#booking' }: {
+export function Header({ interior = false, active, bookingHref = bookingLink() }: {
   interior?: boolean; active?: string; bookingHref?: string
 }) {
   const [menuOpen, setMenuOpen] = useState(false)
@@ -59,10 +62,17 @@ export function Header({ interior = false, active, bookingHref = '#booking' }: {
         </ul>
       </nav>
 
-      <a href={bookingHref} className={`hero-header-booking button-feedback ${dark ? 'button-feedback-dark' : ''} flex h-14 shrink-0 items-center justify-center gap-4 rounded-full bg-white px-8 text-base font-semibold leading-5 tracking-[0.2px] uppercase text-primary-dark`}>
-        Записаться
-        <ArrowIcon light={dark} />
-      </a>
+      <div className="hero-header-actions flex shrink-0 items-center gap-2">
+        <a href={bookingHref} className={`hero-header-booking button-feedback ${dark ? 'button-feedback-dark' : ''} flex h-14 shrink-0 items-center justify-center gap-4 rounded-full bg-white px-8 text-base font-semibold leading-5 tracking-[0.2px] uppercase text-primary-dark`}>
+          Записаться
+          <ArrowIcon light={dark} />
+        </a>
+        <a href={accountUrl} role="link" aria-disabled={!accountUrl}
+          aria-label="Личный кабинет" title={accountUrl ? 'Личный кабинет' : 'Личный кабинет пока недоступен'}
+          className="hero-account rounded-full aria-disabled:cursor-not-allowed focus-visible:outline-2 focus-visible:outline-offset-4">
+          <img src={account} alt="" width="56" height="56" />
+        </a>
+      </div>
       {desktop && <div className="hero-header-fade" aria-hidden="true"><BlurLayers /></div>}
     </header>
   )

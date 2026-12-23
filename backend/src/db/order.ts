@@ -3,7 +3,7 @@ import type { PoolClient } from 'pg'
 import { ContentError } from '../content-errors.js'
 import { recordChange } from './audit.js'
 
-export async function saveOrder(db: PoolClient, table: 'services' | 'service_categories' | 'loyalty_offers' | 'promotions', input: unknown, actor: { actor: 'telegram' | 'development'; telegramId?: string; requestId: string }) {
+export async function saveOrder(db: PoolClient, table: 'services' | 'service_categories' | 'loyalty_offers' | 'promotions' | 'products', input: unknown, actor: { actor: 'telegram' | 'development'; telegramId?: string; requestId: string }) {
   const { rows } = z
     .strictObject({
       rows: z

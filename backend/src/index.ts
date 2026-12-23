@@ -39,8 +39,13 @@ function cleanup() {
     if (results.some(result => result.status === 'rejected')) logger.error('Ошибка очистки временных медиа')
   }).finally(() => { cleaning = undefined })
 }
-cleanup()
-const interval = setInterval(cleanup, 3_600_000).unref()
+let interval: NodeJS.Timeout | undefined
+if (infrastructure?.media.pauseCleanup) {
+  logger.warn('Локальная автоочистка медиа приостановлена')
+} else if (media) {
+  cleanup()
+  interval = setInterval(cleanup, 3_600_000).unref()
+}
 const controller = new AbortController()
 let processing: Promise<void> | undefined
 let videoRequested = false

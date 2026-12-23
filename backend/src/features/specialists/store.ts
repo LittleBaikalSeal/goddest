@@ -11,6 +11,8 @@ const offset = z.number().min(-100).max(100)
 const placement = z.strictObject({ x: offset, y: offset, scale: z.int().min(50).max(200) }).optional()
 export const person = z.strictObject({
   surname: text, given: text, description: z.string().trim().max(10000).regex(/^[^\0\p{Cs}]*$/u),
+  practiceStartYear: z.int().min(1900).refine(year => year <= new Date().getFullYear()).nullable().optional(),
+  isDoctor: z.boolean().optional(), diplomaIds: ids.max(100).optional(),
   portraitId: z.uuid().nullable(), videoAssetId: z.uuid().nullable(),
   portraitPlacements: z.strictObject({ primary: placement, secondary: placement, catalogue: placement }).optional(),
   portraitWidth: z.number().positive(), faceCenter: z.number().min(0).max(100),
@@ -29,16 +31,22 @@ export const filters = z.strictObject({
 export async function readPeople(db: Pool | PoolClient, admin: boolean, id?: string, f: z.infer<typeof filters> = {}) {
   const { rows } = await db.query(`SELECT s.id,s.surname,s.given,s.description,s.position,
     s.portrait_width::float8 AS "portraitWidth",s.face_center::float8 AS "faceCenter",s.home_portrait AS "homePortrait",
+    s.practice_start_year AS "practiceStartYear",s.is_doctor AS "isDoctor",
+    (s.practice_source IS NOT NULL) AS "approximateStart",
     s.portrait_placements AS "portraitPlacements",
     ARRAY(SELECT t.specialization_id FROM specialist_specializations t WHERE t.specialist_id=s.id ORDER BY t.position) AS "specializationIds",
     ARRAY(SELECT t.title FROM specialist_specializations l JOIN specializations t ON t.id=l.specialization_id
       WHERE l.specialist_id=s.id ORDER BY l.position) AS tags,
     ARRAY(SELECT l.branch_id FROM specialist_branches l JOIN branches b ON b.id=l.branch_id
       WHERE l.specialist_id=s.id AND ($1 OR b.status='published') ORDER BY l.position) AS "branchIds",
-    ${admin ? 's.status,s.revision,s.portrait_id AS "portraitId",v.asset_id AS "videoAssetId"' :
+    ${admin ? `s.status,s.revision,s.portrait_id AS "portraitId",v.asset_id AS "videoAssetId",
+    s.practice_source AS "practiceSource",
+    ARRAY(SELECT d.asset_id FROM specialist_diplomas d WHERE d.specialist_id=s.id ORDER BY d.position) AS "diplomaIds"` :
     `'/api/v1/media/specialists/'||s.id||'/'||s.portrait_id||'/portrait/1.webp' AS portrait,
+    ARRAY(SELECT '/api/v1/media/specialists/'||s.id||'/'||d.asset_id||'/image/1.webp'
+      FROM specialist_diplomas d WHERE d.specialist_id=s.id ORDER BY d.position) AS diplomas,
     '/api/v1/media/videos/'||v.id||'/'||v.asset_id||'/playback/1.mp4' AS video`}
-    FROM specialists s LEFT JOIN videos v ON v.id=s.video_id AND ($1 OR v.status='published')
+    FROM specialists s LEFT JOIN videos v ON v.id=s.video_id AND ($1 OR (v.status='published' AND v.published_at<=now()))
     WHERE ($1::boolean OR s.status='published') AND ($2::uuid IS NULL OR s.id=$2)
       AND ($3::text IS NULL OR s.status=$3)
       AND ($4::text IS NULL OR strpos(lower(s.surname||' '||s.given||' '||s.description),lower($4))>0)
@@ -82,6 +90,17 @@ export async function savePerson(db: PoolClient, id: string, data: z.infer<typeo
         WHERE s.id=$4 AND a.id IN (s.portrait_id,v.asset_id))) FOR UPDATE OF a`, [asset,profile,user,id])
     if (!checked.rowCount) throw new ContentError(422,'INVALID_MEDIA','Проверьте доступ и готовность файла.')
   }
+  if (data.diplomaIds?.length) {
+    const checked = await db.query(`SELECT a.id FROM media_assets a JOIN media_variants m ON m.asset_id=a.id
+      WHERE a.id=ANY($1::uuid[]) AND a.kind='image' AND a.state='ready'
+        AND m.profile='image' AND m.recipe=1 AND m.mime='image/webp'
+        AND (a.uploader_id IS NOT DISTINCT FROM $2 OR EXISTS (
+          SELECT FROM specialist_diplomas d WHERE d.specialist_id=$3 AND d.asset_id=a.id))
+      ORDER BY a.id FOR UPDATE OF a`, [data.diplomaIds,user,id])
+    if (checked.rowCount !== data.diplomaIds.length) {
+      throw new ContentError(422,'INVALID_MEDIA','Проверьте доступ и готовность дипломов.')
+    }
+  }
   // An uploaded clip belongs to this card. Its video row shares the card UUID.
   let video = null
   if (data.videoAssetId) {
@@ -95,18 +114,24 @@ export async function savePerson(db: PoolClient, id: string, data: z.infer<typeo
     }
   }
   const args = [id,data.surname,data.given,data.description,data.position,data.portraitWidth,data.faceCenter,
-    data.homePortrait,data.portraitId,video,data.portraitPlacements]
+    data.homePortrait,data.portraitId,video,data.portraitPlacements,data.practiceStartYear,data.isDoctor]
   await db.query(current
     ? `UPDATE specialists SET surname=$2,given=$3,description=$4,position=$5,portrait_width=$6,
       face_center=$7,home_portrait=$8,portrait_id=$9,video_id=$10,
-      portrait_placements=coalesce($11,portrait_placements) WHERE id=$1`
-    : `INSERT INTO specialists(id,surname,given,description,position,portrait_width,face_center,home_portrait,portrait_id,video_id,portrait_placements)
-      VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,coalesce($11,'{}'::jsonb))`, args)
+      portrait_placements=coalesce($11,portrait_placements),is_doctor=coalesce($13,is_doctor),
+      practice_source=CASE WHEN $14 AND practice_start_year IS DISTINCT FROM $12::smallint THEN NULL ELSE practice_source END,
+      practice_start_year=CASE WHEN $14 THEN $12::smallint ELSE practice_start_year END WHERE id=$1`
+    : `INSERT INTO specialists(id,surname,given,description,position,portrait_width,face_center,home_portrait,portrait_id,video_id,
+      portrait_placements,practice_start_year,is_doctor)
+      VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,coalesce($11,'{}'::jsonb),$12,coalesce($13,false))`,
+    current ? [...args,data.practiceStartYear !== undefined] : args)
   if (current?.video_id === id && !video) await db.query('DELETE FROM videos WHERE id=$1',[id])
   for (const [table,column,links] of [
     ['specialist_branches','branch_id',data.branchIds],
     ['specialist_specializations','specialization_id',data.specializationIds],
+    ['specialist_diplomas','asset_id',data.diplomaIds],
   ] as const) {
+    if (!links) continue
     if (current) await db.query(`DELETE FROM ${table} WHERE specialist_id=$1`,[id])
     if (links.length) await db.query(`INSERT INTO ${table}(specialist_id,${column},position)
       SELECT $1,item,ord-1 FROM unnest($2::uuid[]) WITH ORDINALITY AS links(item,ord)`,[id,links])

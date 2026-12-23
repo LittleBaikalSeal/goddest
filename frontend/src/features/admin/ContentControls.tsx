@@ -74,13 +74,20 @@ export function Actions({
   </div>
 }
 
-export function Photo({ label, id, change, placement }: { placement: Placement; label: string; id: string | null; change: (file?: File) => void }) {
-  const image = useAdminImage(id ? '/v1/media/' + id + '/image' : undefined)
+export function Photo({ label, id, change, placement, source }: {
+  placement: Placement
+  label: string
+  id: string | null
+  change: (file?: File) => void
+  source?: string
+}) {
+  const image = useAdminImage(id && !source ? '/v1/media/' + id + '/image' : undefined)
+  const src = source ?? image?.src
   return (
     <div className="grid gap-2">
       <MediaField placement={placement} label={label} onFiles={([file]) => change(file)} />
-      {image?.src && <img className="max-h-44 max-w-full rounded-xl" src={image.src} alt={label} />}
-      {image?.src && <EditImageButton placement={placement} src={image.src} change={change} />}
+      {src && <img className="max-h-44 max-w-full rounded-xl" src={src} alt={label} />}
+      {src && <EditImageButton placement={placement} src={src} change={change} />}
       {image?.error && <p role="alert">{image.error}</p>}
       {id && (
         <button className="work-button" type="button" onClick={() => change()}>

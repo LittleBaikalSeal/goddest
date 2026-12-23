@@ -15,4 +15,4 @@ export const pagePaths = {
 }
 
 export const pagePattern = new RegExp('^(?:' + Object.values(pagePaths).join('|') + ')/?$')
-export const detailPattern = /^\/(services|promotions|articles|jobs|loyalty)\/([a-z0-9]+(?:-[a-z0-9]+)*)\/?$/
+export const detailPattern = /^\/(services|specialists|equipment|promotions|articles|jobs|loyalty)\/([a-z0-9]+(?:-[a-z0-9]+)*)\/?$/

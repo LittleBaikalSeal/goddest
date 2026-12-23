@@ -24,6 +24,8 @@ test('specialist publication, media ownership, references, filtering and concurr
   const fields = {surname:'Фамилия',given:'Имя',description:'',portraitId:null,videoAssetId:null,homePortrait:null,
     position:0,faceCenter:50,portraitWidth:2,specializationIds:[tag.id],branchIds:[branch.id]}
   for (const invalid of [{surname:' '},{faceCenter:101},
+    {practiceStartYear:1899},{practiceStartYear:new Date().getFullYear()+1},{isDoctor:'true'},
+    {diplomaIds:[tag.id,tag.id]},{diplomaIds:[tag.id]},
     {portraitPlacements:{primary:{x:0,y:0,scale:500}}},
     {portraitPlacements:{catalogue:{x:0,y:-101,scale:100}}},
     {portraitPlacements:{unknown:{}}},{branchIds:[branch.id,branch.id]},{status:'published'}]) {
@@ -42,16 +44,34 @@ test('specialist publication, media ownership, references, filtering and concurr
     method:'POST',headers:{authorization:auth(1)},body:await sharp({create:{width:60,height:90,channels:4,background:'red'}}).png().toBuffer(),
   }),201)
   assert.deepEqual(created.portraitPlacements,{})
+  const diploma = await result(await fetch(origin+'/api/admin/v1/media?purpose=card',{
+    method:'POST',headers:{authorization:auth(1)},body:await sharp({create:{width:90,height:60,channels:4,background:'blue'}}).png().toBuffer(),
+  }),201)
+  const draft = {...fields,diplomaIds:[diploma.assetId],practiceStartYear:2000,isDoctor:true}
+  assert.equal((await admin(path,'PUT',draft,created,2)).status,422)
+  assert.equal((await admin(path,'PUT',{...draft,diplomaIds:[upload.assetId]},created)).status,422)
+  const linked = await result(await admin(path,'PUT',draft,created))
+  assert.deepEqual(linked.diplomaIds,draft.diplomaIds)
+  const diplomaUrl = '/api/v1/media/specialists/'+created.id+'/'+diploma.assetId+'/image/1.webp'
+  assert.equal((await fetch(origin+diplomaUrl)).status,404)
+  // Older clients omit the new fields. Saving a portrait must preserve the gallery and practice data.
   fields.portraitPlacements={secondary:{x:-7.5,y:2,scale:115}}
   fields.portraitId=upload.assetId
-  assert.equal((await admin(path,'PUT',fields,created,2)).status,422)
-  const edits = await Promise.all([1,2].map(()=>admin(path,'PUT',fields,created)))
+  assert.equal((await admin(path,'PUT',fields,linked,2)).status,422)
+  const edits = await Promise.all([1,2].map(()=>admin(path,'PUT',fields,linked)))
   assert.deepEqual(edits.map(r=>r.status).sort(),[200,412])
   const updated = await result(edits.find(r=>r.ok))
   const visible = await result(await publish(updated))
   const row = await result(await fetch(url))
   assert.deepEqual(row.portraitPlacements,fields.portraitPlacements)
   assert.deepEqual(row.tags,[tag.title])
+  assert.deepEqual(row.diplomas,[diplomaUrl])
+  assert.equal(row.practiceStartYear,2000)
+  assert.equal(row.isDoctor,true)
+  assert.equal(row.approximateStart,false)
+  assert.equal(row.practiceSource,undefined)
+  assert.equal(row.diplomaIds,undefined)
+  assert.equal((await fetch(origin+diplomaUrl)).status,200)
   assert.deepEqual(row.branchIds,[])
   assert.equal(row.revision,undefined)
   assert.equal((await fetch(origin+row.portrait)).status,200)
@@ -62,6 +82,7 @@ test('specialist publication, media ownership, references, filtering and concurr
   assert.equal((await admin(path,'PUT',{...fields,portraitId:null},visible)).status,422)
   assert.equal((await admin(path,'DELETE',undefined,visible)).status,204)
   assert.equal((await fetch(origin+row.portrait)).status,404)
+  assert.equal((await fetch(origin+diplomaUrl)).status,404)
   assert.equal((await admin('branches/'+branch.id,'DELETE',undefined,publishedBranch)).status,204)
   assert.equal((await admin('specializations/'+tag.id,'DELETE',undefined,tag)).status,204)
 })

@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, useState } from 'react'
-import { detailArtwork, slideArtwork } from '../services'
+import { slideArtwork } from '../services'
 import { PhotoViewport } from './PhotoControls'
 import { usePhotoGestures, type PhotoPosition } from './usePhotoGestures'
 import { frames, previewFrame, viewsFor, type Placement, type View, type previewCopy } from './photoPreview'
@@ -11,7 +11,7 @@ function ServiceArt({ placement }: { placement: Placement }) {
   if (placement.paired && placement.kind === 'serviceHero') return <>
     <div className="doctor"><canvas /></div><div className="client"><canvas /></div>
   </>
-  const art = placement.kind === 'service' ? slideArtwork(slug, '') : detailArtwork(slug, '')
+  const art = placement.kind === 'service' ? slideArtwork(slug, '') : undefined
   if (!art) return <div className="hero-photo"><canvas /></div>
   return art.map(({ frame: [x, y, w, h], mirror, rotation, crop }, i) =>
     <div key={i} style={{ left: x+'em', top: y+'em', width: w+'em', height: h+'em', scale: mirror ? '-1 1' : undefined }}>

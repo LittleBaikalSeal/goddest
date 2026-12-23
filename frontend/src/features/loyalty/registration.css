@@ -1,0 +1,89 @@
+.loyalty-registration {
+  --section-marquee-padding: var(--spacing-figma-4xl);
+}
+.loyalty-registration .catalogue-content { container-type: inline-size; }
+.registration-card {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: var(--color-secondary-surface);
+  text-transform: uppercase;
+}
+.registration-label {
+  align-self: flex-start;
+  border: 1px solid;
+  border-radius: var(--radius-figma-max);
+  opacity: var(--figma-Opacity-secondary);
+}
+.registration-card h2 { font-family: var(--font-figma-header), sans-serif; }
+.registration-card button:disabled { cursor: not-allowed; }
+.registration-portrait {
+  position: absolute;
+  z-index: -1;
+  pointer-events: none;
+}
+.registration-portrait img { width: 100%; }
+
+@media (width >= 960px) {
+  .loyalty-registration .catalogue-content { margin-top: var(--spacing-figma-4xl); }
+  .registration-card {
+    /* The desktop frame reserves 658 of its 1840px for the right column. */
+    font-size: calc(16 / 1840 * 100cqw);
+    min-height: 48.4375em;
+    padding: 4em 4em 4em 69.875em;
+    border-radius: 6em;
+    gap: 1.5em;
+  }
+  .registration-card::before, .registration-card::after {
+    content: '';
+    position: absolute;
+    z-index: -2;
+  }
+  .registration-card::before {
+    inset: 39.5625em auto auto -2.8125em;
+    width: 120em;
+    height: 16.8125em;
+    background: var(--color-secondary-background);
+    opacity: .43;
+    filter: blur(15.625em);
+  }
+  .registration-card::after {
+    inset: auto auto 0 0;
+    width: 72.4375em;
+    height: 36.25em;
+    background: url('./assets/registration-ribbon.webp') center / contain no-repeat;
+  }
+  .registration-label { padding: .5em 1em; line-height: 1.5; }
+  .registration-card h2 { font-size: 3em; line-height: calc(56 / 48); }
+  .registration-payment { margin-top: auto; margin-bottom: var(--spacing-figma-xs); }
+  .registration-portrait { top: .5625em; left: 11.3125em; width: 47.875em; }
+}
+
+@media (width < 960px) {
+  .registration-card {
+    min-height: 635px;
+    padding: var(--spacing-figma-xl);
+    border-radius: var(--radius-figma-2xl);
+  }
+  .registration-label {
+    margin-top: var(--spacing-figma-4xl);
+    padding: var(--spacing-figma-xs) var(--spacing-figma-s);
+    font-size: var(--text-figma-body-medium);
+    line-height: var(--leading-figma-body-medium);
+  }
+  .registration-card h2 {
+    margin-top: var(--spacing-figma-l2);
+    font-size: 20px;
+    line-height: 28px;
+  }
+  .registration-portrait {
+    position: relative;
+    flex: 1 0 365px;
+    margin: 10px calc(-1 * var(--spacing-figma-xl)) -80px;
+    overflow: hidden;
+  }
+  .registration-portrait img { position: absolute; width: min(88.1%, 302px); left: 50%; translate: -50%; }
+  .registration-payment { margin-bottom: var(--spacing-figma-l); }
+}

@@ -6,16 +6,10 @@
     width: min(100%, 568px);
     margin-inline: auto;
     font-size: min(calc(100vw / 390), calc(568px / 390));
-    height: 443em;
-    background: url('../../shared/assets/catalogue-wordmark-mobile.svg') center -76em / 100% auto no-repeat;
+    height: 457em;
+    background: url('../../shared/assets/catalogue-wordmark-mobile.svg') center -24em / 100% auto no-repeat;
   }
-  .about-mobile-team img { position: absolute; max-width: none; object-fit: cover; }
-  .about-mobile-team img:nth-of-type(1) { width: 265em; height: 361em; top: 47em; left: -65em; }
-  .about-mobile-team img:nth-of-type(2) { width: 261em; height: 373em; top: 35em; left: 230em; scale: -1 1; }
-  .about-mobile-team img:nth-of-type(3) { width: 231em; height: 412em; top: 1em; left: 68em; }
-  .about-mobile-team img:nth-of-type(4) { width: 289em; height: 354em; top: 168em; left: -37em; }
-  .about-mobile-team img:nth-of-type(5) { width: 262em; height: 387em; top: 168em; left: 200em; }
-  .about-mobile-team img:nth-of-type(6) { width: 253em; height: 379em; top: 184em; left: 73em; }
+  .about-mobile-team img { position: absolute; width: 100%; height: auto; top: -8em; }
   .about-fade {
     position: absolute;
     inset: auto -24px 0;
@@ -29,8 +23,8 @@
     inset: 0;
     background: linear-gradient(transparent, var(--color-secondary-background) var(--fade-end, 100%));
   }
-  .about-mobile-team .about-fade { height: 107em; --blur-max: 20em; }
-  .about-mobile-team .about-team-middle { bottom: 107em; height: 158em; --fade-end: 92.368%; }
+  .about-mobile-team .about-fade { inset-inline: 0; height: 89em; --blur-max: 20em; }
+  .about-mobile-team .about-fade > span { top: 12.5%; }
 
   .about-mobile-section {
     display: flex;
@@ -53,36 +47,58 @@
   .about-carousel-arrows .glass-arrow { width: 38px; height: 38px; padding: var(--spacing-figma-x0); }
   .about-carousel-arrows img { width: 24px; height: 24px; }
 
-  .about-mobile-equipment { height: 431px; }
+  .about-mobile-equipment .about-carousel-deck { display: grid; grid-template-columns: minmax(0, 1fr); }
+  .about-mobile-equipment .about-carousel-slide { position: relative; min-width: 0; grid-area: 1 / 1; }
   .about-mobile-equipment article {
-    height: 100%;
     padding-top: var(--spacing-figma-xl);
     display: flex;
     flex-direction: column;
     align-items: center;
     isolation: isolate;
+    min-height: 431px;
+    height: 100%;
     background: var(--color-secondary-background);
   }
+  .about-mobile-equipment article > div:last-of-type { width: 100%; }
   .about-mobile-equipment h2 { text-wrap: balance; }
   .about-mobile-equipment ul {
     display: flex;
     justify-content: space-between;
-    width: 100%;
     font-size: min(3.1vw, var(--text-figma-caption-regular));
     gap: var(--spacing-figma-xs);
+    flex-wrap: wrap;
   }
-  .about-mobile-equipment p { margin-top: auto; max-width: 294px; }
+  .about-mobile-equipment p {
+    margin-top: -32px;
+    max-width: 294px;
+    order: 2;
+    overflow-wrap: anywhere;
+  }
   .about-machine {
-    position: absolute;
-    z-index: -1;
-    inset: 90px 0 0;
+    position: relative;
+    order: 1;
+    flex: 1 0 295px;
+    width: min(100vw, 568px);
     overflow: clip;
-    margin-inline: calc((100% - min(100vw, 568px)) / 2);
-    background: var(--color-secondary-background);
+    mask-image:
+      linear-gradient(transparent, black 14% 80%, transparent),
+      linear-gradient(to right, transparent, black 4% 96%, transparent);
+    mask-composite: intersect;
+    z-index: -1;
   }
-  .about-machine img { width: 100%; height: 100%; object-fit: cover; object-position: 79% center; }
-  .about-machine:has(.about-laser) { top: 69px; }
-  .about-machine .about-laser { position: absolute; left: calc(50% - 236px); width: 657px; max-width: none; height: auto; }
+  .about-machine img {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    translate: -66% -44%;
+    width: min(155vw, 700px);
+    mask-image: linear-gradient(transparent, black 6% 82%, transparent);
+    max-width: none;
+    height: auto;
+  }
+  .about-machine[data-scene="cortexil"] img { translate: -62.5% -52%; }
+  .about-machine .about-laser { width: min(168vw, 657px); translate: -36% -45%; }
+  .about-carousel-deck .about-machine .about-laser { translate: -36% -49%; }
   .about-mobile-qualification { width: var(--mobile-content-width); position: relative; isolation: isolate; }
   .about-mobile-qualification::before {
     content: '';
@@ -132,6 +148,7 @@
   }
   .about-mobile-care h2 { font-size: min(5.2vw, 20px); }
   .about-mobile-care .about-shop { position: absolute; z-index: 1; bottom: 0; }
+  .about-products .about-fade { --blur-max: 10.55px; }
   .about-products {
     --glass-arrow-frame-inset: 0;
     width: calc(100% + 14px);
@@ -139,26 +156,28 @@
     max-width: 356px;
     aspect-ratio: 356 / 449;
   }
-  .about-products :is(.about-carousel-deck, .about-carousel-slide) { overflow: clip; }
-  .about-products .about-carousel-slide > img {
+  .about-products .about-carousel-deck { overflow: clip; }
+  .about-product {
     position: absolute;
-    bottom: 0;
-    width: 42.42%;
-    right: 50%;
-    height: auto;
+    inset: 0;
+    transform-origin: 50% 100%;
+    pointer-events: none;
   }
-  .about-products .about-carousel-slide > img + img {
-    width: 38.48%;
-    left: 55.62%;
+  .about-product img {
+    width: 42.42%;
+    height: 100%;
+    margin-inline: auto;
+    object-fit: contain;
+    object-position: center bottom;
   }
   .about-products .about-price {
     position: absolute;
     top: 16.7%;
-    left: 7px;
+    left: 23%;
     padding: var(--spacing-figma-xs) var(--spacing-figma-s);
     border-radius: var(--radius-figma-max);
     background: var(--color-primary-dark);
     color: var(--color-primary-white);
   }
-  .about-products .about-price + .about-price { top: 35.63%; left: auto; right: 0; }
+
 }
