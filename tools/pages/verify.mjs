@@ -35,6 +35,13 @@ if (process.argv.includes('--publish')) {
   assert(!snapshot.reviews.items.some(review => review.isDemo), 'Rebuild without test reviews before publishing')
 }
 assert(files.has(prefix + '.nojekyll'))
+const prices = new Set(snapshot.prices.items.map(row => row.id))
+assert.equal(prices.size, snapshot.prices.items.length)
+for (const service of snapshot.catalogue.services) {
+  const { items } = snapshot['services/' + service.slug + '/prices']
+  assert.equal(new Set(items.map(item => item.id)).size, items.length)
+  assert(items.every(item => prices.has(item.id) && !item.slug))
+}
 for (const [, path] of JSON.stringify(snapshot).matchAll(/"(\/goddess-demo\/media\/[^"]+)"/g)) {
   assert(files.has(path), 'Missing public media')
 }
@@ -44,10 +51,12 @@ const origin = 'http://127.0.0.1'
 const fileFor = path => path.endsWith('/') ? path + 'index.html' : path
 const browser = await chromium.launch()
 try {
-  const page = await browser.newPage({ serviceWorkers: 'block' })
+  const context = await browser.newContext({ serviceWorkers: 'block' })
+  let page = await context.newPage()
+  let visits = 0
   const errors = []
-  page.on('pageerror', error => errors.push(error.message))
-  await page.route('**/*', route => {
+  context.on('weberror', event => errors.push(event.error().message))
+  await context.route('**/*', route => {
     const url = new URL(route.request().url())
     if (url.origin !== origin) return route.abort()
     if (url.pathname === prefix + 'data.json' && url.searchParams.get('v') !== version) {
@@ -85,7 +94,14 @@ try {
     const next = snapshot[key].next
     if (next) assert(files.has(prefix + 'articles/' + next.slug + '/index.html'))
   }
+  // Release decoded images and WebGL resources between independent groups of pages.
   async function check(path) {
+    if (++visits % 6 === 0) {
+      const viewport = page.viewportSize()
+      await page.close()
+      page = await context.newPage()
+      await page.setViewportSize(viewport)
+    }
     await page.goto(origin + prefix + (path ? path + '/' : ''))
     await page.locator('main').waitFor({ state: 'attached', timeout: 5000 })
     const body = await page.locator('body').innerText()
@@ -97,8 +113,15 @@ try {
   }
   async function checkServiceReviews() {
     for (const service of snapshot.catalogue.services) {
-      if (!service.characteristics?.length) continue
       await check('services/' + service.slug)
+      const rows = snapshot['services/' + service.slug + '/prices'].items
+      if (rows.length) {
+        const price = page.locator('.service-prices .price-table li').first()
+        await price.waitFor({ timeout: 5000 })
+        assert.equal(await price.locator('.price-table-label p').textContent(), rows[0].title)
+        assert.equal(await price.locator('a,button').count(), 1)
+      }
+      if (!service.characteristics?.length) continue
       if (!await page.locator('.procedure-photo').count()) continue
       await page.locator('.procedure-photo > img').evaluate(image => image.decode())
       const items = snapshot.reviews.items.filter(review => review.serviceIds.includes(service.id))
@@ -208,6 +231,33 @@ try {
     await check('services/' + first.slug)
     await page.getByRole('button', { name: 'Следующая услуга', exact: true }).click({ timeout: 5000 })
     await page.waitForURL(origin + prefix + 'services/' + next.slug + '/', { timeout: 5000 })
+  }
+  // The working catalogue can be entirely opted out of the header. Exercise
+  // a real published branch in memory without modifying the exported files.
+  const priced = snapshot.catalogue.services.find(s => snapshot['services/' + s.slug + '/prices'].categories.length)
+  if (priced) {
+    const branch = snapshot['services/' + priced.slug + '/prices'].categories[0]
+    const fixture = structuredClone(snapshot)
+    Object.assign(fixture.catalogue.services.find(s => s.id === priced.id), {
+      menuPosition: 0, menuCategories: [{ id: branch.id, title: branch.title }],
+    })
+    await page.route('**/data.json?*', route => {
+      assert.equal(new URL(route.request().url()).searchParams.get('v'), version)
+      return route.fulfill({ json: fixture })
+    })
+    const address = origin + prefix + 'services/' + priced.slug + '/'
+    await page.goto(address + 'index.html')
+    const stamp = await page.evaluate(() => performance.timeOrigin)
+    await page.locator('.hero-menu-toggle').click()
+    await page.locator('button[aria-controls="mobile-services"]').click()
+    await page.locator('#mobile-services a[href="' + new URL(address).pathname + '"] + button').click()
+    await page.locator('#mobile-services a[href*="priceCategory=' + branch.id + '"]').first().click()
+    await page.waitForURL(address + '?priceCategory=' + branch.id + '#prices')
+    assert.equal(await page.evaluate(() => performance.timeOrigin), stamp)
+    const active = page.locator('#prices').getByRole('button', { name: branch.title, exact: true, pressed: true })
+    await active.first().waitFor({ timeout: 5000 })
+    await page.reload()
+    await active.first().waitFor({ timeout: 5000 })
   }
   assert.deepEqual(errors, [])
   console.log('Checked desktop and mobile, files:', files.size)

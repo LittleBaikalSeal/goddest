@@ -66,9 +66,9 @@ async function checkInteractions(page, path, width) {
   if (path === '/' && width === 390) {
     const toggle = page.locator('.hero-menu-toggle')
     await toggle.click()
-    await page.locator('#home-navigation').waitFor()
-    await toggle.click()
-    await page.locator('#home-navigation').waitFor({ state: 'hidden' })
+    await page.locator('dialog.header-mobile[open]').waitFor()
+    await page.getByRole('button', { name: 'Закрыть меню' }).click()
+    await page.locator('dialog.header-mobile[open]').waitFor({ state: 'hidden' })
   }
   if (path === '/reviews') {
     await page.locator('.review-open').first().click()

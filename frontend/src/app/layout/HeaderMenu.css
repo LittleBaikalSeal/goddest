@@ -1,0 +1,313 @@
+.header-services,
+.header-services-panel li,
+.header-mobile nav li {
+  position: relative;
+}
+
+.header-services-panel,
+.header-mobile {
+  border-radius: 42px;
+  color: var(--color-primary-dark);
+  font: var(--font-weight-figma-regular) var(--text-figma-body-medium)/var(--leading-figma-body-medium) var(--font-figma-base), sans-serif;
+  text-transform: uppercase;
+  overflow-wrap: anywhere;
+  box-shadow: inset 1px 1px 1px rgb(255 255 255 / 80%), inset -1px -1px 1px rgb(85 98 105 / 40%);
+  backdrop-filter: blur(8px) saturate(1.1);
+}
+
+@supports (backdrop-filter: url("#menu-rim")) {
+  .header-services-panel, .header-mobile {
+    backdrop-filter: blur(8px) url("#menu-rim");
+  }
+}
+
+.header-services-panel::before,
+.header-mobile::before {
+  content: '';
+  position: absolute;
+  inset: var(--spacing-figma-s);
+  background: var(--color-primary-white);
+  backdrop-filter: blur(20px);
+  border-radius: 36px;
+  pointer-events: none;
+}
+
+.header-services-panel a,
+.header-mobile nav a {
+  display: block;
+  opacity: .6;
+}
+
+.header-services-panel [data-selected] > a,
+.header-services:has(> button[aria-expanded=true]) > a,
+.header-mobile nav li:has(> button[aria-expanded=true]) > a,
+.header-mobile nav [aria-current],
+.header-services-panel a:is(:hover, :focus-visible),
+.header-mobile nav a:is(:hover, :focus-visible) {
+  opacity: 1;
+}
+
+.header-disclosure {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+
+.header-disclosure::after {
+  content: '';
+  width: 9px;
+  height: 9px;
+  border: solid currentColor;
+  border-width: 0 1.5px 1.5px 0;
+  rotate: 45deg;
+}
+
+.header-disclosure[aria-expanded=true]::after { rotate: 225deg; }
+
+.header-services-panel a:focus-visible,
+.header-mobile :focus-visible,
+.header-disclosure:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 1px;
+}
+
+@media (min-width: 1200px) {
+  .header-services > .header-disclosure {
+    right: 100%;
+    width: 28px;
+    height: 36px;
+    top: calc(50% - 18px);
+  }
+
+  .header-services-panel {
+    display: flex;
+    position: absolute;
+    top: calc(100% + var(--spacing-figma-m));
+    left: var(--spacing-figma-l);
+    max-height: calc(100dvh - var(--header-inset) - 72px);
+  }
+
+  /* Keep a continuous hit area between the link and the offset flyout. */
+  .header-services-panel::after {
+    content: '';
+    position: absolute;
+    top: calc(-1 * var(--spacing-figma-m));
+    left: calc(-1 * var(--spacing-figma-l));
+    right: 0;
+    height: calc(var(--spacing-figma-m) + var(--spacing-figma-xl));
+  }
+
+  .header-services-panel ul {
+    position: relative;
+    flex: none;
+    width: 334px;
+    padding: var(--spacing-figma-xl);
+    overflow: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+  }
+
+  .header-services-panel .header-categories {
+    border-left: 1px solid var(--color-secondary-background);
+    width: 306px;
+    padding-right: var(--spacing-figma-l2);
+  }
+
+  .header-services-panel li + li { margin-top: var(--spacing-figma-m); }
+  .header-services-panel .header-disclosure {
+    top: 0;
+    right: -20px;
+    width: 24px;
+    height: 24px;
+  }
+
+  .header-services-panel .header-disclosure::after { rotate: -45deg; }
+  .header-services:has(> button[aria-expanded=true]) > a { text-decoration: none; }
+}
+
+/* The pointer opens columns on hover. Expose the separate control to touch and keyboard users. */
+@media (min-width: 1200px) and (hover: hover) and (pointer: fine) {
+  .header-services .header-disclosure:not(:focus-visible, :hover) { opacity: 0; }
+}
+
+html:has(.header-mobile[open]) {
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+
+.header-mobile {
+  --side: var(--spacing-figma-2xl);
+  --bottom: max(var(--spacing-figma-xl), env(safe-area-inset-bottom));
+  position: fixed;
+  inset: 0;
+  height: 100dvh;
+  width: min(100%, 540px);
+  max-width: none;
+  max-height: none;
+  margin: auto;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  overflow: hidden;
+}
+
+.header-mobile[open] {
+  display: flex;
+  flex-direction: column;
+}
+
+.header-mobile::backdrop { background: transparent; }
+.header-mobile-top,
+.header-mobile-actions {
+  position: relative;
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-inline: var(--side);
+}
+
+.header-mobile-top {
+  backdrop-filter: blur(20px);
+  border-radius: var(--radius-figma-max);
+  padding-top: max(var(--spacing-figma-xl), env(safe-area-inset-top));
+  padding-bottom: var(--spacing-figma-xs);
+}
+
+.header-mobile-top button {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin-right: -6px;
+  cursor: pointer;
+}
+
+.header-mobile-top button::before,
+.header-mobile-top button::after {
+  content: '';
+  grid-area: 1 / 1;
+  background: currentColor;
+  height: 3px;
+  width: 25px;
+  border-radius: var(--radius-figma-max);
+  rotate: 45deg;
+}
+
+.header-mobile-top button::after { rotate: -45deg; }
+
+.header-mobile nav {
+  position: relative;
+  min-height: 0;
+  flex: 1;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: var(--spacing-figma-l) calc(var(--side) - var(--spacing-figma-s)) 72px;
+  scroll-padding: var(--spacing-figma-l) 0 72px;
+  margin-inline: var(--spacing-figma-s);
+  scrollbar-width: none;
+}
+
+.header-mobile nav::before {
+  content: '';
+  position: sticky;
+  display: block;
+  float: right;
+  width: 4px;
+  height: var(--thumb-height, 0);
+  top: 0;
+  margin-right: -15px;
+  transform: translateY(var(--thumb-y, 0));
+  background: rgb(31 31 31 / 20%);
+  border-radius: var(--radius-figma-max);
+  pointer-events: none;
+}
+
+.header-mobile nav > ul > li + li { margin-top: var(--spacing-figma-l); }
+.header-mobile nav li:has(> button) > a { margin-right: 28px; text-decoration: none; }
+.header-mobile nav li:has(> button[aria-expanded=true]) { padding-bottom: var(--spacing-figma-xs); }
+.header-mobile .header-disclosure {
+  right: -16px;
+  top: -6px;
+  height: 36px;
+  width: 44px;
+}
+
+.header-mobile nav ul ul {
+  position: relative;
+  margin-top: var(--spacing-figma-s);
+  padding-left: var(--spacing-figma-m);
+}
+
+.header-mobile nav ul ul::before {
+  content: '';
+  position: absolute;
+  inset: 6px auto 5px 1px;
+  width: 2px;
+  background: var(--color-secondary-gray);
+}
+
+.header-mobile nav ul ul li + li { margin-top: var(--spacing-figma-m); }
+.header-mobile nav ul ul > li:has(> button[aria-expanded=true]) { padding-left: var(--spacing-figma-xs); }
+.header-mobile nav .header-categories { margin-top: 10px; }
+
+.header-mobile-actions {
+  isolation: isolate;
+  gap: var(--spacing-figma-s);
+  padding-bottom: var(--bottom);
+}
+
+.header-mobile-actions > div {
+  --blur-max: 20px;
+  position: absolute;
+  height: calc(115px + var(--bottom));
+  inset: auto var(--spacing-figma-s) var(--spacing-figma-s);
+  border-radius: 36px;
+  overflow: hidden;
+  z-index: -1;
+  pointer-events: none;
+}
+
+.header-mobile-actions > div::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(transparent, var(--color-secondary-background) 92.368%);
+}
+
+.header-mobile-actions > a:first-of-type {
+  display: grid;
+  place-items: center;
+  height: 56px;
+  flex: 1;
+  border-radius: var(--radius-figma-max);
+  background: var(--color-primary-dark);
+  color: var(--color-primary-white);
+  font-weight: var(--font-weight-figma-semibold);
+  letter-spacing: var(--tracking-figma-button-large);
+}
+
+@media (max-height: 400px) {
+  .header-mobile-top { padding-top: max(10px, env(safe-area-inset-top)); }
+  .header-mobile-actions { --bottom: max(12px, env(safe-area-inset-bottom)); }
+  .header-mobile-actions > div { height: calc(76px + var(--bottom)); }
+}
+
+/* A backdrop-filter on an ancestor would isolate the flyout from the page.
+   Keep the same header blur on its own plane while the menu is visible. */
+@media (min-width: 1200px) {
+  .hero-header[data-floating=false]:has(.header-services-panel) {
+    backdrop-filter: none;
+  }
+
+  .hero-header[data-floating=false]:has(.header-services-panel)::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: inherit;
+    backdrop-filter: blur(20px);
+    pointer-events: none;
+  }
+}

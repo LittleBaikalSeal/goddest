@@ -9,8 +9,8 @@ const data = {}
 const pages = new Set(['', ...Object.values(pagePaths)])
 const media = new Set()
 const uuid = '[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}'
-const publicMedia = new RegExp('^/api/v1/media/(branches|reviews|works|specialists|services|products|promotions|loyalty|offers|articles|videos)/'
-  + uuid + '/' + uuid + '/(?:(?:image|work-preview|portrait)/1\\.webp|playback/1\\.mp4)$')
+const publicMedia = new RegExp('^/api/v1/media/(branches|reviews|works|specialists|services|prices|price-categories|products|promotions|loyalty|offers|articles|videos)/'
+  + uuid + '/' + uuid + '/(?:(?:image|thumb|work-preview|portrait)/1\\.webp|playback/1\\.mp4)$')
 
 async function get(path, mime) {
   const response = await fetch('http://127.0.0.1:3001' + path, {
@@ -36,7 +36,7 @@ async function load(key) {
   }
 }
 
-for (const name of ['articles', 'branches', 'catalogue', 'equipment', 'products', 'works', 'reviews', 'specialists', 'promotions', 'loyalty']) {
+for (const name of ['articles', 'branches', 'catalogue', 'prices', 'equipment', 'products', 'works', 'reviews', 'specialists', 'promotions', 'loyalty']) {
   await load(name)
 }
 const details = {
@@ -54,6 +54,7 @@ for (const [group, items] of Object.entries(details)) {
     if (group === 'services') {
       assert(new RegExp('^' + uuid + '$').test(id), 'Invalid service id')
       await load('works?serviceId=' + id)
+      await load('services/' + slug + '/prices')
     } else {
       await load((group === 'loyalty' ? 'loyalty/offers' : group) + '/' + slug)
     }
