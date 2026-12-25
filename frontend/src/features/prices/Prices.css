@@ -30,13 +30,10 @@
 
 .service-prices .price-table { text-transform: uppercase; }
 .service-prices .price-table-label { display: grid; gap: var(--spacing-figma-s); }
-.service-prices .price-table-label small { color: #1f1f1f66; font-size: clamp(12px, .8333vw, 16px); }
 .service-prices .price-table-value { margin-left: auto; }
 @media (min-width: 1051px) {
   .service-prices .price-table-label { max-width: 18.125vw; }
   .service-prices .price-table li { gap: min(.8333vw, 16px); }
-  .service-prices .price-table .interior-button { margin-left: min(1.25vw, 24px); }
-  .service-prices .price-table-label + .interior-button { margin-left: auto; }
 }
 .service-prices .catalogue-toolbar > [role="group"] { justify-content: safe center; }
 @media (max-width: 959px) {
@@ -53,32 +50,28 @@
 }
 .service-prices .catalogue-toolbar button:focus-visible { outline-offset: -4px; }
 
-@media (min-width: 1060px) {
-  .service-prices .price-table { margin-top: 0; }
-}
 .service-prices .section-marquee + .catalogue-content { margin-top: calc(var(--page-gap) / 2); }
 
 @media (min-width: 960px) {
-  .service-prices[data-paginated] .price-table {
+  .service-prices .price-table {
     margin: 0 var(--catalogue-inset);
     grid-auto-flow: column;
     grid-template-rows: repeat(var(--price-rows), minmax(min(6.510417vw, 125px), auto));
     grid-auto-columns: minmax(0, 1fr);
   }
-  .service-prices[data-paginated] .price-table:empty { display: none; }
-  .service-prices[data-paginated] .price-table li > img { width: min(4.635417vw, 89px); }
-  .service-prices[data-paginated] .price-table :is(.price-table-label p, .price-table-value, .price-new) {
+  .service-prices .price-table:empty { display: none; }
+  .service-prices .price-table li > img { width: min(4.635417vw, 89px); }
+  .service-prices .price-table :is(.price-table-label p, .price-table-value, .price-new) {
     font-size: clamp(12px, .833333vw, var(--text-figma-body-medium));
     line-height: var(--leading-figma-body-medium);
   }
-  .service-prices[data-paginated] .price-table-label small {
+  .service-prices .price-table-label small {
     color: rgb(31 31 31 / var(--figma-Opacity-hint));
     font: var(--font-weight-figma-medium) var(--text-figma-caption-regular)/var(--leading-figma-caption-regular) var(--font-figma-base), sans-serif;
     letter-spacing: var(--tracking-figma-caption-regular);
   }
-  .service-prices[data-paginated] .price-new { font-weight: var(--font-weight-figma-regular); }
-  .service-prices[data-paginated] .price-table .interior-button { margin-left: 0; }
-  .service-prices[data-paginated] .price-table-label + .interior-button { margin-left: auto; }
+  .service-prices .price-new { font-weight: var(--font-weight-figma-regular); }
+  .service-prices .price-table-label + .interior-button { margin-left: auto; }
 }
 
 @media (min-width: 960px) {
@@ -95,7 +88,7 @@
     .section-marquee { line-height: 64px; }
     .section-marquee + .catalogue-content { margin-top: var(--spacing-figma-xl); }
   }
-  .service-prices[data-paginated] {
+  .service-prices {
     .catalogue-toolbar { margin-bottom: var(--spacing-figma-4xl); }
     .price-table-label {
       gap: var(--spacing-figma-xs);

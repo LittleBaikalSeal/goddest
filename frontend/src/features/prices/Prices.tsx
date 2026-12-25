@@ -18,7 +18,8 @@ import './Prices.css'
 
 type PricesProps =
   | { mode: 'bonus'; offers: BonusOffer[]; data?: never; service?: never }
-  | { offers?: never; mode?: 'page' | 'catalogue' | 'procedure' | 'other'; data: Catalogue; service?: Service }
+  | { mode: 'procedure'; data: Catalogue; service: Service; offers?: never }
+  | { mode?: 'page' | 'catalogue'; data: Catalogue; service?: never; offers?: never }
 
 type Row = {
   id: string
@@ -30,38 +31,34 @@ type Row = {
   image?: string
 }
 
-function rows(data: Catalogue, service?: Service) {
-  return data.services
-    .filter((s) => s.id !== service?.id)
-    .map((s) => {
-      const value = priceText(s)
-      return {
-        categoryId: s.categoryId,
-        text: searchText(s.title, value, s.medicalCode),
-        id: s.id,
-        title: s.title,
-        value,
-        code: s.medicalCode,
-        oldPrice: rubles(s.oldAmount),
-        href: '/services/' + s.slug,
-        image: s.cardImage || undefined,
-      }
-    })
+function rows(data: Catalogue) {
+  return data.services.map((s) => {
+    const value = priceText(s)
+    return {
+      categoryId: s.categoryId,
+      text: searchText(s.title, value, s.medicalCode),
+      id: s.id,
+      title: s.title,
+      value,
+      code: s.medicalCode,
+      oldPrice: rubles(s.oldAmount),
+      href: '/services/' + s.slug,
+      image: s.cardImage || undefined,
+    }
+  })
 }
 
 export function Prices({ mode = 'page', data, service, offers }: PricesProps) {
   const bonus = mode === 'bonus'
   const procedure = mode === 'procedure'
-  const other = mode === 'other' || procedure || bonus
-  const catalogue = mode === 'catalogue' || other
+  const catalogue = mode !== 'page'
   const groups = data?.['service-categories'] ?? []
   const { query, terms, category, setCategory, setQuery } = useCatalogueSearch(service?.categoryId ?? groups[0]?.id ?? '')
-  const prices = useMemo(() => data ? rows(data, procedure ? undefined : service) : [], [data, service, procedure])
+  const prices = useMemo(() => data ? rows(data) : [], [data])
   const [page, setPage] = useState(1)
   const desktop = useDesktop()
   const mobileCatalogue = catalogue && !desktop
-  const pageSize = mobileCatalogue ? (other ? 4 : 3) : 8
-  const paginate = mobileCatalogue || (desktop && (mode === 'catalogue' || procedure || bonus))
+  const pageSize = mobileCatalogue ? (mode === 'catalogue' ? 3 : 4) : 8
   const matching: Row[] = offers
     ? offers.map(({ id, title, points, slug, medicalCode, image }) => ({
         id, title, value: formatPoints(points), href: '/loyalty/' + slug, code: medicalCode, image: image || undefined,
@@ -69,18 +66,17 @@ export function Prices({ mode = 'page', data, service, offers }: PricesProps) {
     : prices.filter(row => (!category || row.categoryId === category) && matchesSearch(row.text, terms))
   const pageCount = Math.max(1, Math.ceil(matching.length / pageSize))
   const currentPage = Math.min(page, pageCount)
-  const visible = paginate ? matching.slice((currentPage - 1) * pageSize, currentPage * pageSize) : matching
+  const visible = catalogue ? matching.slice((currentPage - 1) * pageSize, currentPage * pageSize) : matching
   return (
     <section
       className={catalogue ? 'service-prices' : undefined}
-      data-paginated={paginate || undefined}
       data-bonus={bonus || undefined}
       aria-label={bonus ? 'Услуги за баллы' : 'Цены'}
     >
       {procedure ? (
         <SectionMarquee title="Цены" subtitle="Прайс" centered />
-      ) : other && (desktop || bonus) ? (
-        <SectionMarquee title="Услуги" subtitle="Другие" centered={bonus} />
+      ) : bonus ? (
+        <SectionMarquee title="Услуги" subtitle="Другие" centered />
       ) : (
         !catalogue && <PageHeading title="Цены" subtitle="Инфо" />
       )}
@@ -109,7 +105,7 @@ export function Prices({ mode = 'page', data, service, offers }: PricesProps) {
         <ul
           className="price-table"
           style={{
-            '--price-rows': mobileCatalogue ? pageSize : paginate ? pageSize / 2 : Math.max(1, Math.ceil(visible.length / 2)),
+            '--price-rows': mobileCatalogue ? pageSize : catalogue ? pageSize / 2 : Math.max(1, Math.ceil(visible.length / 2)),
           } as CSSProperties}
         >
           {visible.map(({ id, title, value, code, oldPrice, href, image }) => (
@@ -151,7 +147,7 @@ export function Prices({ mode = 'page', data, service, offers }: PricesProps) {
           ))}
         </ul>
         {!matching.length && <CatalogueMessage>Услуги не найдены.</CatalogueMessage>}
-        {paginate && (
+        {catalogue && (
           <Pagination
             label="Страницы каталога"
             page={currentPage}

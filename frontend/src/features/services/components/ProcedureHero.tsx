@@ -8,7 +8,7 @@ import play from '../../../shared/assets/play-large.svg'
 import { bookingLink } from '../../booking'
 import { priceText, rubles, type Service } from '../catalogue'
 import { procedureImage } from '../procedureImages'
-import { ServiceCatalogueHero } from './ServiceCatalogueHero'
+import { ServiceHeroSlider } from './ServiceCatalogueHero'
 import './ProcedureHero.css'
 
 function ProcedurePhoto({ src, crop }: { src: string; crop?: string }) {
@@ -39,7 +39,7 @@ export function ProcedureHero({ service, reviews, onNavigate }: {
   const photo = artwork ?? service.heroImage
   const crop = artwork ? service.slug : undefined
   const media = photo ? <ProcedurePhoto src={photo} crop={crop} /> : null
-  const more = (service.description || service.details.length > 0) &&
+  const more = (service.description || service.summary || service.details.length > 0) &&
     <InteriorLink href="#service-info" onClick={showInfo}>Подробнее</InteriorLink>
   const characteristics = !!service.characteristics?.length && <dl className="procedure-characteristics uppercase">
     {service.characteristics.map(({ name, value }, i) => <div key={i}>
@@ -50,17 +50,17 @@ export function ProcedureHero({ service, reviews, onNavigate }: {
 
   if (!desktop) {
     return <div className="procedure-mobile">
-      <ServiceCatalogueHero
-        detail={{
+      <ServiceHeroSlider
+        mobile
+        active={{
           title: service.title,
           price,
+          oldPrice,
           code: service.medicalCode,
-          description: '',
           media,
           reviews,
         }}
-        compactTitle={service.title.length > 30}
-        onNavigate={onNavigate}
+        onMove={onNavigate}
       />
       {characteristics}
       {more}

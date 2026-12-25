@@ -38,7 +38,7 @@
   font-size: clamp(22px, 1.458333vw, var(--text-figma-heder-h3));
   line-height: calc(44 / 28);
 }
-.procedure-hero del {
+.procedure-hero del, .procedure-mobile del {
   margin-left: var(--spacing-figma-m);
   font-size: var(--text-figma-heder-h5);
   opacity: var(--figma-Opacity-hint);

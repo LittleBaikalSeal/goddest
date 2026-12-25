@@ -5,7 +5,7 @@ import type { InteriorPageProps } from './layout/InteriorPage'
 
 const pages: Record<string, () => Promise<InteriorPageProps>> = {
   [pagePaths.services]: async () => {
-    const { ServicesPage } = await import('./pages')
+    const { ServicesPage } = await import('./pages/ServicesPage')
     return { title: 'Услуги', active: 'Услуги', booking: 'decorated', layout: 'services', children: <ServicesPage data={await getCatalogue()} /> }
   },
   [pagePaths.works]: async () => {
@@ -91,7 +91,7 @@ async function resolveDetail(group: string, slug: string): Promise<InteriorPageP
     const data = await getCatalogue()
     const service = data.services.find(s=>s.slug===slug)
     if (service) {
-      const { ServicePage } = await import('./pages')
+      const { ServicePage } = await import('./pages/ServicePage')
       return {
         title: service.title, active: 'Услуги', booking: 'decorated', layout: 'service',
         children: <ServicePage data={data} service={service} />,

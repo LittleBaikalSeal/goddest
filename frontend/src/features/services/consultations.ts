@@ -1,16 +1,11 @@
 import { priceText, type Service } from './catalogue'
-import { procedureImage } from './procedureImages'
 import { slideArtwork, type CatalogueSlide } from './catalogueSlides'
 
 export { ProcedureHero } from './components/ProcedureHero'
 export { ServiceInfo } from './components/ServiceInfo'
 export { ServiceCatalogueHero } from './components/ServiceCatalogueHero'
 
-export function hasProcedureHero(service: Service) {
-  return !!procedureImage(service.slug)
-}
-
-export function serviceSlide(s: Service): CatalogueSlide {
+function serviceSlide(s: Service): CatalogueSlide {
   return {
     title: s.cardTitle || s.title,
     price: priceText(s),

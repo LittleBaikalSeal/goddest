@@ -7,7 +7,8 @@ const output = process.env.SERVICE_SCREEN_DIR
 if (output) await mkdir(output, { recursive: true })
 const slugs = ['acne', 'injections', 'aesthetics', 'hardware', 'skin-lesion-removal',
   'trichology', 'body-contouring', 'hair-removal', 'spa']
-const { services } = await (await fetch(new URL('/api/v1/catalogue', base))).json()
+const catalogue = await (await fetch(new URL('/api/v1/catalogue', base))).json()
+const { services } = catalogue
 const { items } = await (await fetch(new URL('/api/v1/reviews', base))).json()
 const browser = await chromium.launch({ args: ['--enable-unsafe-swiftshader'] })
 
@@ -148,7 +149,75 @@ async function checkRatingStates() {
   console.log('Empty, fractional rating and Russian plurals ok')
 }
 
+async function checkNewService() {
+  const page = await browser.newPage({ reducedMotion: 'reduce' })
+  page.setDefaultTimeout(10000)
+  const id = crypto.randomUUID()
+  const slug = 'test-' + crypto.randomUUID()
+  const photo = services.find(item => item.heroImage).heroImage
+  const service = {
+    ...services[0], id, slug, title: 'Новая услуга', cardTitle: 'Карточка', medicalCode: 'TEST.01',
+    defaultHero: false, pairedPortraits: false, heroImage: photo, amount: 125000, oldAmount: 150000,
+    summary: 'Краткое описание', description: 'Описание услуги', details: [{ title: 'Этапы', paragraphs: ['Первый этап'] }],
+    characteristics: [{ name: 'Время', value: '30 минут' }],
+  }
+  const review = {
+    id: 'test-review', author: 'Тест', date: '2026-01-02', source: 'manual', branch: '', branchId: null,
+    text: 'Тестовый отзыв', photos: [], serviceIds: [id], specialistIds: [], rating: 4.5,
+  }
+  const work = { id: 'work', categoryId: service.categoryId, category: 'Тест', title: 'Результат', before: photo, after: photo }
+  await page.route('**/api/v1/works?serviceId=' + id, route => route.fulfill({ json: { items: [work] } }))
+  for (const width of [390, 1920]) {
+    await page.setViewportSize({ width, height: 1080 })
+    const hero = page.locator(width === 390 ? '.procedure-mobile' : '.procedure-hero')
+    for (const [label, changes] of Object.entries({
+      full: {}, noPhoto: { heroImage: null }, noPrice: { amount: null, oldAmount: null },
+      noFields: { characteristics: [] }, noReviews: {}, summaryOnly: { description: '', details: [] },
+    })) {
+      const item = { ...service, ...changes }
+      const reviews = label === 'noReviews' ? [{ ...review, serviceIds: [services[0].id] }] : [review]
+      await page.route('**/api/v1/catalogue', route => route.fulfill({ json: { ...catalogue, services: [item, ...services] } }))
+      await page.route('**/api/v1/reviews', route => route.fulfill({ json: { items: reviews } }))
+      const loaded = page.waitForResponse('**/api/v1/reviews')
+      await page.goto(new URL('/services/' + slug, base).href)
+      await loaded
+      await page.locator('#works .before-after').first().waitFor()
+      assert.equal(await hero.locator('.detail-hero-copy h1, .consultation-text > h2').textContent(), item.title)
+      assert.equal(await hero.locator('.procedure-photo').count(), Number(!!item.heroImage))
+      if (item.heroImage) {
+        const image = hero.locator('.procedure-photo > img')
+        await image.evaluate(img => img.decode())
+        assert.equal(await image.getAttribute('src'), item.heroImage)
+      } else {
+        assert.equal(await hero.locator('.detail-hero-media:visible, .consultation-art:visible').count(), 0)
+      }
+      const price = hero.locator('.detail-hero-actions p, .consultation-price')
+      assert.equal(await price.count(), Number(item.amount !== null))
+      if (item.amount !== null) assert.match(await price.textContent(), /1 250 ₽.*1 500 ₽/)
+      assert.deepEqual(await hero.locator('dd').allTextContents(), item.characteristics.map(field => field.value))
+      assert.ok(await hero.getByRole('link', { name: 'Записаться' }).isVisible())
+      await hero.getByRole('link', { name: 'Подробнее' }).click()
+      await page.locator('#service-info.procedure-info > details[open]').waitFor()
+      const info = await page.locator('#service-info > details > .info-row-details').textContent()
+      assert.ok(info.includes(item.description || item.summary))
+      if (item.details.length) assert.ok(info.includes('Первый этап'))
+      const row = page.locator('.service-prices li').filter({ has: page.locator('a[href="/services/' + slug + '"]') })
+      assert.ok(await row.isVisible())
+      assert.equal(await row.locator('.price-table-value').count(), Number(item.amount !== null))
+      if (label !== 'noReviews') await hero.locator('.service-reviews').waitFor()
+      assert.equal(await hero.locator('.service-reviews').count(), Number(label !== 'noReviews'))
+      assert.equal(await page.locator('#reviews').count(), Number(label !== 'noReviews'))
+      assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false)
+      await page.unroute('**/api/v1/catalogue')
+      await page.unroute('**/api/v1/reviews')
+      console.log('New service', width, label, 'ok')
+    }
+  }
+  await page.close()
+}
+
 try {
+  await checkNewService()
   await checkRatingStates()
   await matrix([1920, 1280, 320, 390, 768])
 } finally {

@@ -27,10 +27,6 @@
 
 @media (width < 960px) {
   .service-questions .info-row-icon { filter: brightness(.12); }
-  #service-info > p {
-    margin-bottom: var(--spacing-figma-l);
-    font: var(--font-weight-figma-regular) var(--text-figma-body-medium)/var(--leading-figma-body-medium) var(--font-figma-base), sans-serif;
-  }
   :is(#service-info, .service-questions) {
     width: var(--mobile-content-width);
     margin-inline: auto;
