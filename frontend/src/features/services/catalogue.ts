@@ -9,7 +9,13 @@ export type Service = {
   categoryId: string
   medicalCode: string
   amount: number | null
-  oldAmount: number | null
+  oldAmount: null
+  priceFrom: boolean
+  homePosition: number | null
+  cataloguePosition: number | null
+  menuPosition: number | null
+  menuCategories: { id: string; title: string }[]
+  equipmentIds: string[]
   cardTitle: string
   summary: string
   description: string
@@ -62,18 +68,27 @@ export function useServices() {
   return useCatalogue().services
 }
 
-export function rubles(amount: number | null) {
-  if (amount === null) return undefined
+export function showcase(services: Service[], position: 'homePosition' | 'cataloguePosition' | 'menuPosition') {
+  return services
+    .filter(s => s[position] != null)
+    .sort((a, b) => (a[position] ?? 0) - (b[position] ?? 0) || a.id.localeCompare(b.id))
+}
+
+export function rubleAmount(amount: number) {
   const cents = String(amount % 100).padStart(2, '0')
   return (
     Math.floor(amount / 100)
       .toLocaleString('ru-RU')
       .replaceAll('\u00a0', ' ') +
-    (cents === '00' ? '' : ',' + cents) +
-    ' ₽'
+    (cents === '00' ? '' : ',' + cents)
   )
 }
 
-export function priceText(service: Pick<Service, 'amount'>) {
-  return rubles(service.amount)
+export function rubles(amount: number | null) {
+  return amount === null ? undefined : rubleAmount(amount) + ' ₽'
+}
+
+export function priceText(service: Pick<Service, 'amount' | 'priceFrom'>) {
+  if (service.amount === null) return undefined
+  return (service.priceFrom ? 'от ' : '') + rubles(service.amount)
 }

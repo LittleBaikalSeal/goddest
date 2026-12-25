@@ -1,12 +1,40 @@
 .service-catalogue { overflow: clip; }
-.consultation-hero { font-size: min(.052083333vw, 1px); max-width: 1920px; margin: auto; }
+.consultation-hero { font-size: min(.052083333vw, 1px); max-width: 1920px; margin: auto; touch-action: pan-y pinch-zoom; }
 .consultation-art img, .consultation-portraits > div { position: absolute; max-width: none; }
 .consultation-wordmark { width: 100%; top: 1em; }
-.consultation-ribbon { width: 795.2em; left: 138.5em; top: -151em; transform: rotate(-105deg) scaleY(-1); }
+.consultation-ribbon { position: absolute; width: 795.2em; height: 1206.79em; left: 138.5em; top: -151em; transform: rotate(-105deg) scaleY(-1); }
 .consultation-portraits { position: absolute; inset: 0; }
 .consultation-portraits > div { overflow: hidden; }
 .consultation-portraits :is(.consultation-doctor, .consultation-client) img { width: 252.23%; }
 .consultation-illustration img { width: 100%; height: 100%; object-fit: cover; }
+/* 5138:83737 includes transparent padding in the exported SVG. Reverse
+   its 100 → 0 gradient so the same masks also work for 5138:83781. */
+.consultation-ribbon {
+  --art-axis: 359.12deg;
+  --sharp: 29.12%;
+  --middle: 57.35%;
+  --soft: 85.58%;
+}
+.consultation-ribbon img { width: 100%; }
+.consultation-illustration[data-soft-edge] {
+  --art-axis: 124.316deg;
+  --sharp: 77.896%;
+  --middle: 83.39%;
+  --soft: 88.889%;
+  mask-image: linear-gradient(to left, transparent, black 17%);
+}
+.consultation-art :is(.art-sharp, .art-medium, .art-soft) { position: absolute; inset: 0; }
+.consultation-art .art-sharp {
+  mask-image: linear-gradient(var(--art-axis), black var(--sharp), transparent var(--middle));
+}
+.consultation-art .art-medium {
+  filter: blur(25em);
+  mask-image: linear-gradient(var(--art-axis), transparent var(--sharp), black var(--middle), transparent var(--soft));
+}
+.consultation-art .art-soft {
+  filter: blur(50em);
+  mask-image: linear-gradient(var(--art-axis), transparent var(--middle), black var(--soft));
+}
 .service-hero-photo {
   left: 716em; top: 0; width: 904em; height: 775em;
   border-radius: 64em;
@@ -26,16 +54,20 @@
 .consultation-text > h2, .consultation-text > p { overflow-wrap: anywhere; }
 .consultation-text > p, .consultation-code { font-size: max(12px, 16em); line-height: 1.5; }
 .consultation-text > p { margin-top: 2.5em; opacity: var(--figma-Opacity-secondary); }
-.consultation-code { position: absolute; right: 3.75%; top: 8.258%; opacity: var(--figma-Opacity-hint); }
+.consultation-code { max-width: 24%; overflow-wrap: anywhere; position: absolute; right: 3.75%; top: 8.258%; opacity: var(--figma-Opacity-hint); }
 .consultation-copy .consultation-book { margin-top: 2.5em; font-size: max(13px, 16em); }
-.consultation-controls { inset: 50% var(--glass-arrow-frame-inset) auto; transform: translateY(-50%); }
+.consultation-controls { inset: calc(50% - .5em) 72em auto; transform: translateY(-50%); }
 .consultation-controls .glass-arrow { width: max(44px, 80em); height: max(44px, 80em); }
+/* Keep the carousel's keyboard focus off the overlapping photo. */
+.service-catalogue[data-catalogue=true] .consultation-hero:focus-visible {
+  outline: none;
+  .glass-arrow { outline: 2px solid var(--color-primary-dark); outline-offset: 3px; }
+}
 @media (prefers-reduced-motion: no-preference) {
   .consultation-card { animation: consultation-enter .32s ease-out; }
   @keyframes consultation-enter { from { opacity: 0; } }
 }
 @media (min-width: 960px) {
-  .service-catalogue { container-type: inline-size; }
   .service-catalogue[data-catalogue="true"] .consultation-client {
     left: 1240em;
     mask-image: linear-gradient(black 60%, transparent 90%);
@@ -52,7 +84,13 @@
   }
   .consultation-client-crop { position: absolute; inset: 0; overflow: hidden; }
   /* Figma varies the blur across the lower 310px independently of the surface fade. */
-  .service-catalogue[data-catalogue="true"] .consultation-art::before {
+  .consultation-card[data-illustrated] .consultation-fade {
+    position: absolute;
+    inset: auto 0 0;
+    height: 310em;
+    --blur-max: 40em;
+  }
+  .service-catalogue[data-catalogue="true"] .consultation-card:not([data-illustrated]) .consultation-art::before {
     content: '';
     position: absolute;
     z-index: 1;
@@ -64,7 +102,6 @@
   .service-catalogue[data-catalogue="true"] .consultation-art::after {
     z-index: 1;
   }
-  .service-catalogue[data-catalogue="true"] .consultation-controls { top: calc(50% - .5em); }
   .service-catalogue[data-catalogue="true"] .consultation-copy .consultation-book img {
     width: 1.5em;
     height: 1.5em;
@@ -92,7 +129,6 @@
     .consultation-hero {
       margin-top: var(--spacing-figma-xl);
       font-size: 1px;
-      touch-action: pan-y pinch-zoom;
     }
     .consultation-card {
       display: flex;
@@ -100,6 +136,11 @@
       padding-top: 2px;
       min-height: 628px;
     }
+    .consultation-card[data-no-photo] {
+      min-height: auto;
+      padding-bottom: 104px;
+    }
+    .consultation-card[data-no-photo] .consultation-art { display: none; }
     .consultation-card::before {
       content: '';
       position: absolute;
@@ -122,8 +163,9 @@
       gap: 6px;
     }
     .consultation-copy > div { align-items: center; }
-    .consultation-text { display: flex; flex-direction: column; }
+    .consultation-text { display: flex; flex-direction: column; max-width: 100%; }
     .consultation-code {
+      max-width: 100%;
       position: static;
       order: -1;
       margin: 0 0 var(--spacing-figma-s);
@@ -195,6 +237,12 @@
     }
     .consultation-art::after {
       background: linear-gradient(transparent, var(--color-secondary-background) 92.368%);
+    }
+    .consultation-card[data-illustrated] {
+      .consultation-portraits { bottom: 0; height: min(100%, 503px); }
+      .consultation-illustration { font-size: min(100cqh / 916, 100cqw / 748); }
+      .consultation-illustration:not([data-soft-edge]) img { mask-image: linear-gradient(black 74%, transparent); }
+      .consultation-fade, .consultation-art::after { bottom: 0; height: 200px; }
     }
   }
 }

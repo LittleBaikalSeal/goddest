@@ -1,7 +1,7 @@
 import { LoyaltyRegistration } from '../../features/loyalty/site'
 import { accountUrl } from '../account'
 import type { Loyalty } from '../../features/loyalty'
-import { Prices } from '../../features/prices'
+import { Prices } from '../../features/prices/site'
 import { BonusIntro } from '../../features/promotions'
 import { Promotions } from '../../features/promotions/showcase'
 

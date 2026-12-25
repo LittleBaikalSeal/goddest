@@ -1,4 +1,4 @@
-import { priceText, type Service } from './catalogue'
+import { priceText, showcase, type Service } from './catalogue'
 import { slideArtwork, type CatalogueSlide } from './catalogueSlides'
 
 export { ProcedureHero } from './components/ProcedureHero'
@@ -7,23 +7,17 @@ export { ServiceCatalogueHero } from './components/ServiceCatalogueHero'
 
 function serviceSlide(s: Service): CatalogueSlide {
   return {
-    title: s.cardTitle || s.title,
+    id: s.id,
+    title: s.slug === 'acne' ? s.title : s.cardTitle || s.title,
     price: priceText(s),
     code: s.medicalCode,
-    href: '/services/' + s.slug,
+    artwork: slideArtwork(s.slug, s.cardImage),
     pairedPortraits: s.pairedPortraits,
-    photo: s.heroImage || undefined,
+    photo: s.heroImage || s.cardImage || undefined,
     description: s.summary || undefined,
   }
 }
 
 export function catalogueHeroSlides(services: Service[]) {
-  const mobileSlides = services.map(serviceSlide)
-  const slides = services.flatMap<CatalogueSlide>((service, index) => {
-    const item = mobileSlides[index]
-    const artwork = service.cardImage && slideArtwork(service.slug, service.cardImage)
-    if (service.slug === 'integrative') return artwork ? [item, { ...item, artwork }] : [item]
-    return artwork ? [{ ...item, artwork }] : []
-  })
-  return { slides: slides.length ? slides : mobileSlides, mobileSlides }
+  return { slides: showcase(services, 'cataloguePosition').map(serviceSlide) }
 }

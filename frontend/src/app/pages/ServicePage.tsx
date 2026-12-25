@@ -1,6 +1,8 @@
+import { Specialists } from '../../features/specialists/site'
+import { EquipmentCarousel } from '../../features/about'
 import { Articles } from '../../features/articles/showcase'
 import { ServiceReviews } from '../../features/reviews/showcase'
-import { Prices } from '../../features/prices'
+import { Prices } from '../../features/prices/site'
 import { Promotions } from '../../features/promotions/showcase'
 import { ServiceQuestions } from '../../features/services/site'
 import { Works } from '../../features/works/showcase'
@@ -22,8 +24,10 @@ export function ServicePage({ data, service }: { data: Catalogue; service: Servi
           <ProcedureHero reviews={rating} service={service} onNavigate={onNavigate} />
           <ServiceInfo slug={service.slug} description={service.description || service.summary} details={service.details} />
           <Works showcase serviceId={service.id} />
-          <Prices mode="procedure" data={data} service={service} />
+          <Prices mode="procedure" slug={service.slug} />
           <ServiceQuestions slug={service.slug} />
+          {!!service.equipmentIds.length && <EquipmentCarousel ids={service.equipmentIds} />}
+          {!!service.specialistIds.length && <Specialists ids={service.specialistIds} />}
           <Promotions mode="service" />
           <Articles variant="service" />
         </>

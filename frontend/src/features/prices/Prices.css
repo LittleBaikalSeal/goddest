@@ -1,3 +1,4 @@
+#prices, [data-price-target] { scroll-margin-top: clamp(88px, 10vw, 144px); }
 .price-table {
   display: grid;
   grid-template-rows: repeat(var(--price-rows, 5), auto);
@@ -6,12 +7,40 @@
   gap: var(--spacing-figma-xl) clamp(24px, 2.5vw, 48px);
   margin-top: clamp(32px, 3.333333vw, 64px);
 }
-.price-table li { display: flex; align-items: center; gap: clamp(8px, .8333vw, 16px); min-width: 0; }
-.price-table li > img { width: clamp(44px, 4.688vw, 90px); aspect-ratio: 1; object-fit: cover; border-radius: 50%; }
-.price-table-label { min-width: 0; flex: 1; }
+.price-table li { min-width: 0; align-self: center; }
+.price-table .price-row { display: flex; align-items: center; gap: clamp(8px, .8333vw, 16px); min-width: 0; }
+.price-table .price-row > img { flex: none; height: auto; width: clamp(44px, 4.688vw, 90px); aspect-ratio: 1; object-fit: cover; border-radius: 50%; }
+.price-table-label { min-width: 0; flex: 1; overflow-wrap: anywhere; }
+.price-table-label > span { display: block; }
+.price-description { text-transform: none; opacity: var(--figma-Opacity-secondary); }
+.price-meta { display: contents; }
+.price-new { margin-right: var(--spacing-figma-s); }
+.price-section {
+  margin-bottom: var(--spacing-figma-l);
+  font-size: var(--text-figma-body-large);
+  font-weight: var(--font-weight-figma-medium);
+  line-height: var(--leading-figma-body-large);
+  text-transform: none;
+  overflow-wrap: anywhere;
+}
+.price-section span { display: block; }
+@media (max-width: 1050px) {
+  .general-prices .price-section [data-continuation],
+  .general-prices .price-section:not(:has(span:not([data-continuation]))) { display: none; }
+}
+.price-section span + span {
+  margin-top: var(--spacing-figma-xs);
+  font-size: var(--text-figma-body-medium);
+  line-height: var(--leading-figma-body-medium);
+}
+:is(.general-prices, .service-prices) .catalogue-toolbar > [role=group] {
+  scrollbar-width: thin;
+}
+:is(.general-prices, .service-prices) .catalogue-toolbar button { max-width: none; }
 .price-table-label p { overflow-wrap: anywhere; font-size: clamp(14px, .938vw, 18px); }
 .price-table-label small, .price-table del { color: #1f1f1f80; }
-.price-table-value { white-space: nowrap; font-size: clamp(13px, .938vw, 18px); }
+.price-table-value { min-width: 0; max-width: 32%; overflow-wrap: anywhere; text-wrap: balance; text-align: right; font-size: clamp(13px, .938vw, 18px); }
+.price-table-value > span, .price-table-value del { display: inline-block; max-width: 100%; }
 .price-table .interior-button { flex: none; }
 @media (min-width: 960px) {
   .price-table .interior-button { min-width: 11em; }
@@ -20,12 +49,15 @@
   .price-table { grid-auto-flow: row; grid-template-rows: none; }
 }
 @media (max-width: 540px) {
-  .price-table li { display: grid; grid-template-columns: auto 1fr auto; }
-  .price-table li > a { grid-column: 2 / -1; justify-self: start; }
+  .general-prices .price-table .price-row { display: grid; grid-template-columns: auto minmax(0, 1fr); }
+  .general-prices .price-table-label { grid-column: 2; }
+  .general-prices .price-table-label:first-child { grid-column: 1 / -1; }
+  .general-prices .price-table-value { grid-column: 1 / -1; max-width: none; text-align: left; }
+  .general-prices .price-table .price-row > a { grid-column: 1 / -1; justify-self: start; }
 }
 
 @media (min-width: 1060px) {
-  .price-table li { min-height: min(6.510417vw, 125px); }
+  .price-table .price-row { min-height: min(6.510417vw, 125px); }
 }
 
 .service-prices .price-table { text-transform: uppercase; }
@@ -33,11 +65,11 @@
 .service-prices .price-table-value { margin-left: auto; }
 @media (min-width: 1051px) {
   .service-prices .price-table-label { max-width: 18.125vw; }
-  .service-prices .price-table li { gap: min(.8333vw, 16px); }
+  .service-prices .price-table .price-row { gap: min(.8333vw, 16px); }
 }
 .service-prices .catalogue-toolbar > [role="group"] { justify-content: safe center; }
 @media (max-width: 959px) {
-  .service-prices .catalogue-toolbar > [role="group"] {
+  :is(.service-prices, .general-prices) .catalogue-toolbar > [role="group"] {
     flex-wrap: nowrap;
     max-width: 100%;
     overflow-x: auto;
@@ -60,7 +92,7 @@
     grid-auto-columns: minmax(0, 1fr);
   }
   .service-prices .price-table:empty { display: none; }
-  .service-prices .price-table li > img { width: min(4.635417vw, 89px); }
+  .service-prices .price-table .price-row > img { width: min(4.635417vw, 89px); }
   .service-prices .price-table :is(.price-table-label p, .price-table-value, .price-new) {
     font-size: clamp(12px, .833333vw, var(--text-figma-body-medium));
     line-height: var(--leading-figma-body-medium);
@@ -71,13 +103,13 @@
     letter-spacing: var(--tracking-figma-caption-regular);
   }
   .service-prices .price-new { font-weight: var(--font-weight-figma-regular); }
-  .service-prices .price-table-label + .interior-button { margin-left: auto; }
+  .service-prices .price-table .price-row:not(:has(.price-table-value)) .interior-button { margin-left: auto; }
 }
 
 @media (min-width: 960px) {
   .service-prices[data-bonus] .catalogue-content { margin-inline: var(--page-gutter); }
   .service-prices[data-bonus] .price-table { margin-inline: 0; }
-  .service-prices[data-bonus] .price-table li { position: relative; }
+  .service-prices[data-bonus] .price-table .price-row { position: relative; }
   .service-prices[data-bonus] .price-table-value { color: black; }
   .service-prices[data-bonus] .price-table-label a::after { content: ''; position: absolute; inset: 0; }
   .service-prices[data-bonus] .interior-button { position: relative; }
@@ -101,36 +133,43 @@
       margin: 0;
     }
     .price-table:has(+ .pagination) { grid-template-rows: repeat(var(--price-rows), minmax(78px, auto)); }
-    .price-table li {
+    .price-table .price-row {
       display: grid;
       position: relative;
       grid-template-columns: 50px minmax(0, 1fr) 54px;
       gap: var(--spacing-figma-s);
-      padding-bottom: 28px;
     }
-    .price-table li > img { width: 50px; }
-    .price-table img[data-consultation] {
-      /* The 50px catalogue thumbnail crops the centre of a 95px-high photo. */
-      scale: 1.9;
-      clip-path: circle(calc(50% / 1.9));
+    .price-table .price-row > img { width: 50px; }
+    .price-table-label:first-child { grid-column: 1 / 3; }
+    .price-meta {
+      grid-column: 1 / -1;
+      grid-row: 2;
+      display: flex;
+      align-items: baseline;
+      flex-wrap: wrap;
+      gap: var(--spacing-figma-s);
+      overflow-wrap: anywhere;
     }
+    .price-meta:empty { display: none; }
     .price-table-label p {
       font-size: inherit;
       line-height: 20px;
     }
     .price-table-label small { display: contents; font: inherit; color: inherit; }
     .price-new { justify-self: start; }
-    .price-code { position: absolute; bottom: 0; left: 0; opacity: var(--figma-Opacity-hint); }
+    .price-code {
+      font: var(--font-weight-figma-medium) var(--text-figma-caption-regular)/var(--leading-figma-caption-regular) var(--font-figma-base), sans-serif;
+      opacity: var(--figma-Opacity-hint);
+    }
     .price-table-value {
-      position: absolute;
-      bottom: 0;
-      right: 0;
+      max-width: 100%;
       font-size: var(--text-figma-body-medium);
       line-height: var(--leading-figma-body-medium);
       color: black;
     }
     .price-book {
       grid-column: 3;
+      grid-row: 1;
       place-self: start end;
       display: grid;
       place-items: center;
@@ -139,5 +178,36 @@
       border-radius: 50%;
       background: var(--color-primary-dark);
     }
+  }
+}
+
+/* Below the full desktop artboard keep a long quote under the label instead
+   of squeezing the name, badge and medical code between the photo and CTA. */
+@media (960px <= width < 1280px) {
+  .price-table [data-price-id] .price-row {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    row-gap: var(--spacing-figma-xs);
+  }
+  .price-table [data-price-id] .price-row > img { grid-row: 1 / 3; }
+  .price-table [data-price-id] .price-row .price-table-label {
+    grid-column: 2;
+    max-width: none;
+    align-self: end;
+    font-size: var(--text-figma-caption-regular);
+  }
+  .price-table [data-price-id] .price-row .price-table-value {
+    grid-column: 2;
+    grid-row: 2;
+    align-self: start;
+    text-align: left;
+    max-width: 100%;
+    margin-left: 0;
+  }
+  .price-table [data-price-id] .price-row > .interior-button {
+    grid-column: 3;
+    grid-row: 1 / 3;
+    min-width: 0;
+    padding-inline: var(--spacing-figma-l);
   }
 }

@@ -7,7 +7,7 @@ import { ArrowLink } from '../../../shared/ui/ArrowLink'
 import { SectionActions } from '../../../shared/ui/SectionActions'
 import { SectionMarquee } from '../../../shared/ui/SectionMarquee'
 import { GlassArrows } from '../../../shared/ui/glass/GlassArrowButton'
-import { useServices } from '../catalogue'
+import { showcase, useServices } from '../catalogue'
 import { servicePose, serviceScroll, serviceScrollDistance, serviceProgress } from '../serviceMotion'
 import { drawServiceBackdrop } from './drawServiceBackdrop'
 import './Services.css'
@@ -16,14 +16,9 @@ type Card = { title: string; description: string; image: string; slug: string }
 
 export function Services() {
   const desktop = useDesktop()
-  const cards = useServices().flatMap(s=>{
-    if (!s.cardImage || ['integrative','acne','trichology'].includes(s.slug)) return []
-    return [{title:s.cardTitle||s.title,description:s.summary,image:s.cardImage,slug:s.slug}]
-  })
-  // The original six-face carousel repeats hair removal after the massage card.
-  const repeat = cards.find(c=>c.slug==='hair-removal')
-  const massage = cards.findIndex(c=>c.slug==='massage-ulyanovsk')
-  if (desktop && repeat && massage===cards.indexOf(repeat)+1) cards.splice(massage+1,0,repeat)
+  const cards = showcase(useServices(), 'homePosition').flatMap(s => s.cardImage
+    ? [{ title: s.cardTitle || s.title, description: s.summary, image: s.cardImage, slug: s.slug }]
+    : [])
   if (!cards.length) return null
   return (
     <section
@@ -57,10 +52,10 @@ function ServiceCarousel({ cards }: { cards: Card[] }) {
   const interactive = expanded
   const face = useRef<HTMLDivElement>(null)
   const activeCard = useRef<HTMLAnchorElement>(null)
-  const row = cards
-  const count = row.length
+  const count = cards.length
+  // Only the folded artwork has a sixth face. Stops always follow the administrator's list.
+  const faces = count === 5 && !expanded ? 6 : count
   const { fold, rockingTime } = serviceScroll(progress)
-  const origin = row.indexOf(cards[0])
   const [visibleSides, setVisibleSides] = useState(4)
   const { deck, position, step, gestures } = useCarouselDrag(interactive ? count : 0, width => {
     const stride = (face.current?.offsetWidth || 1) * 548 / 532
@@ -71,7 +66,7 @@ function ServiceCarousel({ cards }: { cards: Card[] }) {
   })
   const center = Math.round(position)
   const wrap = (index: number) => ((index % count) + count) % count
-  const selected = row[wrap(origin + center)]
+  const selected = cards[wrap(center)]
   const sides = count === 1 ? 0 : Math.max(visibleSides, Math.ceil(count / 2) + 1)
 
   useLayoutEffect(() => {
@@ -166,9 +161,9 @@ function ServiceCarousel({ cards }: { cards: Card[] }) {
                 const index = center + i - sides
                 const anchor = position + (center - position) * Math.min(1, fold / .08)
                 const offset = index - anchor
-                const service = row[wrap(origin + index)]
-                const nearestCopy = offset >= -count / 2 && offset < count / 2
-                const [x, y, z, angle] = servicePose(offset, count, nearestCopy ? fold : 0)
+                const service = cards[wrap(faces > count && index === center - 3 ? center + 1 : index)]
+                const nearestCopy = offset >= -faces / 2 && offset < faces / 2
+                const [x, y, z, angle] = servicePose(offset, faces, nearestCopy ? fold : 0)
                 return (
                   <a className="service-card" key={index}
                     ref={index === center ? activeCard : undefined}
@@ -189,7 +184,7 @@ function ServiceCarousel({ cards }: { cards: Card[] }) {
               })}
             </div>
           </div>
-          {row.length > 1 && <div className="services-row-controls glass-arrows-scaled" inert={!interactive}>
+          {count > 1 && <div className="services-row-controls glass-arrows-scaled" inert={!interactive}>
             <GlassArrows plain
               backgroundRef={deck} drawBackdrop={drawServiceBackdrop}
               previousLabel="Предыдущая услуга" nextLabel="Следующая услуга"

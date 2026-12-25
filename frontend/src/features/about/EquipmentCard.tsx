@@ -2,6 +2,7 @@ import { useRef } from 'react'
 import { usePolling } from '../../shared/hooks/usePolling'
 import { useDesktop } from '../../shared/hooks/useDesktop'
 import { BlurLayers } from '../../shared/ui/BlurLayers'
+import { SectionMarquee } from '../../shared/ui/SectionMarquee'
 import { CatalogueIntro } from '../../shared/ui/PageHeading'
 import { GlassArrows } from '../../shared/ui/glass/GlassArrowButton'
 import { AboutCarousel } from './AboutContent'
@@ -45,13 +46,21 @@ function EquipmentCard({ item, desktop, detail = false }: { item: Equipment; des
   </article>
 }
 
-export function EquipmentCarousel() {
+export function EquipmentCarousel({ ids }: { ids?: string[] }) {
   const desktop = useDesktop()
   const { items, error } = usePolling(getEquipment, 60_000)
   if (!items) return <p role="status">{error ? 'Не удалось загрузить аппараты.' : 'Загружаем аппараты…'}</p>
-  return <AboutCarousel stacked items={items} drawBackdrop={drawEquipmentBackdrop} label="Оборудование клиники"
+  const visible = ids ? items.filter(item => ids.includes(item.id)) : items
+  if (!visible.length) return null
+  const carousel = <AboutCarousel stacked items={visible} drawBackdrop={drawEquipmentBackdrop} label="Оборудование клиники"
     className={desktop ? 'about-equipment about-frame' : 'about-mobile-equipment'}
     renderSlide={item => <EquipmentCard item={item} desktop={desktop} />} />
+  if (!ids) return carousel
+  return <section className={desktop ? 'about-desktop about-desktop-section' : 'about-mobile-section'}
+    aria-label="Аппараты для услуги">
+    <SectionMarquee centered title="Аппараты" subtitle="Клиника" />
+    {carousel}
+  </section>
 }
 
 export function EquipmentHero({ item, items }: { item: Equipment; items: Equipment[] }) {

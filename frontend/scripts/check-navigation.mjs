@@ -6,9 +6,9 @@ const browser = await chromium.launch({ args: ['--enable-unsafe-swiftshader'] })
 const image = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100"/>')
 const massage = {
   slug: 'massage-ulyanovsk', id: 'm', categoryId: 'c', title: 'Массаж в Ульяновске', cardTitle: 'Массаж',
-  amount: null, oldAmount: null, summary: 'Описание массажа', cardImage: image, details: [],
+  amount: null, oldAmount: null, homePosition: 0, equipmentIds: [], specialistIds: [], summary: 'Описание массажа', cardImage: image, details: [],
 }
-const consultation = { ...massage, slug: 'massage', id: 'other', title: 'Консультация массажиста' }
+const consultation = { ...massage, homePosition: null, slug: 'massage', id: 'other', title: 'Консультация массажиста' }
 const schedule = start => Object.fromEntries(Array.from({ length: 7 }, (_, index) => [index + 1, [[start, '20:00']]]))
 const branch = {
   id: 'one', slug: 'ablukova', address: 'Клиника 1', phone: '+70000000000', hours: schedule('10:00'),
@@ -37,6 +37,7 @@ async function check(width) {
       await pending
       return route.fulfill({ json: { services, 'service-categories': [{ id: 'c', title: 'Категория' }] } })
     }
+    if (path === 'prices' || path.endsWith('/prices')) return route.fulfill({ json: { categories: [], items: [] } })
     if (path === 'branches') return route.fulfill({ json: { items: branches } })
     if (path === 'articles/test') return route.fulfill({ json: article })
     if (path === 'articles') return route.fulfill({ json: { items: [article], pinned: null, total: 1 } })
@@ -62,8 +63,13 @@ async function check(width) {
   await inViewport('#service-info')
   await page.locator('#service-info > details[open]').waitFor()
   services = [consultation]
+  await go('/services/massage')
+  await page.getByRole('heading', { name: consultation.title, exact: true }).waitFor()
+  assert.equal(await link.count(), 0)
+  const catalogue = page.waitForResponse('**/api/v1/catalogue')
   await go('/prices')
-  await page.getByText(consultation.title, { exact: true }).first().waitFor()
+  await catalogue
+  await page.getByText('Прайс пока пуст.').waitFor()
   assert.equal(await link.count(), 0)
   services = [massage, consultation]
 

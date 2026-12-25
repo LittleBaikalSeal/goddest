@@ -1,11 +1,10 @@
-import { Prices } from '../../features/prices'
+import { Prices } from '../../features/prices/site'
 import { Promotions } from '../../features/promotions/showcase'
-import type { Catalogue } from '../../features/services'
 
-export function PricesPage({ data }: { data: Catalogue }) {
+export function PricesPage() {
   return (
     <>
-      <Prices data={data} />
+      <Prices />
       <div className="interior-section empty:hidden">
         <Promotions />
       </div>

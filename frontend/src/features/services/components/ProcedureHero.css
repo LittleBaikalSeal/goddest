@@ -94,11 +94,6 @@
   .procedure-mobile .consultation-art::after {
     background: linear-gradient(transparent, var(--color-secondary-background) 82%);
   }
-  .procedure-mobile .consultation-card[data-no-photo] {
-    min-height: auto;
-    padding-bottom: 104px;
-  }
-  .procedure-mobile .consultation-card[data-no-photo] .consultation-art { display: none; }
   .procedure-mobile .procedure-photo .glass-arrow img { position: static; width: 24px; height: 24px; }
   .procedure-photo[data-crop="hair-removal"] > img { object-position: center bottom; }
   .procedure-photo[data-crop="injections"] > img { object-position: center 62%; }

@@ -18,7 +18,7 @@ const pages: Record<string, () => Promise<InteriorPageProps>> = {
   },
   [pagePaths.prices]: async () => {
     const { PricesPage } = await import('./pages/PricesPage')
-    return { title: 'Цены', active: 'Цены', booking: 'decorated', children: <PricesPage data={await getCatalogue()} /> }
+    return { title: 'Цены', active: 'Цены', booking: 'decorated', children: <PricesPage /> }
   },
   [pagePaths.promotions]: async () => {
     const { PromotionsPage } = await import('../features/promotions')

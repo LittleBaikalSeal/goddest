@@ -6,7 +6,7 @@ import { GlassIconButton } from '../../../shared/ui/glass/GlassIconButton'
 import { drawVideoBackdrop } from '../../../shared/ui/glass/drawPhotoBackdrop'
 import play from '../../../shared/assets/play-large.svg'
 import { bookingLink } from '../../booking'
-import { priceText, rubles, type Service } from '../catalogue'
+import { priceText, type Service } from '../catalogue'
 import { procedureImage } from '../procedureImages'
 import { ServiceHeroSlider } from './ServiceCatalogueHero'
 import './ProcedureHero.css'
@@ -34,7 +34,6 @@ export function ProcedureHero({ service, reviews, onNavigate }: {
 }) {
   const desktop = useDesktop()
   const price = priceText(service)
-  const oldPrice = rubles(service.oldAmount)
   const artwork = service.defaultHero && service.heroImage ? procedureImage(service.slug) : undefined
   const photo = artwork ?? service.heroImage
   const crop = artwork ? service.slug : undefined
@@ -55,7 +54,6 @@ export function ProcedureHero({ service, reviews, onNavigate }: {
         active={{
           title: service.title,
           price,
-          oldPrice,
           code: service.medicalCode,
           media,
           reviews,
@@ -70,7 +68,7 @@ export function ProcedureHero({ service, reviews, onNavigate }: {
   return <section className="interior-content uppercase" aria-label="Услуга">
     <DetailHero title={service.title} className="procedure-hero" media={media}
       actions={<>
-        {price && <p>{price}{oldPrice && <del>{oldPrice}</del>}</p>}
+        {price && <p>{price}</p>}
         <div>
           {more}
           <InteriorLink dark href={bookingLink()}>Записаться</InteriorLink>

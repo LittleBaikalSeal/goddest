@@ -188,7 +188,7 @@ async function checkNewService() {
   const photo = services.find(item => item.heroImage).heroImage
   const service = {
     ...services[0], id, slug, title: 'Новая услуга', cardTitle: 'Карточка', medicalCode: 'TEST.01',
-    defaultHero: false, pairedPortraits: false, heroImage: photo, amount: 125000, oldAmount: 150000,
+    defaultHero: false, pairedPortraits: false, heroImage: photo, amount: 125000, oldAmount: null, priceFrom: false,
     summary: 'Краткое описание', description: 'Описание услуги', details: [{ title: 'Этапы', paragraphs: ['Первый этап'] }],
     characteristics: [{ name: 'Время', value: '30 минут' }],
   }
@@ -206,6 +206,16 @@ async function checkNewService() {
       noFields: { characteristics: [] }, noReviews: {}, summaryOnly: { description: '', details: [] },
     })) {
       const item = { ...service, ...changes }
+      const category = { id: crypto.randomUUID(), position: 0, parentId: null, title: 'Отдельный прайс' }
+      const pricesPath = '**/api/v1/services/' + slug + '/prices'
+      const tariff = {
+        id: crypto.randomUUID(), title: 'Тариф для проверки', description: '', medicalCode: 'TEST.01',
+        durationMin: 30, isNew: true, image: null, position: 0,
+        placements: [{ categoryId: category.id, position: 0 }],
+        priceKind: item.amount === null ? 'unspecified' : 'fixed',
+        options: item.amount === null ? [] : [{ amount: item.amount, amountMax: null, oldAmount: 150000, label: '' }],
+      }
+      await page.route(pricesPath, route => route.fulfill({ json: { categories: [category], items: [tariff] } }))
       const reviews = label === 'noReviews' ? [{ ...review, serviceIds: [services[0].id] }] : [review]
       await page.route('**/api/v1/catalogue', route => route.fulfill({ json: { ...catalogue, services: [item, ...services] } }))
       await page.route('**/api/v1/reviews', route => route.fulfill({ json: { items: reviews } }))
@@ -224,7 +234,7 @@ async function checkNewService() {
       }
       const price = hero.locator('.detail-hero-actions p, .consultation-price')
       assert.equal(await price.count(), Number(item.amount !== null))
-      if (item.amount !== null) assert.match(await price.textContent(), /1 250 ₽.*1 500 ₽/)
+      if (item.amount !== null) assert.equal(await price.textContent(), '1 250 ₽')
       assert.deepEqual(await hero.locator('dd').allTextContents(), item.characteristics.map(field => field.value))
       assert.ok(await hero.getByRole('link', { name: 'Записаться' }).isVisible())
       await hero.getByRole('link', { name: 'Подробнее' }).click()
@@ -232,14 +242,18 @@ async function checkNewService() {
       const info = await page.locator('#service-info > details > .info-row-details').textContent()
       assert.ok(info.includes(item.description || item.summary))
       if (item.details.length) assert.ok(info.includes('Первый этап'))
-      const row = page.locator('.service-prices li').filter({ has: page.locator('a[href="/services/' + slug + '"]') })
-      assert.ok(await row.isVisible())
+      const row = page.locator('.service-prices li').filter({ hasText: tariff.title })
+      await row.waitFor()
+      assert.equal(await row.locator('a,button').count(), 1)
+      assert.equal(await row.locator('a').evaluate(a => a.href), new URL('https://клиника.богиня73.рф/book').href)
       assert.equal(await row.locator('.price-table-value').count(), Number(item.amount !== null))
+      if (item.amount !== null) assert.match(await row.locator('.price-table-value').textContent(), /1 250 ₽.*1 500 ₽/)
       if (label !== 'noReviews') await hero.locator('.service-reviews').waitFor()
       assert.equal(await hero.locator('.service-reviews').count(), Number(label !== 'noReviews'))
       assert.equal(await page.locator('#reviews').count(), Number(label !== 'noReviews'))
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false)
       await page.unroute('**/api/v1/catalogue')
+      await page.unroute(pricesPath)
       await page.unroute('**/api/v1/reviews')
       console.log('New service', width, label, 'ok')
     }

@@ -12,7 +12,7 @@ const works = (count, revision) => cards.slice(0, count).map(card => ({
   ...card, title: card.title + ' v' + revision, categoryId: category.id, category: category.title, before: image, after: image,
 }))
 const feeds = {
-  catalogue: { 'service-categories': [category], services: cards.map(c => ({ ...c, cardTitle: c.title, cardImage: image, summary: c.description })) },
+  catalogue: { 'service-categories': [category], services: cards.map((c, homePosition) => ({ ...c, homePosition, cardTitle: c.title, cardImage: image, summary: c.description })) },
   branches: { items: [{ id: 'clinic', slug: 'clinic', address: 'Клиника', hours: null, directions: [], phone: '123',
     mapUrl: 'https://example.org/', interiorPhotos: cards.map(() => ({ url: image })) }] },
   promotions: { items: cards.map(c => ({ ...c, cardTitle: null, amount: null, oldAmount: null,
@@ -157,6 +157,10 @@ async function checkRapid(page) {
   await page.locator('.services-deck[data-expanded=false]').waitFor()
   await expand()
   assert.equal(await selected.textContent(), 'Карточка 3')
+  for (const index of [4, 5, 1]) {
+    await page.locator('.services-deck').press('ArrowRight')
+    await selected.filter({ hasText: 'Карточка ' + index }).waitFor()
+  }
 
   await page.setViewportSize(mobile)
   await twice(page, 'Следующая акция')
