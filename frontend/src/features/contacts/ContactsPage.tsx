@@ -5,7 +5,6 @@ import { openingHours } from './hours'
 import type { Contact } from '../../../../shared/contacts.mjs'
 import { CategoryFilters } from '../../shared/ui/CategoryFilters'
 import { RoomCarousel } from './RoomCarousel'
-import star from './assets/star.svg'
 import { CatalogueIntro } from '../../shared/ui/PageHeading'
 import { SectionMarquee } from '../../shared/ui/SectionMarquee'
 import { YandexMap } from '../../shared/ui/YandexMap'
@@ -63,11 +62,6 @@ export function ContactsPage() {
               <a href={active.mapUrl} target="_blank" rel="noreferrer" title="Проложить маршрут">
                 {active.address.replace(/^(Клиника|Косметология) /, '$1\n')}
               </a>}</h2>
-            {active.slug === 'ablukova' && <a className="clinic-rating" href="/reviews">
-              <span>5</span>
-              {Array.from({ length: 5 }, (_, i) => <img key={i} src={star} alt="" />)}
-              <span>34 отзыва</span>
-            </a>}
           </div>
           {active.directions.length || active.entrance ? <div className="clinic-instructions">
             {active.directions.map(({title, text}, index) => <div key={index}><h3>{title}</h3><p>{text}</p></div>)}

@@ -1,3 +1,4 @@
+import { commonOpeningHours, useContacts } from '../../contacts'
 import { useServices } from '../../services'
 import logo from '../assets/logo.svg'
 import wordmark from '../assets/wordmark.svg'
@@ -16,7 +17,7 @@ const navigation = [
 const services = [
   ['Трихология', '/services/trichology'],
   ['Коррекция фигуры', '/services/body-contouring'],
-  ['Массаж', '/#services'],
+  ['Массаж', '/services/massage-ulyanovsk'],
   ['Лазерная эпиляция', '/services/hair-removal'],
   ['Спа-программы', '/services/spa'],
 ]
@@ -28,6 +29,7 @@ function UnavailableLink({ children }: { children: string }) {
 
 export function Footer({ variant = 'default' }: { variant?: 'default' | 'home' | 'services' }) {
   const visible = useServices()
+  const hours = commonOpeningHours(useContacts())
   return (
     <footer data-variant={variant} className="site-footer relative isolate overflow-hidden" aria-label="Подвал сайта">
       <img src={wordmark} alt="" aria-hidden="true" className="footer-wordmark pointer-events-none absolute -z-10" />
@@ -47,7 +49,10 @@ export function Footer({ variant = 'default' }: { variant?: 'default' | 'home' |
           </nav>
           <nav aria-labelledby="footer-services-heading">
             <h2 id="footer-services-heading">Услуги</h2>
-            <ul>{services.filter(([,href])=>visible.some(s=>href==='/services/'+s.slug || (href==='/#services' && s.slug==='massage-ulyanovsk'))).map(([label, href]) => <li key={label}><a href={href}>{label}</a></li>)}</ul>
+            <ul>
+              {services.filter(([, href]) => visible.some(service => href === '/services/' + service.slug))
+                .map(([label, href]) => <li key={label}><a href={href}>{label}</a></li>)}
+            </ul>
           </nav>
           <div>
             <h2>Доп. информация</h2>
@@ -56,7 +61,7 @@ export function Footer({ variant = 'default' }: { variant?: 'default' | 'home' |
           <div>
             <h2>Контакты</h2>
             <ul>
-              <li>время работы: пн-вс 9:00 – 20:00</li>
+              {hours && <li className="footer-hours">Время работы: {hours.join('\n')}</li>}
               <li><a href="mailto:bogynya73@gmail.com">bogynya73@gmail.com</a></li>
               <li><UnavailableLink>Telegram</UnavailableLink></li>
               <li><UnavailableLink>Вконтакт</UnavailableLink></li>

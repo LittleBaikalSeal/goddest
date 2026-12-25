@@ -1,1 +1,2 @@
-export { useContacts } from './useContacts'
+export { ContactsContext, useContacts, usePublishedContacts } from './useContacts'
+export { commonOpeningHours } from './hours'

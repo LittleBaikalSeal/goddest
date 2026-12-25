@@ -12,6 +12,7 @@
   text-transform: uppercase;
 }
 .footer-columns ul { display: grid; gap: var(--spacing-figma-m); font: var(--font-weight-figma-regular) var(--text-figma-body-medium)/var(--leading-figma-body-medium) var(--font-figma-base), sans-serif; color: rgb(31 31 31 / 60%); text-transform: uppercase; }
+.footer-hours { max-width: 22em; white-space: pre-line; justify-self: center; }
 .site-footer button { text-align: inherit; font: inherit; color: inherit; text-transform: inherit; }
 .site-footer a { border-radius: 2px; }
 .site-footer a:hover { color: var(--color-primary-dark); text-decoration: underline; text-underline-offset: 4px; }

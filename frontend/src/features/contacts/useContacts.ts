@@ -1,5 +1,6 @@
-import { useEffect, useState } from 'react'
+import { createContext, useContext, useEffect, useState } from 'react'
 import type { Branch } from '../../../../shared/contacts.mjs'
+import { validHours } from './hours'
 import { fetchList } from '../../shared/api/fetchList'
 import { isHttpUrl, isRecord, isText } from '../../shared/api/validation'
 
@@ -15,7 +16,14 @@ function isBranch(value: unknown): value is Branch {
       isRecord(photo) && isText(photo.url) && photo.url.startsWith('/api/v1/media/branches/'))
 }
 
+// The contact page and footer must reflect the same successful refresh.
+export const ContactsContext = createContext<Branch[]>([])
+
 export function useContacts() {
+  return useContext(ContactsContext)
+}
+
+export function usePublishedContacts() {
   const [contacts, setContacts] = useState<Branch[]>([])
   useEffect(() => {
     let controller: AbortController | undefined
@@ -26,7 +34,9 @@ export function useContacts() {
       const { signal } = controller
       try {
         const rows = await fetchList('/api/v1/branches', signal, isBranch)
-        if (!signal.aborted) setContacts(rows)
+        if (!signal.aborted) {
+          setContacts(rows.map(row => row.hours && !validHours(row.hours) ? { ...row, hours: null } : row))
+        }
       } catch { /* Keep the last available contacts while offline. */ }
     }
     void refresh()

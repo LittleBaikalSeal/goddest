@@ -119,8 +119,8 @@ function JobDetail({ job, desktop }: { job: Job; desktop: boolean }) {
       )}
       {job.available && <ContactForm vacancy={job.title} />}
     </div>
-    {desktop && <InfoRow title="О вакансии" summary={job.description} icon={info} indicator={chevron}>
+    <InfoRow title="О вакансии" summary={job.description} icon={info} indicator={chevron}>
       <p>{job.description}</p>
-    </InfoRow>}
+    </InfoRow>
   </section>
 }
