@@ -35,6 +35,12 @@ export function ReviewsPage() {
   const photoDialog = useRef<HTMLDialogElement>(null)
   const [page, setPage] = useState(1)
 
+  // useSpecialists retains the last successful list during a failed refresh.
+  if (person && !specialistProfiles.some(profile => profile.id === person)) {
+    setPerson('')
+    setPage(1)
+  }
+
   const categoryServices = !desktop && category ? services.filter(item => item.categoryId === category) : null
   const terms = searchTerms(query)
   const indexed = useMemo(() => {

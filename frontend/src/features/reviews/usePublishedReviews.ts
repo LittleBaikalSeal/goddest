@@ -22,7 +22,7 @@ function isReview(value: unknown): value is PublicReview {
     (value.branchId === null || isText(value.branchId)) &&
     Array.isArray(value.serviceIds) && value.serviceIds.every(isText) &&
     Array.isArray(value.specialistIds) && value.specialistIds.every(isText) &&
-    (value.publishedAt === undefined || typeof value.publishedAt === 'string') &&
+    (value.publishedAt == null || typeof value.publishedAt === 'string') &&
     Array.isArray(value.photos) && value.photos.every(photo => isMedia(photo, 'photo')) &&
     (value.video === undefined || isMedia(value.video, 'video')) &&
     (isText(value.text) || !!value.photos?.length || !!value.video)

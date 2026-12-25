@@ -26,6 +26,7 @@ export type Article = Card & {
 }
 
 type Feed = { items: Card[]; total: number; pinned: Card | null }
+type FeedResult = { feed?: Feed; error?: boolean }
 const url = '/api/v1/articles'
 
 function isCard(item: unknown): item is Card {
@@ -49,17 +50,18 @@ export async function getArticle(slug: string): Promise<Article | undefined> {
   return item as Article
 }
 
-export function useArticles(params = '', delay = 0) {
-  const [result, setResult] = useState<{ feed?: Feed; error?: boolean }>()
+export function useArticles(params = '', delay = 0): FeedResult {
+  const [result, setResult] = useState<FeedResult & { params: string }>()
   useEffect(() => {
     const controller = new AbortController()
     const { signal } = controller
     function fetchFeed() {
       load(params, signal).then(feed => {
-        if (!Array.isArray(feed?.items) || !feed.items.every(isCard) || (feed.pinned && !isCard(feed.pinned)))
+        if (!Array.isArray(feed?.items) || !feed.items.every(isCard) || (feed.pinned && !isCard(feed.pinned)) ||
+            !Number.isSafeInteger(feed.total) || feed.total < 0)
           throw new Error('Некорректный список публикаций.')
-        if (!signal.aborted) setResult({ feed })
-      }).catch(() => { if (!signal.aborted) setResult({ error: true }) })
+        if (!signal.aborted) setResult({ params, feed })
+      }).catch(() => { if (!signal.aborted) setResult({ params, error: true }) })
     }
     const timer = delay ? window.setTimeout(fetchFeed, delay) : undefined
     if (!delay) fetchFeed()
@@ -68,5 +70,10 @@ export function useArticles(params = '', delay = 0) {
       controller.abort()
     }
   }, [params, delay])
+  // Discard the previous page even if the user goes back before the next request finishes.
+  if (result && result.params !== params) {
+    setResult(undefined)
+    return {}
+  }
   return result ?? {}
 }

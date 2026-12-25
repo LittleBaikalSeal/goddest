@@ -31,6 +31,7 @@ export function ArticleList() {
   const items = feed?.items ?? []
   const visible = desktop && !query.trim() ? items.filter(item => !item.pinned) : items
   const pageCount = Math.max(1, Math.ceil((feed?.total ?? 0) / articlePageSize))
+  if (desktop && feed && page > pageCount) setPage(pageCount)
 
   function changeSort(value: string) {
     setSort(value)
