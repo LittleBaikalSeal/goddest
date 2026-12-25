@@ -22,7 +22,17 @@ const reject = (sql, code = '23514', values) => assert.rejects(query(sql, values
 
 test('schema, FK coverage, application grants and internal health', async () => {
   const count = await query("SELECT count(*) FROM pg_tables WHERE schemaname='public' AND tablename<>'pgmigrations'")
-  assert.equal(Number(count.rows[0].count), 34)
+  assert.equal(Number(count.rows[0].count), 40)
+  const priceTables = ['price_categories', 'price_items', 'price_item_categories', 'price_item_options',
+    'service_price_categories', 'service_price_items']
+  for (const table of priceTables) {
+    const { rows: [grants] } = await query(`SELECT
+      has_table_privilege($1,'SELECT') AND has_table_privilege($1,'INSERT') AND
+      has_table_privilege($1,'UPDATE') AND has_table_privilege($1,'DELETE') AS app,
+      has_table_privilege($1,'TRUNCATE') AS truncate,
+      has_table_privilege('goddess_backup',$1,'SELECT') AS backup`, [table])
+    assert.deepEqual(grants, { app: true, truncate: false, backup: true })
+  }
   const missing = await query(`SELECT conname FROM pg_constraint c
     WHERE contype='f' AND connamespace='public'::regnamespace
     AND NOT EXISTS (SELECT FROM pg_index i WHERE i.indrelid=c.conrelid
@@ -69,7 +79,7 @@ test('commit, rollback including audit, and concurrent optimistic edits', async 
   assert.deepEqual((await Promise.all([update(),update()])).sort(), [0,1])
 })
 
-test('one category tree, stable slug, independent service amounts',async()=>{
+test('service category tree, stable slug and legacy service amounts retained for reconciliation',async()=>{
   const child=randomUUID()
   await query("INSERT INTO service_categories(id,title,slug,status,published_at) VALUES ($1,'Test',$1::uuid::text,'published',now())",[id])
   await query("INSERT INTO service_categories(id,title,slug,parent_id) VALUES ($1,'Test',$1::uuid::text,$2)",[child,id])
