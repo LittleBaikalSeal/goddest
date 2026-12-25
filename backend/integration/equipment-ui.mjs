@@ -55,7 +55,8 @@ test('Equipment editor saves effects, characteristics and links shown on the pub
   }
   const group = await create('service-categories', { title: token, position: 0, parentId: null })
   const service = await create('services', {
-    title: 'Проверка ' + token, categoryId: group.id, position: 0, amount: null, oldAmount: null,
+    title: 'Проверка ' + token, categoryId: group.id, position: 0, showPrice: true, homePosition: null, cataloguePosition: null,
+    priceItemIds: [], priceCategoryIds: [], equipmentIds: [],
     medicalCode: '', description: '', summary: '', cardTitle: '', cardImageId: null,
     heroImageId: null, specialistIds: [], details: [],
   })
@@ -91,7 +92,8 @@ test('Equipment editor saves effects, characteristics and links shown on the pub
   await site.goto(origin + '/equipment/velashape')
   await site.locator('.about-equipment-copy').waitFor()
   assert.equal(await link.count(), 0)
-  if (service.slug === 'body-contouring') {
+  assert.ok(service.slug === service.id || service.slug === 'body-contouring')
+  {
     await admin.goto(origin + '/admin/')
     await admin.locator('#services').click()
     await admin.getByText(service.title, { exact: true }).click()
@@ -102,7 +104,7 @@ test('Equipment editor saves effects, characteristics and links shown on the pub
     await field('Значение характеристики 1').fill(token)
     const changed = await save()
     assert.deepEqual(changed.characteristics, [{ name: 'Метка', value: token }])
-    await site.goto(origin + '/services/body-contouring')
+    await site.goto(origin + '/services/' + service.slug)
     await site.locator('.procedure-characteristics dd').filter({ hasText: token }).waitFor()
     await site.locator('#service-info summary').click()
     await site.locator('#service-info .info-row-details p').filter({ hasText: token }).waitFor()
@@ -120,8 +122,10 @@ test('Equipment editor saves effects, characteristics and links shown on the pub
       method: 'DELETE', headers: { ...headers, 'if-match': '"' + cleared.revision + '"' },
     })
     assert.equal(removed.status, 204)
-  } else {
-    t.diagnostic('Existing body-contouring preserved. V9 editor requires a clean isolated test database.')
+    const removedGroup = await fetch(origin + '/api/admin/v1/service-categories/' + group.id, {
+      method: 'DELETE', headers: { ...headers, 'if-match': '"' + group.revision + '"' },
+    })
+    assert.equal(removedGroup.status, 204)
   }
   assert.deepEqual(errors, [])
 })

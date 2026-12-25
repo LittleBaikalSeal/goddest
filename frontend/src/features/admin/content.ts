@@ -21,14 +21,14 @@ export const imageLimit = 15 * 1024 ** 2
 export const videoLimit = 300 * 1024 ** 2
 
 export async function uploadWithProgress(
-  purpose: 'review' | 'review-video' | 'article' | 'video' | 'card' | 'portrait' | 'interior' | 'work', file: File,
+  purpose: 'review' | 'review-video' | 'article' | 'video' | 'card' | 'price' | 'portrait' | 'interior' | 'work', file: File,
   signal: AbortSignal, progress: (value: number) => void,
 ) {
   const uploaded = await new Promise<{ assetId: string; state: string; width: number; height: number; preview?: { width: number; height: number } }>((resolve, reject) => {
     const xhr = new XMLHttpRequest()
     const abort = () => xhr.abort()
     xhr.open('POST', '/api/admin/v1/media?purpose=' + purpose)
-    xhr.timeout = ['work', 'interior', 'portrait', 'card'].includes(purpose) ? 120_000 : 900_000
+    xhr.timeout = ['work', 'interior', 'portrait', 'card', 'price'].includes(purpose) ? 120_000 : 900_000
     const auth = adminAuthorization()
     if (auth) xhr.setRequestHeader('Authorization', auth)
     xhr.setRequestHeader('Content-Type', 'application/octet-stream')

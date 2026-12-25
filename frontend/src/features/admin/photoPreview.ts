@@ -1,11 +1,9 @@
-import { slideArtwork } from '../services'
-
 export type Placement =
   | { kind: 'service' | 'serviceHero'; slug?: string; paired?: boolean }
   | { kind: 'promo' | 'promoHero'; slug?: string; fallback?: boolean }
   | { kind: 'article'; fallback: boolean; videoFallback: boolean }
   | { kind: 'review'; index: number; count: number; video: boolean }
-  | { kind: 'procedure' | 'cover' | 'still' | 'room' | 'referral' | 'bonus' }
+  | { kind: 'price' | 'procedure' | 'cover' | 'still' | 'room' | 'referral' | 'bonus' }
 
 // Desktop design dimensions before the carousel applies perspective.
 export const frames = {
@@ -34,8 +32,7 @@ export type View = keyof typeof frames
 export function viewsFor(p: Placement): View[] {
   switch (p.kind) {
     case 'service':
-      if (p.slug === 'integrative') return ['catalogue']
-      return [slideArtwork(p.slug ?? '', '') ? 'catalogue' : 'service', 'price']
+      return ['service', 'catalogue']
     case 'article': {
       const views: View[] = ['article', 'home']
       if (p.fallback) views.push('cover', 'pinned')

@@ -6,7 +6,7 @@ export function useMediaUpload() {
   const [progress, setProgress] = useState<{ file: string; progress: number }>()
   useEffect(() => () => request.current?.abort(), [])
 
-  async function upload(file: File, purpose: 'video' | 'portrait' | 'card' | 'interior' | 'work' | 'article') {
+  async function upload(file: File, purpose: 'video' | 'portrait' | 'card' | 'price' | 'interior' | 'work' | 'article') {
     const limit = purpose === 'video' ? videoLimit : imageLimit
     if (!file.size || file.size > limit) throw new Error('Размер файла должен быть от 1 байта до ' + limit / 1024 ** 2 + ' МБ.')
     const controller = new AbortController()

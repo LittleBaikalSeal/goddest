@@ -2,10 +2,13 @@ import { useState } from 'react'
 import { procedureImage } from '../../services'
 import { UploadProgress } from '../MediaControls'
 import { useMediaUpload } from '../useMediaUpload'
-import { inputAmount, write, states } from '../content'
+import { write, states } from '../content'
 import { useEditorBack, type Props } from '../useEditorBack'
 import { Photo, Actions } from '../ContentControls'
 import type { Specialist } from '../specialists/api'
+import type { Equipment } from '../../about'
+import { PriceSelection } from '../prices/PriceSelection'
+import { nextPosition, type Selection, type Prices } from '../prices/model'
 import { catalogueFields, errorText, type Data, type Row, type Tab } from './model'
 
 const newTitles = {
@@ -18,9 +21,11 @@ export function ServiceEditor({
   tab,
   data,
   people,
+  equipment,
+  prices,
   goHome,
   registerBack,
-}: Props & { initial?: Row; tab: Tab; data: Data; people: Specialist[] }) {
+}: Props & { initial?: Row; tab: Tab; data: Data; people: Specialist[]; prices: Prices; equipment: Equipment[] }) {
   const [saved, setSaved] = useState(initial)
   const s = initial && 'categoryId' in initial ? initial : undefined
   const [characteristics, setCharacteristics] = useState(s?.characteristics ?? [])
@@ -28,7 +33,12 @@ export function ServiceEditor({
     s?.details.map((d) => ({ title: d.title, text: d.paragraphs.join('\n\n') })) ?? [],
   )
   const [hero, setHero] = useState(s?.heroImageId ?? null)
-  const procedure = s && procedureImage(s.slug)
+  const [selection, setSelection] = useState<Selection>({
+    showPrice: s?.showPrice ?? true,
+    priceItemIds: s?.priceItemIds ?? [],
+    priceCategoryIds: s?.priceCategoryIds ?? [],
+    hiddenMenuCategoryIds: s?.hiddenMenuCategoryIds ?? [],
+  })
   const [photo, setPhoto] = useState(s?.cardImageId ?? null)
   const [busy, setBusy] = useState(false)
   const [dirty, setDirty] = useState(false)
@@ -56,6 +66,9 @@ export function ServiceEditor({
     })
   }
   const categories = data['service-categories']
+  const showcaseRows = saved && 'homePosition' in saved
+    ? [...data.services.filter(row => row.id !== saved.id), saved]
+    : data.services
   const title = (
     <label className="work-field">
       Название
@@ -77,7 +90,7 @@ export function ServiceEditor({
           e.preventDefault()
           const form = new FormData(e.currentTarget)
           void run(async () => {
-            const fields = catalogueFields(form, tab, data, saved, { category, photo, hero, details, characteristics })
+            const fields = catalogueFields(form, tab, data, saved, { category, photo, hero, details, characteristics, selection })
             setSaved(await write<Row>(tab, saved, fields))
             setDirty(false)
           })
@@ -115,7 +128,7 @@ export function ServiceEditor({
                   </label>
                 </div>
               </details>
-              {procedure && <details className="admin-fold">
+              <details className="admin-fold">
                 <summary>Характеристики <small>{characteristics.length} из 8</small></summary>
                 <div>
                   {characteristics.map((field, i) => <div key={i} className="grid gap-2">
@@ -138,20 +151,26 @@ export function ServiceEditor({
                     setDirty(true)
                     setCharacteristics([...characteristics, { name: '', value: '' }])
                   }}>Добавить характеристику</button>}
+                  {!!characteristics.length && <dl className="admin-item grid gap-2 wrap-anywhere" aria-label="Предпросмотр характеристик">
+                    {characteristics.map((field, index) => <div key={index}>
+                      <dt className="admin-muted text-sm">{field.name}</dt>
+                      <dd>{field.value}</dd>
+                    </div>)}
+                  </dl>}
                 </div>
-              </details>}
+              </details>
               <details className="admin-fold">
                 <summary>
                   Фотографии <small>{[hero, photo].filter(Boolean).length} из 2</small>
                 </summary>
                 <div>
                   <small className="admin-muted">
-                    JPG, PNG или WebP до 15 МБ.{' '}
-                    {procedure ? 'Если убрать фото со страницы услуги, останется текстовый блок.' : 'Если фото отсутствует, используется общее изображение.'}
+                    JPG, PNG или WebP до 15 МБ. Без фото первый блок услуги содержит только текст.
+                    Для главной нужна фотография карточки.
                   </small>
                   <Photo
-                    placement={procedure ? { kind: 'procedure' } : { kind: 'serviceHero', slug: s?.slug, paired: s?.pairedPortraits }}
-                    source={s?.defaultHero && hero && hero === s.heroImageId ? procedure : undefined}
+                    placement={{ kind: 'procedure' }}
+                    source={s?.defaultHero && hero && hero === s.heroImageId ? procedureImage(s.slug) : undefined}
                     label="Фото на странице услуги"
                     id={hero}
                     change={(f) => image(setHero, f)}
@@ -159,21 +178,29 @@ export function ServiceEditor({
                   <Photo placement={{ kind: 'service', slug: s?.slug }} label="Фото для карточки" id={photo} change={(f) => image(setPhoto, f)} />
                 </div>
               </details>
+              <PriceSelection prices={prices} value={selection} change={next => {
+                setDirty(true)
+                setSelection(next)
+              }} />
               <details className="admin-fold">
-                <summary>Стоимость</summary>
+                <summary>Витрины</summary>
                 <div>
-                  <label className="work-field">
-                    Цена, ₽
-                    <input
-                      name="amount"
-                      inputMode="decimal"
-                      placeholder="Не указана"
-                      defaultValue={inputAmount(s?.amount)}
-                    />
-                  </label>
-                  <label className="work-field">
-                    Старая цена, ₽<input name="old" inputMode="decimal" defaultValue={inputAmount(s?.oldAmount)} />
-                  </label>
+                  <small className="admin-muted">Меньшие номера показываются раньше. На главной видны только услуги с фото карточки.</small>
+                  <Showcase kind="home" title="На главной" rows={showcaseRows} position={s?.homePosition} />
+                  <Showcase kind="catalogue" title="В карусели каталога" rows={showcaseRows} position={s?.cataloguePosition} />
+                  <Showcase kind="menu" title="Показывать в меню" rows={showcaseRows} position={s?.menuPosition} />
+                  <small className="admin-muted">Подпункты меню настраиваются в разделе «Прайс».</small>
+                </div>
+              </details>
+              <details className="admin-fold">
+                <summary>Аппараты</summary>
+                <div>
+                  {equipment.map(machine =>
+                    <label className="flex min-h-11 items-center gap-2" key={machine.id}>
+                      <input type="checkbox" name="equipment" value={machine.id} defaultChecked={s?.equipmentIds.includes(machine.id)} />
+                      {machine.title}
+                    </label>)}
+                  {!equipment.length && <small>Нет доступных аппаратов.</small>}
                 </div>
               </details>
               <details className="admin-fold">
@@ -291,4 +318,28 @@ export function ServiceEditor({
       <p role="status">{busy ? 'Подождите…' : saved && !dirty ? states[saved.status] : ''}</p>
     </section>
   )
+}
+
+function Showcase({ kind, title, rows, position }: {
+  kind: 'home' | 'catalogue' | 'menu'; title: string; rows: Data['services']; position?: number | null
+}) {
+  const [active, setActive] = useState(position != null)
+  const field = `${kind}Position` as const
+  const assigned = rows.flatMap(row => row[field] == null ? [] : [{ id: row.id, position: row[field], title: row.title }])
+    .sort((a, b) => a.position - b.position || a.id.localeCompare(b.id))
+  return <div>
+    <label className="flex min-h-11 items-center gap-2">
+      <input type="checkbox" name={kind} checked={active} onChange={event => setActive(event.target.checked)} />
+      {title}
+    </label>
+    <label className="work-field" hidden={!active}>
+      {kind === 'menu' ? 'Порядок в меню' : 'Порядок показа'}
+      <input type="number" name={field} required disabled={!active} min={0} max={99999}
+        defaultValue={position ?? nextPosition(assigned)} />
+    </label>
+    {!!assigned.length && <details className="admin-muted text-sm wrap-anywhere">
+      <summary className="cursor-pointer py-2">Сохранённый порядок</summary>
+      {assigned.map(row => <p key={row.id}>{row.position} · {row.title}</p>)}
+    </details>}
+  </div>
 }

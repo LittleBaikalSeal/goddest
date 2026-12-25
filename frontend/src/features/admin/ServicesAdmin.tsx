@@ -4,20 +4,18 @@ import { priceText } from '../services'
 import { states } from './content'
 import type { Props } from './useEditorBack'
 import { Arrows } from './ContentControls'
-import { PriceEditor } from './services/PriceEditor'
 import { ServiceEditor } from './services/ServiceEditor'
 import { useServiceCatalogue } from './services/useServiceCatalogue'
 import type { Row, Tab } from './services/model'
 
 export default function ServicesAdmin({ goHome, registerBack }: Props) {
-  const { data, people, error, busy, refresh, updatePrice, move } = useServiceCatalogue()
+  const { data, people, error, busy, refresh, prices, equipment, move } = useServiceCatalogue()
   const [editing, edit] = useState<{ tab: Tab; row?: Row }>()
   const [query, search] = useState('')
   const [mode, setMode] = useState<'list' | 'categories' | 'order'>('list')
   const [expanded, setExpanded] = useState<Record<string, boolean>>({})
   const managing = mode === 'categories'
   const groups = data?.['service-categories'] ?? []
-  const [quick, setQuick] = useState('')
   const close = useCallback(() => {
     edit(undefined)
     refresh()
@@ -29,15 +27,17 @@ export default function ServicesAdmin({ goHome, registerBack }: Props) {
     }
   }, [busy, goHome, mode])
   useEffect(() => {
-    if (!editing && !quick) return registerBack(back)
-  }, [editing, quick, registerBack, back])
+    if (!editing) return registerBack(back)
+  }, [editing, registerBack, back])
 
-  if (editing && data)
+  if (editing && data && prices)
     return (
       <ServiceEditor
         tab={editing.tab}
         data={data}
         people={people}
+        prices={prices}
+        equipment={equipment}
         initial={editing.row}
         registerBack={registerBack}
         goHome={close}
@@ -64,7 +64,7 @@ export default function ServicesAdmin({ goHome, registerBack }: Props) {
             </button>
           ) : mode === 'order' ? (
             <>
-              <p>Порядок в каталоге и прайсе меняется сразу.</p>
+              <p>Порядок услуг внутри категорий меняется сразу. Витрины настраиваются в карточке услуги.</p>
               <button className="work-button admin-action w-full" disabled={busy} onClick={() => setMode('list')}>
                 Готово
               </button>
@@ -174,21 +174,11 @@ export default function ServicesAdmin({ goHome, registerBack }: Props) {
                               <Arrows label={rows[i].title} count={rows.length} index={i} move={(j) => void move('services', rows, i, j)} />
                             </fieldset>
                           ) : (
-                            <button
-                              className="work-button max-w-[42%] wrap-anywhere"
-                              disabled={busy}
-                              onClick={() => setQuick(row.id)}
-                              aria-label={'Изменить цену ' + row.title}
-                            >
-                              {priceText(row) ?? 'Указать цену'}
-                            </button>
+                            <span className="admin-muted max-w-[42%] text-right text-sm wrap-anywhere">
+                              {priceText(row) ?? 'Цена скрыта'}
+                            </span>
                           )}
                         </div>
-                        {quick === row.id && <PriceEditor row={row} registerBack={registerBack} goHome={() => setQuick('')}
-                          saved={updated => {
-                            updatePrice(updated)
-                            setQuick('')
-                          }} />}
                       </div>
                     ))}
                 </section>

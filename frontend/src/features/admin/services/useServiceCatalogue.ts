@@ -1,12 +1,16 @@
 import { useCallback, useEffect, useState } from 'react'
 import { adminRequest } from '../api'
 import { list, reordered } from '../content'
+import { getPrices, type Prices } from '../prices/model'
+import type { Equipment } from '../../about'
 import type { Specialist } from '../specialists/api'
-import { errorText, type Data, type Row, type ServiceRow, type Tab } from './model'
+import { errorText, type Data, type Row, type Tab } from './model'
 
 export function useServiceCatalogue() {
   const [data, setData] = useState<Data>()
   const [people, setPeople] = useState<Specialist[]>([])
+  const [prices, setPrices] = useState<Prices>()
+  const [equipment, setEquipment] = useState<Equipment[]>([])
   const [version, reload] = useState(0)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
@@ -17,11 +21,15 @@ export function useServiceCatalogue() {
     void Promise.all([
       adminRequest('/v1/catalogue', { signal }).then((r) => r.json()),
       list<Specialist>('specialists', signal),
+      getPrices(signal),
+      list<Equipment>('equipment', signal),
     ])
-      .then(([result, team]) => {
+      .then(([result, team, prices, equipment]) => {
         if (!signal.aborted) {
           setData(result)
           setPeople(team)
+          setPrices(prices)
+          setEquipment(equipment)
         }
       })
       .catch((e) => {
@@ -32,15 +40,9 @@ export function useServiceCatalogue() {
 
   const refresh = useCallback(() => {
     setError('')
+    setData(undefined)
     reload((v) => v + 1)
   }, [])
-
-  function updatePrice(updated: ServiceRow) {
-    setData(current => current && {
-      ...current,
-      services: current.services.map(item => item.id === updated.id ? updated : item),
-    })
-  }
 
   async function move(tab: Tab, rows: Row[], i: number, j: number) {
     const updates = reordered(rows, i, j)
@@ -60,5 +62,5 @@ export function useServiceCatalogue() {
     }
   }
 
-  return { data, people, error, busy, refresh, updatePrice, move }
+  return { data, people, error, busy, refresh, prices, equipment, move }
 }

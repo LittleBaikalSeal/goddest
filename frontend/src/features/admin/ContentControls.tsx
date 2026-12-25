@@ -74,12 +74,13 @@ export function Actions({
   </div>
 }
 
-export function Photo({ label, id, change, placement, source }: {
+export function Photo({ label, id, change, placement, source, preview }: {
   placement: Placement
   label: string
   id: string | null
   change: (file?: File) => void
   source?: string
+  preview?: (src: string | null) => ReactNode
 }) {
   const image = useAdminImage(id && !source ? '/v1/media/' + id + '/image' : undefined)
   const src = source ?? image?.src
@@ -94,6 +95,9 @@ export function Photo({ label, id, change, placement, source }: {
           Убрать фото
         </button>
       )}
+      {preview && (id && !src && !image?.error
+        ? <small role="status">Загружаем фото…</small>
+        : preview(src ?? null))}
     </div>
   )
 }

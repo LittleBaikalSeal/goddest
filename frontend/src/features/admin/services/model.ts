@@ -1,29 +1,19 @@
 import type { Category, Service } from '../../services'
-import { money, type Version } from '../content'
+import type { Version } from '../content'
+import { nextPosition, type Selection } from '../prices/model'
 
-type Item = Omit<Service, 'heroImage' | 'cardImage'> & { heroImageId: string | null; cardImageId: string | null }
+type Item = Selection & Omit<Service, 'heroImage' | 'cardImage'> & { heroImageId: string | null; cardImageId: string | null }
 export type Row = Version & (Item | Category)
 export type Data = {
   services: (Item & Version)[]
   'service-categories': (Category & Version)[]
 }
 export const errorText = (e: unknown) => (e instanceof Error ? e.message : 'Не удалось сохранить.')
-const nextPosition = (rows: { position: number }[]) => Math.min(99999, Math.max(-1, ...rows.map((r) => r.position)) + 1)
 
 export type Tab = keyof Data
-export type ServiceRow = Data['services'][number]
-
-export function priceFields(row: ServiceRow, value: string) {
-  const amount = money(value, true)
-  if (row.oldAmount !== null && (amount === null || amount >= row.oldAmount))
-    throw new Error('Проверьте старую цену в карточке услуги.')
-  const fields = Object.fromEntries(Object.entries(row).filter(
-    ([key]) => !['id', 'revision', 'status', 'slug', 'branchIds', 'defaultHero', 'pairedPortraits'].includes(key),
-  ))
-  return { ...fields, amount }
-}
 
 export function catalogueFields(form: FormData, tab: Tab, data: Data, saved: Row | undefined, draft: {
+  selection: Selection
   category: string
   photo: string | null
   hero: string | null
@@ -35,10 +25,9 @@ export function catalogueFields(form: FormData, tab: Tab, data: Data, saved: Row
   const common = { title: value('title'), position: saved?.position ?? nextPosition(data[tab]) }
   if (tab === 'services') {
     const { category, photo, hero, details } = draft
-    const amount = money(value('amount'), true),
-      oldAmount = money(value('old'), true)
-    if (oldAmount !== null && (amount === null || amount >= oldAmount))
-      throw new Error('Старая цена должна быть выше текущей.')
+    // FormData follows the global staff list. Keep the existing service-specific order.
+    const checked = new Set(form.getAll('people').map(String))
+    const retained = saved && 'specialistIds' in saved ? saved.specialistIds.filter(id => checked.delete(id)) : []
     return {
       ...common,
       categoryId: category,
@@ -49,9 +38,12 @@ export function catalogueFields(form: FormData, tab: Tab, data: Data, saved: Row
       heroImageId: hero,
       characteristics: draft.characteristics,
       details: details.map((d) => ({ title: d.title, paragraphs: d.text.trim().split(/\n\s*\n/) })),
-      specialistIds: form.getAll('people'),
-      amount,
-      oldAmount,
+      specialistIds: [...retained, ...checked],
+      equipmentIds: form.getAll('equipment'),
+      ...draft.selection,
+      homePosition: form.has('home') ? Number(value('homePosition')) : null,
+      cataloguePosition: form.has('catalogue') ? Number(value('cataloguePosition')) : null,
+      menuPosition: form.has('menu') ? Number(value('menuPosition')) : null,
       medicalCode: value('code'),
     }
   }
