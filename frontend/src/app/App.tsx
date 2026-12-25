@@ -7,7 +7,7 @@ import { resolveRoute } from './routes'
 
 const Page = lazy(async () => {
   const path = window.location.pathname.replace(/\/$/, '')
-  if (!path) return import('./HomePage')
+  if (!path) return import('./pages/HomePage')
 
   const page = await resolveRoute(path)
   return { default: () => <InteriorPage {...page} /> }

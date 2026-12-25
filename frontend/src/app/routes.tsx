@@ -13,29 +13,20 @@ const pages: Record<string, () => Promise<InteriorPageProps>> = {
     return { title: 'Работы — до и после', active: 'Работы', booking: 'decorated', layout: 'works', children: <WorksGallery categories={(await getCatalogue())['service-categories']} /> }
   },
   [pagePaths.specialists]: async () => {
-    const [{ SpecialistsPage }, { SpecialistReviewList }] = await Promise.all([
-      import('../features/specialists/site'), import('../features/reviews'),
-    ])
-    return { title: 'Специалисты', active: 'Специалисты', booking: 'decorated', layout: 'specialists', children: <SpecialistReviewList>{reviews => <SpecialistsPage reviews={reviews} />}</SpecialistReviewList> }
+    const { SpecialistsSitePage } = await import('./pages/SpecialistsSitePage')
+    return { title: 'Специалисты', active: 'Специалисты', booking: 'decorated', layout: 'specialists', children: <SpecialistsSitePage /> }
   },
   [pagePaths.prices]: async () => {
-    const [{ Prices }, { Promotions }] = await Promise.all([
-      import('../features/prices'), import('../features/promotions/showcase'),
-    ])
-    return {
-      title: 'Цены', active: 'Цены', booking: 'decorated',
-      children: <><Prices data={await getCatalogue()} /><div className="interior-section empty:hidden"><Promotions /></div></>,
-    }
+    const { PricesPage } = await import('./pages/PricesPage')
+    return { title: 'Цены', active: 'Цены', booking: 'decorated', children: <PricesPage data={await getCatalogue()} /> }
   },
   [pagePaths.promotions]: async () => {
     const { PromotionsPage } = await import('../features/promotions')
     return { title: 'Акции', active: 'Акции', booking: 'decorated', layout: 'promotions', children: <PromotionsPage /> }
   },
   [pagePaths.about]: async () => {
-    const [{ AboutPage }, { Promotions }] = await Promise.all([
-      import('../features/about'), import('../features/promotions/showcase'),
-    ])
-    return { title: 'О центре', active: 'О центре', booking: 'decorated', layout: 'about', children: <AboutPage promotions={<Promotions mode="about" />} /> }
+    const { AboutSitePage } = await import('./pages/AboutSitePage')
+    return { title: 'О центре', active: 'О центре', booking: 'decorated', layout: 'about', children: <AboutSitePage /> }
   },
   [pagePaths.reviews]: async () => {
     const { ReviewsPage } = await import('../features/reviews/site')
@@ -54,7 +45,7 @@ const pages: Record<string, () => Promise<InteriorPageProps>> = {
     return { title: 'Вакансии', layout: 'jobs-list', children: <JobsPage /> }
   },
   [pagePaths.loyalty]: async () => {
-    const { LoyaltySitePage } = await import('./LoyaltySitePage')
+    const { LoyaltySitePage } = await import('./pages/LoyaltySitePage')
     const data = await getLoyalty()
     if (!data) return notFound()
     return { title: data.program.title, layout: 'loyalty', booking: 'decorated', children: <LoyaltySitePage data={data} /> }
@@ -67,26 +58,24 @@ const pages: Record<string, () => Promise<InteriorPageProps>> = {
 
 async function resolveDetail(group: string, slug: string): Promise<InteriorPageProps | undefined> {
   if (group === 'equipment') {
-    const { getEquipment, EquipmentHero } = await import('../features/about')
+    const { getEquipment } = await import('../features/about')
     const equipment = await getEquipment()
     const item = equipment.find(entry => entry.slug === slug)
     if (!item) return
-    const [{ Promotions }, { Articles }] = await Promise.all([
-      import('../features/promotions/showcase'), import('../features/articles/showcase'),
-    ])
+    const { EquipmentPage } = await import('./pages/EquipmentPage')
     return {
       title: item.title, active: 'О центре', layout: 'about', booking: 'decorated',
-      children: <><EquipmentHero item={item} items={equipment} /><Promotions mode="service" /><Articles variant="device" /></>,
+      children: <EquipmentPage item={item} items={equipment} />,
     }
   }
   if (group === 'specialists') {
-    const [{ getSpecialist, SpecialistDetail }, { SpecialistReviews }] = await Promise.all([
-      import('../features/specialists/site'), import('../features/reviews'),
+    const [{ getSpecialist }, { SpecialistPage }] = await Promise.all([
+      import('../features/specialists/site'), import('./pages/SpecialistPage'),
     ])
     const profile = await getSpecialist(slug)
     if (profile) return {
       title: profile.surname + ' ' + profile.given, active: 'Специалисты', layout: 'specialists', booking: 'decorated',
-      children: <SpecialistDetail profile={profile} reviews={<SpecialistReviews id={profile.id} />} />,
+      children: <SpecialistPage profile={profile} />,
     }
   }
   if (group === 'loyalty') {
