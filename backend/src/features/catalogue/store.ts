@@ -1,5 +1,9 @@
 import type { PoolClient } from 'pg'
 import { z } from 'zod'
+import { visibleServiceCategories } from './visibility.js'
+import { publishedRates, serviceSelectionFields } from '../prices/read.js'
+import { servicePrice, type Selection } from '../prices/selection.js'
+import { selectionFields } from '../prices/write.js'
 import { ContentError } from '../../content-errors.js'
 
 export const tables = {
@@ -24,8 +28,12 @@ const service = z
   .strictObject({
     ...common,
     categoryId: z.uuid(),
-    amount: z.int().nonnegative().nullable(),
-    oldAmount: z.int().nonnegative().nullable(),
+    ...selectionFields.shape,
+    homePosition: position.nullable(),
+    cataloguePosition: position.nullable(),
+    menuPosition: position.nullable().optional(),
+    hiddenMenuCategoryIds: selectionFields.shape.priceCategoryIds.optional(),
+    equipmentIds: ids,
     medicalCode: text.max(64),
     cardTitle: text.max(500),
     summary: text,
@@ -36,7 +44,10 @@ const service = z
     details: z.array(z.strictObject({ title: name, paragraphs: z.array(text.min(1)).min(1) })).max(50),
     specialistIds: ids,
   })
-  .refine((d) => d.oldAmount === null || (d.amount !== null && d.oldAmount > d.amount))
+  .refine(({ hiddenMenuCategoryIds, priceCategoryIds }) => {
+    const linked = new Set(priceCategoryIds)
+    return hiddenMenuCategoryIds?.every(id => linked.has(id)) ?? true
+  }, { path: ['hiddenMenuCategoryIds'], message: 'Можно скрыть только выбранный раздел прайса.' })
 
 export async function save(
   db: PoolClient,
@@ -66,7 +77,7 @@ export async function save(
       d.title,
       d.position,
       d.categoryId,
-      d.amount,
+      d.showPrice,
       d.cardTitle,
       d.summary,
       d.description,
@@ -74,27 +85,52 @@ export async function save(
       d.heroImageId,
       JSON.stringify(d.details),
       d.medicalCode,
-      d.oldAmount,
+      d.homePosition,
       JSON.stringify(d.characteristics),
+      d.cataloguePosition,
+      d.menuPosition,
     ]
     if (create)
       await db.query(
-        `INSERT INTO services(id,title,position,category_id,amount,card_title,summary,description,
-      card_image_id,hero_image_id,details,medical_code,old_amount,characteristics,slug) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,coalesce($14::jsonb,'[]'),$15)`,
+        `INSERT INTO services(id,title,position,category_id,show_price,card_title,summary,description,
+      card_image_id,hero_image_id,details,medical_code,home_position,characteristics,catalogue_position,menu_position,slug)
+      VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,coalesce($14::jsonb,'[]'),$15,$16,$17)`,
         [...args, slug],
       )
     else
       await db.query(
-        `UPDATE services SET title=$2,position=$3,category_id=$4,amount=$5,card_title=$6,summary=$7,
-      description=$8,card_image_id=$9,hero_image_id=$10,details=$11,medical_code=$12,old_amount=$13,
+        `UPDATE services SET title=$2,position=$3,category_id=$4,show_price=$5,card_title=$6,summary=$7,
+      description=$8,card_image_id=$9,hero_image_id=$10,details=$11,medical_code=$12,home_position=$13,catalogue_position=$15,
+      menu_position=CASE WHEN $17 THEN $16 ELSE menu_position END,
       characteristics=coalesce($14::jsonb,characteristics) WHERE id=$1`,
-        args,
+        [...args, d.menuPosition !== undefined],
       )
-    await db.query('DELETE FROM service_specialists WHERE service_id=$1', [id])
+    for (const [table, column, values] of [
+      ['service_specialists', 'specialist_id', d.specialistIds],
+      ['service_price_items', 'price_item_id', d.priceItemIds],
+      ['service_price_categories', 'category_id', d.priceCategoryIds],
+    ] as const) {
+      // Preserve unchanged links and only touch revisions for actual changes.
+      await db.query(`DELETE FROM ${table} WHERE service_id=$1 AND NOT ${column}=ANY($2::uuid[])`, [id, values])
+      await db.query(
+        `INSERT INTO ${table}(service_id,${column},position)
+         SELECT $1,x,n-1 FROM unnest($2::uuid[]) WITH ORDINALITY t(x,n)
+         ON CONFLICT(service_id,${column}) DO UPDATE SET position=excluded.position
+           WHERE ${table}.position<>excluded.position`, [id, values],
+      )
+    }
+    // A client predating the header settings must leave retained links untouched.
+    if (d.hiddenMenuCategoryIds !== undefined) {
+      await db.query(
+        `UPDATE service_price_categories SET show_in_menu=NOT (category_id=ANY($2::uuid[]))
+         WHERE service_id=$1 AND show_in_menu=(category_id=ANY($2::uuid[]))`, [id, d.hiddenMenuCategoryIds],
+      )
+    }
+    await db.query('DELETE FROM equipment_services WHERE service_id=$1 AND NOT equipment_id=ANY($2::uuid[])',
+      [id, d.equipmentIds])
     await db.query(
-      `INSERT INTO service_specialists(service_id,specialist_id,position)
-      SELECT $1,x,n-1 FROM unnest($2::uuid[]) WITH ORDINALITY t(x,n)`,
-      [id, d.specialistIds],
+      'INSERT INTO equipment_services(service_id,equipment_id) SELECT $1,unnest($2::uuid[]) ON CONFLICT DO NOTHING',
+      [id, d.equipmentIds],
     )
   } else {
     const d = category.parse(input)
@@ -116,22 +152,37 @@ export async function save(
   }
 }
 
+export async function selectionBySlug(db: PoolClient, slug: string) {
+  const { rows } = await db.query<Selection>(
+    `WITH RECURSIVE ${visibleServiceCategories}
+     SELECT ${serviceSelectionFields} FROM services s
+     WHERE s.slug=$1 AND s.status='published' AND s.category_id IN (SELECT id FROM categories)`,
+    [slug],
+  )
+  return rows[0]
+}
+
 // Read the catalogue in one snapshot. A hidden ancestor removes the whole subtree.
 export async function catalogue(db: PoolClient, admin: boolean) {
   const state = admin ? ',status,revision' : ''
   const groups = (
     await db.query(
-      `WITH RECURSIVE tree AS (
-      SELECT * FROM service_categories WHERE parent_id IS NULL AND ($1 OR status='published')
-      UNION ALL SELECT c.* FROM service_categories c JOIN tree p ON p.id=c.parent_id WHERE $1 OR c.status='published')
-      SELECT id,title,position,parent_id AS "parentId",slug${state} FROM tree ORDER BY position,title,id`,
+      `WITH RECURSIVE ${visibleServiceCategories}
+      SELECT id,title,position,parent_id AS "parentId",slug${state} FROM service_categories
+      WHERE $1 OR id IN (SELECT id FROM categories) ORDER BY position,title,id`,
       [admin],
     )
   ).rows
-  const services = (
+  const rows = (
     await db.query(
       `SELECT id,slug,title,position,category_id AS "categoryId",coalesce(card_title,'') AS "cardTitle",
-    summary,description,details,characteristics,amount::float8,old_amount::float8 AS "oldAmount",medical_code AS "medicalCode",
+    summary,description,details,characteristics,medical_code AS "medicalCode",
+    home_position AS "homePosition",catalogue_position AS "cataloguePosition",menu_position AS "menuPosition",
+    ${serviceSelectionFields},
+    ARRAY(SELECT category_id FROM service_price_categories WHERE service_id=s.id AND NOT show_in_menu
+      ORDER BY position,category_id) AS "hiddenMenuCategoryIds",
+    ARRAY(SELECT e.id FROM equipment_services l JOIN equipment e ON e.id=l.equipment_id
+      WHERE l.service_id=s.id ORDER BY e.position,e.id) AS "equipmentIds",
     EXISTS (SELECT FROM media_assets a WHERE a.id=s.hero_image_id AND a.uploader_id IS NULL
       AND a.original_name IN ('consultation-pair.webp','acne-treatment.webp','trichology-detail.webp')) AS "defaultHero",
     ARRAY(SELECT l.specialist_id FROM service_specialists l JOIN specialists t ON t.id=l.specialist_id
@@ -152,5 +203,18 @@ export async function catalogue(db: PoolClient, admin: boolean) {
       [admin, groups.map((x) => x.id)],
     )
   ).rows
+  const rates = await publishedRates(db)
+  const menuOptions = new Map(rates.list().categories.map(({ id, title }) => [id, { id, title }]))
+  const services = rows.map(row => {
+    const { showPrice, priceItemIds, priceCategoryIds, hiddenMenuCategoryIds, ...service } = row
+    const selection = { showPrice, priceItemIds, priceCategoryIds }
+    const display = servicePrice(rates.select(selection), showPrice)
+    const hidden = new Set(hiddenMenuCategoryIds)
+    const menuCategories = row.menuPosition === null ? [] : selection.priceCategoryIds.flatMap((id: string) => {
+      const option = menuOptions.get(id)
+      return option && !hidden.has(id) ? [option] : []
+    })
+    return { ...(admin ? row : service), ...display, menuCategories, oldAmount: null }
+  })
   return { 'service-categories': groups, services }
 }

@@ -22,7 +22,8 @@ test('Equipment maintains versions, validates links and respects catalogue visib
     title: randomUUID(), position: 0, parentId: null,
   })).json()
   const service = {
-    title: randomUUID(), categoryId: group.id, position: 0, amount: null, oldAmount: null,
+    title: randomUUID(), categoryId: group.id, position: 0, showPrice: true, homePosition: null, cataloguePosition: null,
+    priceItemIds: [], priceCategoryIds: [], equipmentIds: [],
     medicalCode: '', description: '', summary: '', cardTitle: '', cardImageId: null,
     heroImageId: null, specialistIds: [], details: [], characteristics: [{ name: 'A', value: 'B' }],
   }
@@ -49,7 +50,12 @@ test('Equipment maintains versions, validates links and respects catalogue visib
   assert.deepEqual((await publicItem()).services, [])
   const root = await publish('service-categories', group)
   assert.deepEqual((await publicItem()).services, updated.services)
-  assert.equal((await request('services/' + published.id, 'DELETE', undefined, published.revision)).status, 409)
+  const serviceVersion = async () => (await request('services/' + published.id)).json()
+  const linked = await serviceVersion()
+  assert.notEqual(linked.revision, published.revision)
+  assert.deepEqual(linked.equipmentIds, [original.id])
+  assert.equal((await request('services/' + published.id, 'PUT', service, published.revision)).status, 412)
+  assert.equal((await request('services/' + published.id, 'DELETE', undefined, linked.revision)).status, 409)
   const audit = await media.pool.query(
     'SELECT * FROM admin_audit WHERE entity_id=$1 AND action=$2 AND new_revision=$3',
     [original.id, 'equipment.update', updated.revision],
@@ -58,6 +64,9 @@ test('Equipment maintains versions, validates links and respects catalogue visib
   assert.equal((await put({
     tags: original.tags, effect: original.effect, serviceIds: original.services.map(row => row.id),
   }, updated.revision)).status, 200)
-  assert.equal((await request('services/' + published.id, 'DELETE', undefined, published.revision)).status, 204)
+  const unlinked = await serviceVersion()
+  assert.notEqual(unlinked.revision, linked.revision)
+  assert.deepEqual(unlinked.equipmentIds, [])
+  assert.equal((await request('services/' + published.id, 'DELETE', undefined, unlinked.revision)).status, 204)
   assert.equal((await request('service-categories/' + root.id, 'DELETE', undefined, root.revision)).status, 204)
 })

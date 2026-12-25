@@ -11,7 +11,7 @@ import { inspectVideo } from './video.js'
 
 export type Actor = { actor: 'telegram' | 'development' | 'bot'; telegramId?: string; requestId: string }
 const params = z.strictObject({
-  purpose: z.enum(['work', 'review', 'portrait', 'card', 'article', 'interior', 'video', 'review-video']),
+  purpose: z.enum(['work', 'review', 'portrait', 'card', 'price', 'article', 'interior', 'video', 'review-video']),
   fileName: z.string().trim().min(1).max(255).regex(/^[^\p{Cc}\\/]+$/u).optional(),
 })
 

@@ -8,6 +8,8 @@ import { Client } from 'minio'
 import { databaseConfig, storageConfig } from '../dist/config.js'
 import { createPool, transaction } from '../dist/db/pool.js'
 import { recordChange } from '../dist/db/audit.js'
+import { schemaReady } from '../dist/db/schema.js'
+import { initialPricePageIds, initialPricingSql } from '../migrations/1797465619000-service-pricing.mjs'
 import { renderImage, maxImageBytes } from '../dist/features/media/images.js'
 import { save, tables, catalogue } from '../dist/features/catalogue/store.js'
 import { initialServiceContent } from './import-service-content.mjs'
@@ -70,8 +72,7 @@ function asset(src) {
   if (!images.has(src)) images.set(src, randomUUID())
   return images.get(src)
 }
-function add(key, slug, data) {
-  const id = randomUUID()
+function add(key, slug, data, id = randomUUID()) {
   rows.push({ key, id, slug: slug || id, data })
   return id
 }
@@ -94,11 +95,64 @@ async function check(key, sha) {
   for await (const chunk of await storage.getObject(bucket, key)) hash.update(chunk)
   assert.deepEqual(hash.digest(), sha)
 }
+async function requireEmptyCatalogue(db) {
+  for (const table of [...Object.values(tables), 'price_categories', 'price_items'])
+    assert.equal((await db.query('SELECT FROM ' + table + ' LIMIT 1')).rowCount, 0, table)
+}
+
+// Verify the source amounts and final references before committing. A second
+// invocation never overwrites later editorial changes.
+async function checkInitialCatalogue(db) {
+  const data = await catalogue(db, true)
+  const prices = await db.query(`SELECT l.service_id, p.source_key,
+      o.amount::float8 AS amount, o.old_amount::float8 AS previous
+    FROM service_price_items l JOIN price_items p ON p.id=l.price_item_id
+    LEFT JOIN price_item_options o ON o.price_item_id=p.id`)
+  assert.equal(prices.rowCount, 13)
+  assert.equal(data.services.filter(s => s.homePosition !== null).length, 5)
+  assert.equal(data.services.filter(s => s.cataloguePosition !== null).length, 3)
+  for (const { key, id, slug, data: expected } of rows) {
+    const row = data[key].find((r) => r.id === id)
+    assert.equal(row.status, 'published')
+    for (const field in expected) {
+      if (field !== 'oldAmount') assert.deepEqual(row[field], expected[field], field)
+    }
+    if ('amount' in expected) {
+      const price = prices.rows.find(p => p.service_id === id)
+      assert.equal(price.source_key, 'service:' + slug)
+      assert.equal(price.amount, expected.amount)
+      assert.equal(price.previous, expected.oldAmount)
+    } else if (key === 'services') {
+      assert.equal(row.amount, null)
+    }
+    await recordChange(db, {
+      ...audit,
+      action: tables[key] + '.import',
+      entity: tables[key],
+      entityId: id,
+      newRevision: row.revision,
+      fields: Object.keys(key === 'services' ? serviceFields(expected) : expected),
+    })
+  }
+}
+
+function serviceFields({ amount, oldAmount, ...fields }) {
+  return {
+    ...fields,
+    showPrice: true,
+    homePosition: null,
+    cataloguePosition: null,
+    priceItemIds: [],
+    priceCategoryIds: [],
+    equipmentIds: [],
+  }
+}
+
 try {
+  assert.ok(await schemaReady(pool), 'Проверьте миграции каталога')
   const existing = await pool.query("SELECT FROM admin_audit WHERE action='services.import' LIMIT 1")
   if (!existing.rowCount && !process.argv.includes('--verify')) {
-    for (const table of Object.values(tables))
-      assert.equal((await pool.query('SELECT FROM ' + table + ' LIMIT 1')).rowCount, 0)
+    await requireEmptyCatalogue(pool)
     const people = (await pool.query('SELECT id,surname,given FROM specialists')).rows
     function doctor(surname, initials) {
       const match = people.filter(
@@ -154,7 +208,7 @@ try {
         heroImageId: asset(pair),
         specialistIds: [],
         details: [],
-      })
+      }, initialPricePageIds[i])
     }
     const home = ['skin-diagnostics', 'hair-removal', 'massage-ulyanovsk', 'hair-removal', 'aesthetics', 'spa']
     const procedures = { ...serviceDetails, 'skin-diagnostics': cards[0], 'massage-ulyanovsk': cards[2] }
@@ -168,9 +222,7 @@ try {
         title: p.title,
         position: card ? home.indexOf(slug) : 10 + order,
         categoryId: groupsList.at(-1),
-        amount: cents(p.price),
         medicalCode: '',
-        oldAmount: null,
         cardTitle: slide?.title ?? '',
         summary: card?.description ?? slide?.description ?? '',
         ...initialServiceContent(slug, p.title),
@@ -186,69 +238,54 @@ try {
       const bytes = await readFile(path)
       assert.ok(bytes.length <= maxImageBytes)
       const { width, height, variants } = await renderImage(path, 'card')
-      const preview = variants[0]
-      const original = 'originals/' + id + '/source',
-        variant = 'variants/' + id + '/image/1.webp'
-      for (const [key, data] of [
-        [original, bytes],
-        [variant, preview.data],
-      ]) {
-        await storage.putObject(bucket, key, data, data.length, { 'Content-Type': 'image/webp' })
+      const original = 'originals/' + id + '/source'
+      const outputs = variants.map(v => ({ ...v, key: 'variants/' + id + '/' + v.profile + '/1.webp' }))
+      for (const { key, data } of [{ key: original, data: bytes }, ...outputs]) {
+        await storage.putObject(bucket, key, data, data.length, { 'Content-Type': 'image/webp', 'If-None-Match': '*' })
         await check(key, digest(data))
       }
-      files.push({ id, path, width, height, bytes, preview, original, variant })
+      files.push({ id, path, width, height, bytes, original, outputs })
     }
     await transaction(pool, async (db) => {
-      await db.query('LOCK TABLE services,service_categories IN SHARE ROW EXCLUSIVE MODE')
-      for (const table of Object.values(tables))
-        assert.equal((await db.query('SELECT FROM ' + table + ' LIMIT 1')).rowCount, 0)
+      await db.query('LOCK TABLE services,service_categories,price_categories,price_items IN SHARE ROW EXCLUSIVE MODE')
+      await requireEmptyCatalogue(db)
       for (const f of files) {
-        const { id, path, width, height, bytes, preview, original, variant } = f
+        const { id, path, width, height, bytes, original, outputs } = f
         await db.query(
           `INSERT INTO media_assets(id,bytes,sha256,width,height,object_key,original_name,kind,state,mime,requested_profiles)
-          VALUES ($1,$2,$3,$4,$5,$6,$7,'image','ready','image/webp',ARRAY['image'])`,
-          [id, bytes.length, digest(bytes), width, height, original, path.split('/').pop()],
+          VALUES ($1,$2,$3,$4,$5,$6,$7,'image','ready','image/webp',$8)`,
+          [id, bytes.length, digest(bytes), width, height, original, path.split('/').pop(), outputs.map(v => v.profile)],
         )
-        await db.query(
-          `INSERT INTO media_variants(asset_id,bytes,sha256,width,height,object_key,profile,recipe,mime)
-          VALUES ($1,$2,$3,$4,$5,$6,'image',1,'image/webp')`,
-          [id, preview.data.length, digest(preview.data), preview.info.width, preview.info.height, variant],
-        )
+        for (const { data, info, key, profile } of outputs) {
+          await db.query(
+            `INSERT INTO media_variants(asset_id,bytes,sha256,width,height,object_key,profile,recipe,mime)
+            VALUES ($1,$2,$3,$4,$5,$6,$7,1,'image/webp')`,
+            [id, data.length, digest(data), info.width, info.height, key, profile],
+          )
+        }
       }
       for (const { key, id, slug, data } of rows) {
-        await save(db, key, id, data, true, undefined, slug)
+        await save(db, key, id, key === 'services' ? serviceFields(data) : data, true, undefined, slug)
         const entity = tables[key]
-        const {
-          rows: [saved],
-        } = await db.query(
-          'UPDATE ' + entity + " SET status='published',published_at=now() WHERE id=$1 RETURNING revision",
-          [id],
-        )
-        await recordChange(db, {
-          ...audit,
-          action: entity + '.import',
-          entity,
-          entityId: id,
-          newRevision: saved.revision,
-          fields: Object.keys(data),
-        })
+        await db.query('UPDATE ' + entity + " SET status='published',published_at=now() WHERE id=$1", [id])
       }
       await linkEquipment(db)
+      await db.query(initialPricingSql(false))
+      await checkInitialCatalogue(db)
     })
   }
   const data = await transaction(pool, (db) => catalogue(db, true), 'repeatable read')
-  for (const { key, id, data: expected } of rows) {
-    const row = data[key].find((r) => r.id === id)
-    assert.equal(row.status, 'published')
-    for (const field in expected) assert.deepEqual(row[field], expected[field], field)
-  }
   const media =
-    await pool.query(`SELECT a.object_key,a.sha256,v.object_key AS variant,v.sha256 AS digest FROM media_assets a
+    await pool.query(`SELECT a.object_key,a.sha256,v.object_key AS variant,v.sha256 AS digest,
+      'thumb'=ANY(a.requested_profiles) AS expects_thumb,t.object_key AS thumb,t.sha256 AS thumb_digest FROM media_assets a
     JOIN media_variants v ON v.asset_id=a.id AND v.profile='image' AND v.recipe=1
+    LEFT JOIN media_variants t ON t.asset_id=a.id AND t.profile='thumb' AND t.recipe=1
     WHERE EXISTS (SELECT FROM services WHERE a.id IN (card_image_id,hero_image_id))`)
   for (const f of media.rows) {
     await check(f.object_key, f.sha256)
     await check(f.variant, f.digest)
+    if (f.expects_thumb) assert.ok(f.thumb)
+    if (f.thumb) await check(f.thumb, f.thumb_digest)
   }
   assert.ok(data.services.length && media.rowCount)
   console.log(

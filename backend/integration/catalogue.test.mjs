@@ -38,13 +38,25 @@ test('catalogue publication, subtree visibility, prices, ownership and revisions
   })
   const { assetId } = await upload.json()
   assert.ok(assetId)
+  const category = await status('price-categories', await create('price-categories', group))
+  const price = async amount => status('price-items', await create('price-items', {
+    title: randomUUID(), description: '', medicalCode: '', durationMin: null, imageId: null, isNew: false,
+    priceKind: 'fixed', position: 0, options: [{ amount, oldAmount: null, amountMax: null, label: '' }],
+    placements: [{ categoryId: category.id, position: 0 }],
+  }))
+  const firstPrice = await price(12345)
+  const secondPrice = await price(70000)
   const data = {
     title: randomUUID(),
     position: 0,
     categoryId: child.id,
     medicalCode: '',
-    amount: 12345,
-    oldAmount: null,
+    showPrice: true,
+    homePosition: null,
+    cataloguePosition: null,
+    equipmentIds: [],
+    priceItemIds: [firstPrice.id],
+    priceCategoryIds: [],
     description: '',
     summary: '',
     cardTitle: '',
@@ -53,8 +65,9 @@ test('catalogue publication, subtree visibility, prices, ownership and revisions
     specialistIds: [],
     details: [],
   }
-  const other = await status('services', await create('services', { ...data, title: randomUUID(), amount: 70000 }))
+  const other = await status('services', await create('services', { ...data, title: randomUUID(), priceItemIds: [secondPrice.id] }))
   for (const bad of [
+    { amount: 12345 },
     { amount: -1 },
     { oldAmount: 12345 },
     { amount: 2.5 },
@@ -86,6 +99,9 @@ test('catalogue publication, subtree visibility, prices, ownership and revisions
   await remove('services', hidden)
   await remove(groups, child)
   await remove(groups, off)
+  await remove('price-items', firstPrice)
+  await remove('price-items', secondPrice)
+  await remove('price-categories', category)
 })
 
 test('service category order is atomic on stale revision', async () => {

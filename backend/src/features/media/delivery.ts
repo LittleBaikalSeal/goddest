@@ -3,6 +3,8 @@ import type { Request, Response } from 'express'
 import { showDemoReviews } from '../../config.js'
 import { recordChange } from '../../db/audit.js'
 import { transaction } from '../../db/pool.js'
+import { visibleServiceCategories } from '../catalogue/visibility.js'
+import { populatedPriceCategories, visiblePriceCategories } from '../prices/read.js'
 import type { Media } from './files.js'
 import { missing, type Actor } from './uploads.js'
 
@@ -46,6 +48,8 @@ export async function privateFile(media: Media, req: Request, res: Response, act
          AND (a.uploader_id IS NOT DISTINCT FROM $2 OR
            (v.profile='image' AND EXISTS (SELECT FROM specialist_diplomas WHERE asset_id=a.id)) OR
            (v.profile='image' AND EXISTS (SELECT FROM products WHERE image_id=a.id)) OR
+           (v.profile='image' AND EXISTS (SELECT FROM price_items WHERE image_id=a.id)) OR
+           (v.profile='image' AND EXISTS (SELECT FROM price_categories WHERE image_id=a.id)) OR
            (v.profile='image' AND EXISTS (SELECT FROM reviews WHERE avatar_id=a.id)) OR
            EXISTS (SELECT FROM review_media m WHERE m.asset_id=a.id AND
              v.profile=CASE m.kind WHEN 'photo' THEN 'work-preview' ELSE 'playback' END) OR
@@ -87,8 +91,16 @@ const visible = new Map([
     (portrait_id=v.asset_id AND v.profile='portrait') OR (v.profile='image' AND EXISTS (
       SELECT FROM specialist_diplomas d WHERE d.specialist_id=$4 AND d.asset_id=v.asset_id)))`],
   ['products', `SELECT FROM products WHERE id=$4 AND status='published' AND image_id=v.asset_id AND v.profile='image'`],
+  ['prices', `WITH RECURSIVE ${visiblePriceCategories}
+    SELECT FROM price_items i JOIN price_item_categories pc ON pc.price_item_id=i.id
+      WHERE i.id=$4 AND i.status='published' AND i.image_id=v.asset_id AND v.profile IN ('image','thumb')
+        AND pc.category_id IN (SELECT id FROM price_tree)`],
+  ['price-categories', `WITH RECURSIVE ${populatedPriceCategories}
+    SELECT FROM price_categories c WHERE c.id=$4 AND c.image_id=v.asset_id AND v.profile IN ('image','thumb')
+      AND c.id IN (SELECT id FROM populated)`],
   ['services', `SELECT FROM services WHERE id=$4 AND status='published' AND category_id IN (SELECT id FROM categories)
-    AND v.asset_id IN (card_image_id,hero_image_id) AND v.profile='image'`],
+    AND ((v.asset_id=card_image_id AND v.profile IN ('image','thumb'))
+      OR (v.asset_id=hero_image_id AND v.profile='image'))`],
   ['promotions', `SELECT FROM promotions WHERE id=$4 AND status='published' AND starts_at<=now() AND (ends_at IS NULL OR ends_at>now())
     AND v.asset_id IN (image_id,hero_image_id) AND v.profile='image'`],
   ['loyalty', `SELECT FROM loyalty_program WHERE id=$4 AND status='published' AND image_id=v.asset_id AND v.profile='image'`],
@@ -107,10 +119,8 @@ export async function publicFile(media: Media, req: Request, res: Response) {
   const { owner, ownerId, id, profile, recipe, ext } = req.params
   const link = visible.get(String(owner))
   if (!link || recipe !== '1' || ext !== (profile === 'playback' ? 'mp4' : 'webp')) throw missing()
-  const { rows: [file] } = await media.pool.query<FileInfo>(`WITH RECURSIVE categories AS (
-    SELECT id FROM service_categories WHERE parent_id IS NULL AND status='published'
-    UNION ALL SELECT c.id FROM service_categories c JOIN categories p ON c.parent_id=p.id WHERE c.status='published'
-  ) SELECT v.object_key,v.mime,v.bytes,v.sha256 FROM media_variants v JOIN media_assets a ON a.id=v.asset_id
+  const { rows: [file] } = await media.pool.query<FileInfo>(`WITH RECURSIVE ${visibleServiceCategories}
+    SELECT v.object_key,v.mime,v.bytes,v.sha256 FROM media_variants v JOIN media_assets a ON a.id=v.asset_id
     WHERE a.state='ready' AND v.asset_id=$1 AND v.profile=$2 AND v.recipe=$3 AND EXISTS (${link})`,
   [id, profile, recipe, ownerId, ...(owner === 'reviews' ? [showDemoReviews(process.env)] : [])])
   if (!file || file.mime !== (ext === 'mp4' ? 'video/mp4' : 'image/webp')) throw missing()

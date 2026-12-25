@@ -12,10 +12,15 @@ const eventSchema = z.strictObject({
 
 // Accept field names only. Never copy a form, initData or file URLs into the log.
 export async function recordChange(client: PoolClient, event: z.input<typeof eventSchema>) {
-  const e = eventSchema.parse(event)
+  return recordChanges(client, [event])
+}
+
+export async function recordChanges(client: PoolClient, events: z.input<typeof eventSchema>[]) {
+  const rows = z.array(eventSchema).parse(events)
   await client.query(`INSERT INTO admin_audit
     (actor, telegram_id, request_id, action, entity, entity_id, old_revision, new_revision, changes, import_id)
-    VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)`,
-  [e.actor, e.telegramId, e.requestId, e.action, e.entity, e.entityId,
-    e.oldRevision, e.newRevision, { fields: e.fields }, e.importId])
+    SELECT actor,"telegramId","requestId",action,entity,"entityId","oldRevision","newRevision",
+      jsonb_build_object('fields',fields),"importId"
+    FROM jsonb_to_recordset($1::jsonb) AS e(actor text,"telegramId" bigint,"requestId" uuid,action text,entity text,
+      "entityId" uuid,"oldRevision" uuid,"newRevision" uuid,fields jsonb,"importId" uuid)`, [JSON.stringify(rows)])
 }

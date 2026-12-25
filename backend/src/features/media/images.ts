@@ -33,7 +33,7 @@ export async function renderImage(path: string, purpose: string) {
       .webp(purpose === 'article' ? { quality: 90, smartSubsample: true } : { quality: 82 })
       .toBuffer({ resolveWithObject: true })
     const variants = [{ profile: work ? 'work-preview' : portrait ? 'portrait' : 'image', ...preview }]
-    if (purpose === 'work') {
+    if (purpose === 'work' || purpose === 'price' || purpose === 'card') {
       variants.push({ profile: 'thumb', ...await thumbnail(preview.data).toBuffer({ resolveWithObject: true }) })
     }
     return { width, height, mime: 'image/' + format, variants }
