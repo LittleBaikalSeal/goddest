@@ -12,7 +12,7 @@ export function AboutCarousel<T>({ items, label, className, renderSlide, stacked
   stacked?: boolean; items: readonly T[]; label: string; className: string; renderSlide: (item: T, index: number) => ReactNode
 }) {
   const desktop = useDesktop()
-  const { position: dragPosition, deck, gestures, align } = useCarouselDrag(
+  const { position: dragPosition, deck, gestures, step } = useCarouselDrag(
     items.length, width => desktop && stacked ? -Math.min(.5, 560 / width) : -1, { mouseDrag: true },
   )
   if (!items.length) return null
@@ -22,12 +22,11 @@ export function AboutCarousel<T>({ items, label, className, renderSlide, stacked
   const base = Math.floor(position)
   const first = multiple ? base - 1 : 0
   const wrap = (index: number) => ((index % items.length) + items.length) % items.length
-  const turn = (direction: -1 | 1) => align(active + direction)
 
   return <div className={`about-carousel ${className}`} role="region" aria-label={label} tabIndex={multiple ? 0 : undefined} onKeyDown={!multiple ? undefined : event => {
     if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return
     event.preventDefault()
-    turn(event.key === 'ArrowLeft' ? -1 : 1)
+    step(event.key === 'ArrowLeft' ? -1 : 1)
   }}>
     <div ref={deck} className="about-carousel-deck" {...gestures}>
       {Array.from({ length: multiple ? 4 : 1 }, (_, offset) => {
@@ -42,7 +41,7 @@ export function AboutCarousel<T>({ items, label, className, renderSlide, stacked
       })}
     </div>
     {multiple && <div className="about-carousel-arrows glass-arrows-scaled">
-      <GlassArrows plain backgroundRef={drawBackdrop ? deck : undefined} drawBackdrop={drawBackdrop} previousLabel={`Предыдущий слайд: ${label}`} nextLabel={`Следующий слайд: ${label}`} onMove={turn} />
+      <GlassArrows plain backgroundRef={drawBackdrop ? deck : undefined} drawBackdrop={drawBackdrop} previousLabel={`Предыдущий слайд: ${label}`} nextLabel={`Следующий слайд: ${label}`} onMove={step} />
     </div>}
     <span className="sr-only" role="status">Слайд {wrap(active) + 1} из {items.length}</span>
   </div>

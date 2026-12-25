@@ -25,7 +25,7 @@ export function WorksCarousel({ items, loading, catalogue = false, showcase = fa
   const totalPages = Math.max(1, showcase ? count : Math.ceil(count / PAGE_SIZE))
   const [page, setPage] = useState(0)
   const [comparisons, setComparisons] = useState<Record<string, number>>({})
-  const { deck, position, align } = useCarouselDrag(showcase ? count : 0, () => -.2, {
+  const { deck, position, step } = useCarouselDrag(showcase ? count : 0, () => -.2, {
     wheelSmoothingMs: 52,
     wheelIdleMs: 120,
     duration: 420,
@@ -41,7 +41,7 @@ export function WorksCarousel({ items, loading, catalogue = false, showcase = fa
 
   function turn(direction: -1 | 1) {
     if (totalPages <= 1) return
-    if (showcase) align(active + direction)
+    if (showcase) step(direction)
     else setPage(prev => prev + direction)
   }
 

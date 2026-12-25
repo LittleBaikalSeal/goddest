@@ -57,7 +57,7 @@ export function Promotions({ mode: requestedMode = 'default', exclude }: Promoti
   const showGlow = mode === 'about' || (desktop && showcase)
   const { items, error } = usePromotions()
   const promotions = items?.filter(item => item.id !== exclude?.id) ?? []
-  const { position: dragPosition, deck, gestures, align, step } = useCarouselDrag(promotions.length,
+  const { position: dragPosition, deck, gestures, step } = useCarouselDrag(promotions.length,
     () => window.matchMedia('(max-width: 959px)').matches ? -1 : -0.265,
     {
       motion: promotionMotion,
@@ -75,7 +75,6 @@ export function Promotions({ mode: requestedMode = 'default', exclude }: Promoti
   const position = multiple ? dragPosition : 0
   const active = Math.round(position)
   const wrap = (index: number) => ((index % promotions.length) + promotions.length) % promotions.length
-  const turn = desktop ? step : (direction: number) => align(active + direction)
 
   return (
     <section id="promotions" aria-labelledby="promotions-heading" className="promotions overflow-hidden" data-bare={bare} data-services={services}>
@@ -84,7 +83,7 @@ export function Promotions({ mode: requestedMode = 'default', exclude }: Promoti
       <div ref={stage} className="promo-stage" tabIndex={multiple ? 0 : undefined} role="region" aria-label="Карусель акций" onKeyDown={!multiple ? undefined : event => {
         if (event.key === 'ArrowRight' || event.key === 'ArrowLeft') {
           event.preventDefault()
-          turn(event.key === 'ArrowRight' ? 1 : -1)
+          step(event.key === 'ArrowRight' ? 1 : -1)
         }
       }}>
         <div ref={deck} className="promo-deck" {...gestures}>
@@ -112,13 +111,13 @@ export function Promotions({ mode: requestedMode = 'default', exclude }: Promoti
         </div>
         {mobileShowcase ? (
           <MobileControls href={bookingLink()} dark label="Записаться" previous="Предыдущая акция"
-            next="Следующая акция" onMove={multiple ? turn : undefined} />
+            next="Следующая акция" onMove={multiple ? step : undefined} />
         ) : multiple && <div className="promo-navigation glass-arrows-scaled">
           <GlassArrows plain
             mutationInterval={desktop ? 50 : 0}
             backgroundRef={stage} drawBackdrop={drawPromotionBackdrop}
             previousLabel="Предыдущая акция" nextLabel="Следующая акция"
-            onMove={turn}
+            onMove={step}
           />
         </div>}
       </div>

@@ -84,19 +84,34 @@ export function WorksGallery({ categories }: { categories: Category[] }) {
 
 function MobileWorks({ items }: { items: Work[] }) {
   const details = useRef<HTMLDialogElement>(null)
+  const trigger = useRef<HTMLButtonElement>(null)
+  const [selected, setSelected] = useState<{ title: string; description?: string }>()
   // The looping track can render the same work in more than one position.
   const [comparisons, setComparisons] = useState<Record<string, number>>({})
-  return (
+
+  // A step already in progress can replace the opener while the dialog is visible.
+  useLayoutEffect(() => {
+    const dialog = details.current
+    if (!selected || !dialog) return
+    function close() {
+      if (details.current?.open) return
+      setSelected(undefined)
+      trigger.current?.focus({ preventScroll: true })
+    }
+    dialog.addEventListener('close', close)
+    dialog.showModal()
+    return () => dialog.removeEventListener('close', close)
+  }, [selected])
+
+  return <>
     <MobileCarousel items={items} paginationLabel="Страницы галереи">
       {(work, active) => {
         const title = work.service || work.title
+        const description = work.description || (work.service ? work.title : undefined)
         return (
           <div className="works-comparison relative" key={work.id}>
-            {active && <>
-              <button type="button" className="button-feedback absolute inset-0 cursor-pointer rounded-figma-2xl" aria-haspopup="dialog"
-                aria-label={`Подробнее о работе: ${work.title}`} onClick={() => details.current?.showModal()} />
-              <DetailsDialog ref={details} title={title} description={work.description || (work.service ? work.title : undefined)} />
-            </>}
+            {active && <button ref={trigger} type="button" className="button-feedback absolute inset-0 cursor-pointer rounded-figma-2xl" aria-haspopup="dialog"
+              aria-label={`Подробнее о работе: ${work.title}`} onClick={() => setSelected({ title, description })} />}
             <BeforeAfterSlider before={work.before} after={work.after} title={title} liveGlass={false}
               lazy={!active} variant="vertical" preview={!active} comparison={comparisons[work.id] ?? 54}
               onComparisonChange={value => setComparisons(previous => ({ ...previous, [work.id]: value }))} />
@@ -104,5 +119,6 @@ function MobileWorks({ items }: { items: Work[] }) {
         )
       }}
     </MobileCarousel>
-  )
+    {selected && <DetailsDialog ref={details} {...selected} />}
+  </>
 }

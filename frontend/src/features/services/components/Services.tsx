@@ -62,7 +62,7 @@ function ServiceCarousel({ cards }: { cards: Card[] }) {
   const { fold, rockingTime } = serviceScroll(progress)
   const origin = row.indexOf(cards[0])
   const [visibleSides, setVisibleSides] = useState(4)
-  const { deck, position, align, gestures } = useCarouselDrag(interactive ? count : 0, width => {
+  const { deck, position, step, gestures } = useCarouselDrag(interactive ? count : 0, width => {
     const stride = (face.current?.offsetWidth || 1) * 548 / 532
     return -stride / width
   }, {
@@ -156,7 +156,7 @@ function ServiceCarousel({ cards }: { cards: Card[] }) {
           onKeyDown={event => {
             if (interactive && count > 1 && (event.key === 'ArrowRight' || event.key === 'ArrowLeft')) {
               event.preventDefault()
-              align(center + (event.key === 'ArrowRight' ? 1 : -1))
+              step(event.key === 'ArrowRight' ? 1 : -1)
             }
           }}
           {...gestures}>
@@ -193,7 +193,7 @@ function ServiceCarousel({ cards }: { cards: Card[] }) {
             <GlassArrows plain
               backgroundRef={deck} drawBackdrop={drawServiceBackdrop}
               previousLabel="Предыдущая услуга" nextLabel="Следующая услуга"
-              onMove={step => align(center + step)}
+              onMove={step}
             />
           </div>}
         </div>

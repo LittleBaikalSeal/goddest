@@ -26,7 +26,7 @@ function roomStyle(offset: number) {
 }
 
 export function RoomCarousel({ rooms, mobile }: { rooms: string[]; mobile: boolean }) {
-  const { deck, position, align, gestures } = useCarouselDrag(rooms.length,
+  const { deck, position, step, gestures } = useCarouselDrag(rooms.length,
     width => mobile ? -(width + 8) / width : -.25, { mouseDrag: true, duration: 400 })
   const current = Math.round(position)
   const wrap = (index: number, count = rooms.length) => ((index % count) + count) % count
@@ -38,7 +38,7 @@ export function RoomCarousel({ rooms, mobile }: { rooms: string[]; mobile: boole
     aria-label="Интерьеры клиники" tabIndex={0} onKeyDown={event => {
       if (rooms.length < 2 || (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight')) return
       event.preventDefault()
-      align(current + (event.key === 'ArrowLeft' ? -1 : 1))
+      step(event.key === 'ArrowLeft' ? -1 : 1)
     }}>
     <div className="room-track">
       {slides.map((src, index) => {
@@ -53,7 +53,7 @@ export function RoomCarousel({ rooms, mobile }: { rooms: string[]; mobile: boole
     </div>
     {rooms.length > 1 && <div className="room-arrows glass-arrows-scaled">
       <GlassArrows previousLabel="Предыдущее фото" nextLabel="Следующее фото"
-        onMove={step => align(current + step)} />
+        onMove={step} />
     </div>}
     <span className="sr-only" aria-live="polite">Фото {wrap(active) + 1} из {rooms.length}</span>
   </div>

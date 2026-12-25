@@ -1,4 +1,4 @@
-import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState, type HTMLAttributes } from 'react'
+import { useEffectEvent, useLayoutEffect, useRef, useState, type HTMLAttributes } from 'react'
 
 type CarouselOptions = {
   mouseDrag?: boolean
@@ -13,6 +13,10 @@ type CarouselOptions = {
     draw: (deck: HTMLDivElement, position: number) => void
     renderKey: (position: number) => number
   }
+}
+
+function inDialog(target: EventTarget | null) {
+  return target instanceof Element && !!target.closest('dialog')
 }
 
 /** Signed width of one step, as a fraction of the gesture surface. */
@@ -87,7 +91,7 @@ export function useCarouselDrag(count: number, stepWidth: (width: number) => num
 
   const onWheel = useEffectEvent((event: WheelEvent) => {
     const width = deck.current?.clientWidth
-    if (!width || event.ctrlKey || event.defaultPrevented || Math.abs(event.deltaX) <= Math.abs(event.deltaY)) return
+    if (!width || event.ctrlKey || event.defaultPrevented || inDialog(event.target) || Math.abs(event.deltaX) <= Math.abs(event.deltaY)) return
     if (event.cancelable) event.preventDefault()
     const unit = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? width : 1
     const pixels = -event.deltaX * unit
@@ -116,7 +120,10 @@ export function useCarouselDrag(count: number, stepWidth: (width: number) => num
     idle.current = setTimeout(() => align(Math.round(wheelTarget.current ?? cursor.current)), options?.wheelIdleMs ?? 140)
   })
 
-  useEffect(() => {
+  useLayoutEffect(() => {
+    // A single item starts at zero. A count of zero can mean a temporarily disabled track.
+    if (count === 1) cursor.current = 0
+    setPosition(cursor.current)
     const element = deck.current
     if (!element || count < 2) return
     const wheel = (event: WheelEvent) => onWheel(event)
@@ -124,6 +131,8 @@ export function useCarouselDrag(count: number, stepWidth: (width: number) => num
     return () => {
       element.removeEventListener('wheel', wheel)
       touch.current = null
+      // Complete a requested step or snap a drag before the new count is painted.
+      cursor.current = destination.current ?? Math.round(cursor.current)
       stop()
     }
   }, [count])
@@ -131,6 +140,7 @@ export function useCarouselDrag(count: number, stepWidth: (width: number) => num
   const gestures: HTMLAttributes<HTMLDivElement> = {
     onPointerDown: event => {
       suppressClick.current = false
+      if (inDialog(event.target)) return
       if (count > 1 && event.isPrimary && (event.pointerType === 'touch' || (options?.mouseDrag && event.button === 0))) {
         touch.current = { id: event.pointerId, x: event.clientX, y: event.clientY, dragging: false }
       }
