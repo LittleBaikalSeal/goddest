@@ -82,8 +82,8 @@
   height: 106px;
   border-radius: 999px;
   background: rgba(240, 242, 245, 0.32);
-  backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
 }
 
 /* Fixed lighting belongs only to the thin rim; the interior samples the photo. */
@@ -140,8 +140,8 @@
 .before-after__label:has(canvas[data-ready]),
 .before-after__handle:has(canvas[data-ready]) {
   background: transparent;
-  backdrop-filter: none;
   -webkit-backdrop-filter: none;
+  backdrop-filter: none;
 }
 
 .before-after__move { width: 42px; height: 42px; flex: none; }

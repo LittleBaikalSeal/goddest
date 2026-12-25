@@ -1,3 +1,4 @@
+import { checkBlurContrast } from './check-blur.mjs'
 import assert from 'node:assert/strict'
 import { mkdir, writeFile } from 'node:fs/promises'
 import { chromium } from 'playwright'
@@ -11,6 +12,32 @@ const catalogue = await (await fetch(new URL('/api/v1/catalogue', base))).json()
 const { services } = catalogue
 const { items } = await (await fetch(new URL('/api/v1/reviews', base))).json()
 const browser = await chromium.launch({ args: ['--enable-unsafe-swiftshader'] })
+
+// Accepted S01–S09 mobile composition (docs/acceptance-services/registry.md).
+// Reference CSS radii from the pre-refactor render, 16px combined backdrop blur.
+// Desktop procedure ribbons have their layer blur baked into the original PNGs.
+const mobileRadii = [2, 3.4641, 4.47214, 5.2915, 6, 6.63325, 7.2111, 7.74597]
+
+async function checkFade(page, layout, desktop, label) {
+  if (desktop) return assert.equal(layout.filters.length, 0, label)
+  assert.equal(layout.filters.length, mobileRadii.length, label)
+  for (const [i, expected] of mobileRadii.entries()) {
+    const radius = /^blur\(([\d.]+)px\)$/.exec(layout.filters[i])
+    assert.ok(radius && Math.abs(Number(radius[1]) - expected) < .001, label + ' blur layer ' + i)
+  }
+  const fade = page.locator('.procedure-mobile .consultation-fade')
+  assert.equal((await fade.boundingBox())?.height, 190, label)
+  const masks = await fade.locator('.progressive-blur-layer').evaluateAll(nodes => nodes.map(node => {
+    const style = getComputedStyle(node)
+    return [style.maskImage, node.getBoundingClientRect().height, style.opacity, style.visibility]
+  }))
+  for (const [index, [mask, height, opacity, visibility]] of masks.entries()) {
+    const stops = Array.from(mask.matchAll(/([\d.]+)%/g), match => Number(match[1]))
+    assert.match(mask, /^linear-gradient/, label)
+    assert.deepEqual(stops, [Math.max(0, index * 12.5 - 6.25), Math.min(100, index * 12.5 + 18.75)], label)
+    assert.deepEqual([height, opacity, visibility], [190, '1', 'visible'], label)
+  }
+}
 
 async function inspect(page, width, slug) {
   const service = services.find(item => item.slug === slug)
@@ -45,6 +72,10 @@ async function inspect(page, width, slug) {
       webgl: document.querySelector('.procedure-photo canvas')?.dataset.ready === 'true',
     }
   })
+  await checkFade(page, layout, desktop, label)
+  if (width === 390 && slug === 'acne') {
+    await checkBlurContrast(page, page.locator('.consultation-fade'), '.consultation-fade', '.consultation-fade .progressive-blur-layer')
+  }
   assert.equal(layout.overflow, false, label)
   assert.equal(await hero.locator('.detail-hero-copy h1, .consultation-text h2').first().textContent().then(s => s.trim()), service.title, label)
   assert.equal(await hero.locator('.procedure-characteristics dt').count(), service.characteristics.length, label)

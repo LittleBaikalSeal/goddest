@@ -1,3 +1,4 @@
+import { checkGlass, checkWorkContrast } from './check-blur.mjs';
 import assert from 'node:assert/strict';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
@@ -55,6 +56,10 @@ await testLens.evaluate(c => { window.glassLoss = c.getContext('webgl').getExten
 await page.waitForFunction(() => !document.querySelector('.lens canvas').dataset.ready);
 await testLens.evaluate(() => window.glassLoss.restoreContext());
 await page.waitForFunction(() => document.querySelector('.lens canvas').dataset.ready === 'true');
+await page.route('**/api/v1/catalogue', route => route.fulfill({ json: {
+  services: [],
+  'service-categories': [{ id: 'consultations', title: 'Консультации' }, { id: 'contour', title: 'Контурная пластика' }],
+} }));
 let publish;
 const published = new Promise(resolve => { publish = resolve });
 await page.route('**/api/v1/works', async route => {
@@ -86,10 +91,11 @@ const waitForSlide = async number => {
   assert.equal(center.height, 630)
   assert(prev.right < center.left && center.right < next.left)
 }
+const catalogue = page.locator('.works-catalogue');
 const waitForGrid = async number => {
-  await works.getByRole('slider', { name: `Сравнить до и после: Проверка стекла ${4 * (number - 1) + 1}`, exact: true }).waitFor()
-  assert.equal(await works.getByRole('slider').count(), 4)
-  assert.equal(await works.locator('[aria-live]').textContent(), `Страница ${number} из 2`)
+  await catalogue.getByRole('slider', { name: `Сравнить до и после: Проверка стекла ${4 * (number - 1) + 1}`, exact: true }).waitFor()
+  assert.equal(await catalogue.getByRole('slider').count(), 4)
+  assert.equal(await catalogue.locator('[aria-live]').textContent(), `Страница ${number} из 2`)
 }
 await works.scrollIntoViewIfNeeded();
 await works.getByText('Загружаем работы…', { exact: true }).waitFor();
@@ -136,22 +142,63 @@ await waitForSlide(1)
 await slider.click({ position: { x: 450, y: 315 } })
 assert.equal(await slider.inputValue(), '50')
 await page.locator('#works').screenshot({path:join(outputDir, 'works-desktop.png'), scale:'css'});
-if (!process.env.DESKTOP_ONLY) {
-await page.setViewportSize({width:390,height:844});await page.locator('.works-carousel-frame').scrollIntoViewIfNeeded();
-await works.getByRole('button',{name:'Контурная пластика',exact:true}).click();
-await works.getByRole('status').waitFor();
-assert.equal(await works.getByRole('slider').count(),0);
-await works.getByRole('button',{name:'Консультации',exact:true}).click();
-await loadWorksImages();
-await waitForGrid(1);
-assert.equal(await right.evaluate(e=>e.getBoundingClientRect().width),48);
-assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),390);
-await right.focus();await page.keyboard.press('Enter');
-await waitForGrid(2);
-await page.emulateMedia({reducedMotion:'reduce'});await left.click();
-await waitForGrid(1);
-await page.locator('#works').screenshot({path:join(outputDir, 'works-mobile.png')});
+await checkGlass(activeCard, true);
+await checkWorkContrast(page, activeCard);
+
+async function checkFilters() {
+  await catalogue.getByRole('button', { name: 'Контурная пластика', exact:true }).click();
+  await catalogue.getByText('Работы в этой категории скоро появятся.').waitFor();
+  assert.equal(await catalogue.getByRole('slider').count(), 0);
+  await catalogue.getByRole('button', { name: 'Консультации', exact:true }).click();
 }
+const nextPage = catalogue.getByRole('button', { name: 'Следующая страница' });
+const prevPage = catalogue.getByRole('button', { name: 'Предыдущая страница' });
+async function checkMobileSlide(section, number) {
+  const current = section.locator('.mobile-carousel > div:not([inert])');
+  const range = current.getByRole('slider', { name: 'Сравнить до и после: Проверка стекла ' + number, exact:true });
+  await range.waitFor();
+  assert.equal(await range.getAttribute('aria-orientation'), 'vertical');
+  assert.equal(await section.getByRole('slider').count(), 1);
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 390);
+  await checkGlass(current, true);
+}
+
+if (!process.env.DESKTOP_ONLY) {
+  // Home uses a single vertical comparison, arrows and a link to the catalogue.
+  await page.setViewportSize({width:390,height:844});
+  await works.locator('.mobile-carousel').scrollIntoViewIfNeeded();
+  await loadWorksImages();
+  await checkMobileSlide(works, 1);
+  assert.equal(await works.locator('.works-grid, .works-filters').count(), 0);
+  const next = works.getByRole('button', { name:'Следующая работа' });
+  assert.equal(await next.evaluate(button => button.getBoundingClientRect().width), 56);
+  await next.press('Enter');
+  await checkMobileSlide(works, 2);
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await works.getByRole('button', { name:'Предыдущая работа' }).click();
+  await checkMobileSlide(works, 1);
+  await works.screenshot({path:join(outputDir, 'works-mobile.png')});
+  await works.getByRole('link', { name:'Все работы' }).click();
+  await page.waitForURL('**/works');
+  await checkFilters();
+  await checkMobileSlide(catalogue, 1);
+  await nextPage.press('Enter');
+  await checkMobileSlide(catalogue, 2);
+  await prevPage.click();
+  await checkMobileSlide(catalogue, 1);
+  await catalogue.screenshot({path:join(outputDir, 'works-catalogue-mobile.png')});
+  await page.setViewportSize({width:1920,height:1080});
+} else {
+  await page.goto(baseUrl + '/works');
+}
+// Only the desktop catalogue uses a grid of four works per page.
+await checkFilters();
+await waitForGrid(1);
+await checkGlass(catalogue.locator('.works-card').first(), false);
+await nextPage.press('Enter');
+await waitForGrid(2);
+await prevPage.click();
+await waitForGrid(1);
 await page.unroute('**/api/v1/works');
 await page.route('**/api/v1/works', route => route.abort());
 await page.goto(`${baseUrl}/`);
