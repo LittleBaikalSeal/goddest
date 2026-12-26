@@ -3,7 +3,7 @@ import type { PortraitPlacements } from '../../specialists'
 export type Tag = { id: string; title: string; revision: string; position: number }
 export type Fields = {
   surname: string; given: string; description: string; position: number
-  portraitId: string | null; videoAssetId: string | null
+  portraitId: string | null; videoAssetId: string | null; vkVideo: string | null
   isDoctor: boolean; practiceStartYear: number | null; diplomaIds: string[]
   portraitPlacements: PortraitPlacements
   portraitWidth: number; faceCenter: number

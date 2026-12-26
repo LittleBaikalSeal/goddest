@@ -18,7 +18,7 @@ export function catalogueFields(form: FormData, tab: Tab, data: Data, saved: Row
   photo: string | null
   hero: string | null
   characteristics?: Service['characteristics']
-  details: { title: string; text: string }[]
+  details: { role?: 'question' | 'certificate'; title: string; text: string }[]
 }) {
   const value = (key: string) => String(form.get(key) ?? '').trim()
 
@@ -37,7 +37,7 @@ export function catalogueFields(form: FormData, tab: Tab, data: Data, saved: Row
       cardImageId: photo,
       heroImageId: hero,
       characteristics: draft.characteristics,
-      details: details.map((d) => ({ title: d.title, paragraphs: d.text.trim().split(/\n\s*\n/) })),
+      details: details.map((d) => ({ role: d.role, title: d.title, paragraphs: d.text.trim().split(/\n\s*\n/) })),
       specialistIds: [...retained, ...checked],
       equipmentIds: form.getAll('equipment'),
       ...draft.selection,

@@ -281,7 +281,7 @@ function ReviewEditor({ initial, choices, contacts, limits, onClose, onSave, reg
           <option value="">Без привязки</option>
           {contacts.filter(c => c.status === 'published' || c.id === draft.branchId).map(c => <option key={c.id} value={c.id}>{c.address}</option>)}
         </select></label>
-        <label className="work-field">Сервис, с которого перенесён отзыв<select disabled={draft.isDemo} value={draft.source} onChange={event => setDraft({ ...draft, source: event.target.value as ReviewDraft['source'] })}><option value="manual">Без сервиса</option><option value="yandex">Яндекс</option><option value="2gis">2ГИС</option></select></label>
+        <label className="work-field">Сервис, с которого перенесён отзыв<select disabled={draft.isDemo || draft.fromClinicSite} value={draft.source} onChange={event => setDraft({ ...draft, source: event.target.value as ReviewDraft['source'] })}><option value="manual">{draft.fromClinicSite ? 'Сайт клиники' : 'Без сервиса'}</option><option value="yandex">Яндекс</option><option value="2gis">2ГИС</option></select></label>
         <div><p className="mb-1 text-sm">Количество звёзд *</p><ReviewStars rating={draft.rating} onChange={rating => setDraft({ ...draft, rating })} /><p className="admin-muted text-sm">Левая половина звезды — неполная оценка, правая — целая.</p></div>
         <label className="work-field">Текст отзыва<textarea rows={7} maxLength={limits.text} value={draft.text} onChange={event => setDraft({ ...draft, text: event.target.value })} /></label>
         <MediaField placement={{ kind: 'review', count: draft.photos.length, index: 0, video: !!draft.video }}

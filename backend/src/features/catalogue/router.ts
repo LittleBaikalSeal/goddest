@@ -145,7 +145,7 @@ function writeResource(pool: Pool, key: Key) {
       let current
       if (!create) {
         if (!req.get('If-Match')) throw new ContentError(428, 'PRECONDITION_REQUIRED', 'Укажите версию записи.')
-        current = (await db.query(`SELECT revision FROM ${table} WHERE id=$1 FOR UPDATE`, [id])).rows[0]
+        current = (await db.query(`SELECT revision${key === 'services' ? ',slug' : ''} FROM ${table} WHERE id=$1 FOR UPDATE`, [id])).rows[0]
         if (!current) throw missing()
         if (req.get('If-Match') !== '"' + current.revision + '"')
           throw new ContentError(412, 'STALE_REVISION', 'Запись уже изменена. Откройте её заново.')
@@ -160,7 +160,7 @@ function writeResource(pool: Pool, key: Key) {
           [id, status],
         )
       } else if (isServiceResource(key)) {
-        await save(db, key, id, req.body, create, user.telegramId)
+        await save(db, key, id, req.body, create, user.telegramId, current?.slug)
       } else {
         await savePrice(db, key, id, req.body, create, user.telegramId)
       }

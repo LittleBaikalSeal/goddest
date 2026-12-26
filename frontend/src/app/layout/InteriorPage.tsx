@@ -23,7 +23,7 @@ export function InteriorPage({ title, active, booking, layout, children }: Inter
     layout === 'article' || layout === 'jobs' || layout === 'jobs-list' || layout === 'loyalty' || layout === 'legal'
   ))
   const hasBooking = bookingSectionEnabled && !!booking && (booking !== 'mobile-only' || !desktop) && (booking !== 'desktop-only-decorated' || desktop)
-  const showMobileBookingLink = !desktop && !bookingSectionEnabled && (
+  const showMobileBookingLink = !desktop && (
     layout === 'works' || layout === 'reviews' || layout === 'articles' || layout === 'contacts'
   )
 
@@ -33,7 +33,7 @@ export function InteriorPage({ title, active, booking, layout, children }: Inter
 
   return (
     <div className="interior-page" data-layout={layout} data-catalogue={catalogue || undefined}>
-      <Header interior active={active} bookingHref={bookingLink(hasBooking ? '' : '/')} />
+      <Header interior active={active} bookingHref={bookingLink()} />
       <main>
         {children}
         {showMobileBookingLink && (
@@ -43,8 +43,7 @@ export function InteriorPage({ title, active, booking, layout, children }: Inter
         )}
         {hasBooking && booking !== 'inline' && (
           <Booking decorated={booking === 'decorated' || booking === 'desktop-only-decorated' ||
-            (booking === 'desktop-decorated' && desktop) || (booking === 'mobile-only' && catalogue)}
-            compact={desktop && layout === 'about'} catalogue={catalogue} />
+            (booking === 'desktop-decorated' && desktop) || (booking === 'mobile-only' && catalogue)} />
         )}
       </main>
       <Footer variant={catalogue ? 'services' : 'default'} />

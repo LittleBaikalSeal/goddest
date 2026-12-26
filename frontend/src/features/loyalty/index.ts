@@ -5,6 +5,8 @@ export type Program = {
   cards: { name: string; condition: string; cashback: string }[]
   details: { title: string; text: string }[]
   referral: {
+    registrationTitle?: string
+    registrationTerms?: string
     period: string
     label: string
     title: string

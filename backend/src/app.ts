@@ -21,13 +21,15 @@ import { worksRouter } from './features/works/router.js'
 
 const defaultFrontendDist = fileURLToPath(new URL('../../frontend/dist/', import.meta.url))
 
-export function createApp(adminConfig: AdminConfig, frontendDist = defaultFrontendDist, ready: () => Promise<boolean> = async () => false, media?: Media) {
+export function createApp(adminConfig: AdminConfig | { mode: 'public' }, frontendDist = defaultFrontendDist, ready: () => Promise<boolean> = async () => false, media?: Media) {
   const app = express()
 
-  const bookingOrigins = adminConfig.mode === 'telegram' && adminConfig.miniAppUrl ? [new URL(adminConfig.miniAppUrl).origin] : []
-  if (process.env.NODE_ENV !== 'production') bookingOrigins.push('http://localhost:5173', 'http://127.0.0.1:5173')
-  app.use('/api/booking', createBookingRouter(createBookingSender(adminConfig), bookingOrigins))
-  app.use('/api/admin', createAdminRouter(adminConfig, media))
+  if (adminConfig.mode !== 'public') {
+    const bookingOrigins = adminConfig.mode === 'telegram' && adminConfig.miniAppUrl ? [new URL(adminConfig.miniAppUrl).origin] : []
+    if (process.env.NODE_ENV !== 'production') bookingOrigins.push('http://localhost:5173', 'http://127.0.0.1:5173')
+    app.use('/api/booking', createBookingRouter(createBookingSender(adminConfig), bookingOrigins))
+    app.use('/api/admin', createAdminRouter(adminConfig, media))
+  }
   app.use('/api/v1/branches', branchRouter(media?.pool, false))
   app.use('/api/v1/equipment', equipmentRouter(media?.pool, false))
   app.use('/api/v1/products', productsRouter(media?.pool, false))
@@ -53,8 +55,14 @@ export function createApp(adminConfig: AdminConfig, frontendDist = defaultFronte
       .json({ status: available ? 'ready' : 'unavailable' })
   })
 
-  if (adminConfig.mode === 'telegram') {
-    app.use(express.static(frontendDist))
+  if (adminConfig.mode !== 'development') {
+    if (adminConfig.mode === 'public') {
+      app.use('/assets', express.static(join(frontendDist, 'assets')))
+      app.use('/fonts', express.static(join(frontendDist, 'fonts')))
+      app.get(['/', '/index.html'], (_req, res) => res.sendFile(join(frontendDist, 'index.html')))
+    } else {
+      app.use(express.static(frontendDist))
+    }
     app.get([pagePattern, detailPattern], (_req, res) => {
       res.sendFile(join(frontendDist, 'index.html'))
     })

@@ -121,10 +121,8 @@ export function ReviewsPage() {
       {error && <CatalogueMessage>Не удалось обновить отзывы. <button className="button-feedback underline" onClick={retry}>Повторить</button></CatalogueMessage>}
       <div className="review-catalogue-grid reviews-mobile">
         {matching.slice((current - 1) * pageSize, current * pageSize).map(review => {
-          const specialist = !desktop && specialistProfiles.find(profile => review.specialistIds.includes(profile.id))
           return <div className="review-tile" key={review.id}>
-            <ReviewCard review={review} pinned={desktop && !!review.pinPosition}
-              specialistName={specialist ? `${specialist.surname} ${specialist.given}` : undefined} />
+            <ReviewCard review={review} pinned={desktop && !!review.pinPosition} />
             <button className="review-open button-feedback" aria-label={`Открыть отзыв: ${review.author}`} onClick={() => { setSelected(review); dialog.current?.showModal() }} />
           </div>
         })}

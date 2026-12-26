@@ -33,7 +33,6 @@ type Row = {
   oldPrice?: string
   href?: string
   image: string | null
-  serviceImage?: string | null
   path?: PriceCategory[]
   photoPlacements?: { categoryId: string }[]
 }
@@ -103,10 +102,6 @@ function PriceResults({ mode, list, initial }: { initial: string; mode: NonNulla
   </>
 }
 
-function headings(path: PriceCategory[] = [], previous: PriceCategory[] = [], active?: string) {
-  return path.filter((c, i) => c.id !== active && c.id !== previous[i]?.id && c.title !== path[i - 1]?.title)
-}
-
 function PriceTable({ mode, rows, categories = [], category, start = -1 }: {
   mode: Mode; rows: Row[]; categories?: PriceList['categories']; category?: string; start?: number
 }) {
@@ -129,15 +124,10 @@ function PriceTable({ mode, rows, categories = [], category, start = -1 }: {
       '--price-rows': columnSize,
     } as CSSProperties}>
       {visible.map((row, index) => {
-        const previous = visible[index - 1]?.path
-        const titles = headings(row.path, index === columnSize ? undefined : previous, category)
         const target = index + (currentPage - 1) * pageSize === start
         return <li key={row.id} data-price-id={mode === 'bonus' ? undefined : row.id}>
-          {titles.length > 0 && <h3 className="price-section" tabIndex={-1} data-price-target={target || undefined}>
-            {titles.map(c => <span key={c.id} data-continuation={previous?.includes(c) || undefined}>{c.title}</span>)}
-          </h3>}
           <PriceRow row={row} mobileCatalogue={mobileCatalogue} category={category} categories={categories}
-            target={target && !titles.length} />
+            target={target} />
         </li>
       })}
     </ul>
@@ -149,9 +139,9 @@ function PriceTable({ mode, rows, categories = [], category, start = -1 }: {
 function PriceRow({ row, mobileCatalogue, categories, category, target }: {
   row: Row; mobileCatalogue: boolean; categories: PriceCategory[]; category?: string; target: boolean
 }) {
-  const { title, value, code, oldPrice, href, image, serviceImage, photoPlacements, isNew, duration, description } = row
+  const { title, value, code, oldPrice, href, image, photoPlacements, isNew, duration, description } = row
   return <div className="price-row" tabIndex={target ? -1 : undefined} data-price-target={target || undefined}>
-    {photoPlacements ? <PricePhoto image={image} serviceImage={serviceImage} placements={photoPlacements}
+    {photoPlacements ? <PricePhoto image={image} placements={photoPlacements}
       categories={categories} categoryId={category} /> : image && <img src={image} alt="" loading="lazy" />}
     <div className="price-table-label">
       <p title={title}>{href ? <a className="hover:underline" href={href}>{title}</a> : title}</p>
@@ -167,9 +157,9 @@ function PriceRow({ row, mobileCatalogue, categories, category, target }: {
       {value && <span className="price-table-value"><span>{value}</span>{oldPrice && <> <del>{oldPrice}</del></>}</span>}
     </div>
     {mobileCatalogue ? (
-      <a className="price-book button-feedback button-feedback-dark" href={bookingLink(href)} aria-label={`Записаться на услугу «${title}»`}>
+      <a className="price-book button-feedback button-feedback-dark" href={bookingLink()} aria-label={`Записаться на услугу «${title}»`}>
         <ArrowIcon light />
       </a>
-    ) : <InteriorLink href={bookingLink(href)}>Записаться</InteriorLink>}
+    ) : <InteriorLink href={bookingLink()}>Записаться</InteriorLink>}
   </div>
 }

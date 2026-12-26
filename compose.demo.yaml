@@ -1,0 +1,69 @@
+# Use with compose.yaml, a separate --env-file and an explicit -p goddess-demo.
+x-log: &logs
+  driver: local
+  options: {max-size: "10m", max-file: "3"}
+
+services:
+  postgres:
+    logging: *logs
+  minio-volume:
+    logging: *logs
+  minio:
+    logging: *logs
+    environment:
+      MINIO_BROWSER: "off"
+      MINIO_UPDATE: "off"
+  init-bucket:
+    logging: *logs
+  migrate:
+    logging: *logs
+  backup:
+    logging: *logs
+  restore:
+    logging: *logs
+  app:
+    profiles: !reset []
+    command: ["node", "dist/demo.js"]
+    ports: !reset []
+    volumes: !reset []
+    networks: !override [private, proxy]
+    secrets: !override [app_password, minio_secret]
+    environment:
+      BOT_TOKEN_FILE: !reset null
+      ADMIN_TELEGRAM_IDS: !reset null
+      MINI_APP_URL: !reset null
+      REVIEWS_IMPORT_HOURS: "0"
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    logging: *logs
+  caddy:
+    image: caddy:2-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0
+    restart: unless-stopped
+    logging: *logs
+    depends_on:
+      app: {condition: service_healthy}
+    ports:
+      - "${DEMO_BIND:-127.0.0.1}:80:80"
+      - "${DEMO_BIND:-127.0.0.1}:443:443"
+    networks: [proxy, outbound]
+    environment:
+      DEMO_HOST: ${DEMO_HOST:?Set DEMO_HOST}
+    volumes:
+      - ./docker/demo/Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./access:/etc/caddy/access:ro
+      - caddydata:/data
+      - caddyconfig:/config
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/ready"]
+      interval: 15s
+      timeout: 5s
+      retries: 4
+networks:
+  proxy: {internal: true}
+volumes:
+  caddydata: {}
+  caddyconfig: {}
+  pgdata:
+    name: ${COMPOSE_PROJECT_NAME}${DEMO_DATA:+-${DEMO_DATA}}_pgdata
+  miniodata:
+    name: ${COMPOSE_PROJECT_NAME}${DEMO_DATA:+-${DEMO_DATA}}_miniodata

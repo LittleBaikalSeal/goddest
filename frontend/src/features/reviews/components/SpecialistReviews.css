@@ -18,6 +18,7 @@
 .specialist-review-count {
   background: linear-gradient(currentColor, currentColor) left bottom / 0 1px no-repeat;
   transition: background-size .25s ease;
+  width: fit-content;
 }
 :is(.specialist-reviews, .service-reviews):is(:hover, :focus-visible) .specialist-review-count { background-size: 100% 1px; }
 @media (width >= 960px) {

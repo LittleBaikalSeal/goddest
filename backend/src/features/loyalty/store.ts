@@ -12,6 +12,7 @@ const program = z.strictObject({
   cards: z.array(z.strictObject({ name: title, condition: title, cashback: title })).length(3),
   referral: z.strictObject({
     period: title, label: title, title, text: required,
+    registrationTitle: title.optional(), registrationTerms: required.optional(),
   }),
   details: z.array(z.strictObject({ title, text: required })).length(2),
 })

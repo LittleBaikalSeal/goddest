@@ -1,28 +1,38 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type CSSProperties } from 'react'
 import { pagePaths } from '../../../../../shared/site-routes.mjs'
 import { useDesktop } from '../../../shared/hooks/useDesktop'
-import { LinkedRating } from './SpecialistReviews'
+import { LinkedRating, SpecialistRating } from './SpecialistReviews'
 import { SectionMarquee } from '../../../shared/ui/SectionMarquee'
 import { usePublishedReviews } from '../usePublishedReviews'
-import { reviewColumns, ribbonDuration, ribbonItems } from '../reviewRibbon'
+import { reviewColumns, serviceColumns, ribbonDuration, ribbonItems } from '../reviewRibbon'
 import { ReviewCard } from './ReviewCard'
 import { ReviewsDialog } from './ReviewsDialog'
 import { ReviewPhotoDialog } from './ReviewPhotoDialog'
 import './Reviews.css'
 
-export function Reviews({ homeDesktop: desktop = false }: { homeDesktop?: boolean }) {
+// Both home sections use the same published snapshot and polling timer.
+export function Reviews({ homeDesktop: desktop = false, children }: {
+  homeDesktop?: boolean
+  children?: (render: (id: string) => ReactNode) => ReactNode
+}) {
   const state = usePublishedReviews(desktop)
-  return <ReviewShowcase desktop={desktop} state={state} />
+  return <>
+    {children?.(id => <SpecialistRating items={state.items} id={id} />)}
+    <ReviewShowcase desktop={desktop} state={state} />
+  </>
 }
 
 // The hero and the ribbon use the same published snapshot and polling timer.
 export function ServiceReviews({ id, children }: { id: string; children: (rating: ReactNode) => ReactNode }) {
   const desktop = useDesktop()
   const state = usePublishedReviews(desktop)
-  const items = useMemo(() => state.items?.filter(review => review.serviceIds.includes(id)) ?? null, [state.items, id])
+  const items = useMemo(() => {
+    const linked = state.items?.filter(review => review.serviceIds.includes(id)) ?? []
+    return [...new Map(linked.map(review => [review.id,review])).values()]
+  }, [state.items, id])
   return <>
     {children(items?.length ? <LinkedRating service reviews={items} /> : null)}
-    {(!!items?.length || state.error) &&
+    {!!items.length &&
       <ReviewShowcase desktop={desktop} service state={{ ...state, items }} />}
   </>
 }
@@ -37,6 +47,7 @@ function ReviewShowcase({ desktop, state, service = false }: {
     const items = ribbonItems(reviews ?? [])
     return { items, duration: ribbonDuration(items, reviews ?? [], desktop) }
   }, [reviews, desktop])
+  const columns = service ? serviceColumns(reviews ?? []) : reviewColumns.map(column => ({ ...column, cards: items }))
   const stage = useRef<HTMLDivElement>(null)
   const dialog = useRef<HTMLDialogElement>(null)
   const photoDialog = useRef<HTMLDialogElement>(null)
@@ -135,16 +146,20 @@ function ReviewShowcase({ desktop, state, service = false }: {
           ))}
         </div>
       ) : <div className="reviews-window absolute inset-0 overflow-hidden" aria-hidden="true">
-        <div className="reviews-canvas">
-          {reviewColumns.map((column, index) => <div key={index} className="reviews-column" data-column={index} style={{ left: column.left }}>
-            <div className="review-track" style={{ animationDirection: column.direction, animationDelay: `${column.delay}s` }}>
-              {[0, 1].map(copy => <div key={copy} className="review-group">
-                {items.map((review, slot) => <div key={`${review.id}-${slot}`} className="review-slot">
-                  <ReviewCard review={review} ribbon onOpenPhoto={openPhoto} />
+        <div className={service ? 'reviews-canvas service-ribbon' : 'reviews-canvas'}>
+          {columns.map(({ left, direction, delay, cards }, index) => (
+            <div key={index} className="reviews-column" data-column={index} style={{ left }}>
+              <div className="review-track" style={{ animationDirection: direction, animationDelay: `${delay}s`,
+                animationDuration: service ? `${ribbonDuration(cards, cards, true)}s` : undefined }}>
+                {[0, 1].map(copy => <div key={copy} className="review-group">
+                  {cards.map((review, slot) => <div key={`${review.id}-${slot}`} className="review-slot"
+                    data-review={service && !copy ? review.id : undefined}>
+                    <ReviewCard review={review} ribbon onOpenPhoto={openPhoto} />
+                  </div>)}
                 </div>)}
-              </div>)}
+              </div>
             </div>
-          </div>)}
+          ))}
         </div>
       </div>}
       {!reviews?.length && <p className="reviews-empty" role="status">{!reviews ? error ? 'Отзывы временно недоступны.' : 'Загружаем отзывы…' : 'Опубликованных отзывов пока нет.'}</p>}

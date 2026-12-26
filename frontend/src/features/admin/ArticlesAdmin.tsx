@@ -9,12 +9,13 @@ import { useMediaUpload } from './useMediaUpload'
 import { MediaField, UploadProgress } from './MediaControls'
 import { useAdminImage } from './useAdminImage'
 import { useEditorBack, type Props } from './useEditorBack'
+import { LinkedContent, type LinkOption } from './LinkedContent'
 import { ArticleSections } from './ArticleSections'
 import type { Specialist } from './specialists/api'
 
 type Row = Omit<Version,'position'> & { published: string; pinned: boolean; upcoming: boolean }
 type Images = { imageId: string | null; coverId: string | null; previewId: string | null; videoAssetId: string | null }
-type Publication = Row & Images & { authorId: string | null; description: string; sections: Section[] }
+type Publication = Row & Images & { serviceIds: string[]; authorId: string | null; description: string; sections: Section[] }
 
 
 function ImagePreview({ id, label, change, placement }: { placement: Placement; id: string; label: string; change: (file: File) => void }) {
@@ -35,6 +36,7 @@ function status(item: Row) {
 
 export default function ArticlesAdmin({ goHome, registerBack }: Props) {
   const [rows, setRows] = useState<Row[]>()
+  const [services, setServices] = useState<LinkOption[]>([])
   const [authors, setAuthors] = useState<Specialist[]>([])
   const [editor, edit] = useState<{ initial?: Publication }>()
   const [error, setError] = useState('')
@@ -45,8 +47,8 @@ export default function ArticlesAdmin({ goHome, registerBack }: Props) {
     if (editor) return
     const controller = new AbortController()
     const { signal } = controller
-    Promise.all([list<Row>('articles',signal),list<Specialist>('specialists',signal)])
-      .then(([items,people]) => { if (!signal.aborted) { setRows(items); setAuthors(people) } })
+    Promise.all([list<Row>('articles',signal),list<Specialist>('specialists',signal),list<LinkOption>('services',signal)])
+      .then(([items,people,options]) => { if (!signal.aborted) { setRows(items); setAuthors(people); setServices(options) } })
       .catch(e => { if (!signal.aborted) setError(message(e)) })
     return () => controller.abort()
   }, [editor, version])
@@ -57,7 +59,7 @@ export default function ArticlesAdmin({ goHome, registerBack }: Props) {
     try { edit({initial:await (await adminRequest('/v1/articles/'+id)).json()}) }
     catch (e) { setError(message(e)) } finally { setBusy(false) }
   }
-  if (editor) return <Editor initial={editor.initial} authors={authors} registerBack={registerBack}
+  if (editor) return <Editor initial={editor.initial} authors={authors} services={services} registerBack={registerBack}
     goHome={() => { setRows(undefined); setError(''); edit(undefined) }} />
 
   return <section className="admin-card admin-panel">
@@ -76,7 +78,7 @@ export default function ArticlesAdmin({ goHome, registerBack }: Props) {
   </section>
 }
 
-function Editor({initial,authors,...props}: Props & {initial?: Publication; authors: Specialist[]}) {
+function Editor({initial,authors,services,...props}: Props & {initial?: Publication; authors: Specialist[]; services: LinkOption[]}) {
   const [saved,setSaved] = useState(initial)
   const [sections,setSections] = useState(() => initial?.sections ?? [emptySection])
   const [files,setFiles] = useState<Images>({
@@ -148,9 +150,10 @@ function Editor({initial,authors,...props}: Props & {initial?: Publication; auth
   async function submit(form: FormData) {
     const next = await write<Publication>('articles',saved,{
       title:form.get('title'),description:form.get('description'),published:form.get('published'),
-      pinned:form.has('pinned'),authorId:form.get('authorId') || null,...files,sections,
+      serviceIds:form.getAll('services'),pinned:form.has('pinned'),authorId:form.get('authorId') || null,...files,sections,
     })
     setSaved(next)
+    setSections(next.sections)
     setDirty(false)
   }
 
@@ -176,6 +179,7 @@ function Editor({initial,authors,...props}: Props & {initial?: Publication; auth
               <option key={person.id} value={person.id}>{person.surname} {person.given}{person.status !== 'published' && ' (скрыт)'}</option>)}
           </select>
         </label>
+        <LinkedContent title="Связанные услуги" name="services" items={services} ids={initial?.serviceIds ?? []} />
         <label className="flex items-center gap-2"><input type="checkbox" name="pinned" defaultChecked={initial?.pinned} />Закрепить публикацию</label>
         <p className="admin-muted text-sm">После публикации заменит предыдущую закреплённую запись.</p>
       </fieldset>
@@ -183,14 +187,14 @@ function Editor({initial,authors,...props}: Props & {initial?: Publication; auth
       {mediaField('coverId', 'Обложка (необязательно)')}
       <p className="admin-muted text-sm">Без обложки используется изображение карточки.</p>
       <details className="admin-fold">
-        <summary>Видео закреплённой публикации{files.videoAssetId && ' ✓'}</summary>
+        <summary>Видео публикации{files.videoAssetId && ' ✓'}</summary>
         <div>
           {mediaField('videoAssetId', files.videoAssetId ? 'Заменить видео' : 'Выбрать видео')}
           {files.videoAssetId && mediaField('previewId', 'Превью видео (необязательно)')}
         </div>
       </details>
       <fieldset disabled={busy} className="grid min-w-0 gap-3">
-        <ArticleSections value={sections} change={items => {setSections(items);setDirty(true)}} />
+        <ArticleSections revision={saved?.revision} setBusy={setBusy} value={sections} change={items => {setSections(items);setDirty(true)}} />
         <button className="work-button" type="button" onClick={() => {
           setSections([...sections,emptySection])
           setDirty(true)

@@ -5,7 +5,8 @@ import { Pagination } from '../../shared/ui/Pagination'
 import { CatalogueMessage, CatalogueToolbar } from '../../shared/ui/CatalogueToolbar'
 import { CategoryFilters } from '../../shared/ui/CategoryFilters'
 import { PublicationCards, Published } from './components/PublicationCards'
-import { BlurLayers } from '../../shared/ui/BlurLayers'
+import { VideoPreview } from '../../shared/ui/VideoPreview'
+import { VideoDialog } from '../../shared/ui/VideoDialog'
 import { croppedPortrait, PinnedArticle } from './components/Articles'
 import { useArticles, type Article } from './api'
 import arrow from '../../shared/assets/booking-arrow.svg'
@@ -70,32 +71,30 @@ const originalAcneCover = '/c4a08794-f5e1-4116-9fd5-2a1e0278197d/image/1.webp'
 function PublicationImage({ article, desktop }: { article: Article; desktop: boolean }) {
   const cover = article.cover.endsWith(croppedPortrait) ? article.image : article.cover
   const useWideCrop = desktop && cover === article.image && cover.endsWith(originalCard)
-  const hasLargeVariant = cover.endsWith(originalAcneCover)
-  return <img
-    className="publication-image"
-    data-card={!useWideCrop && cover === article.image}
-    src={useWideCrop ? wideCover : cover}
-    srcSet={hasLargeVariant ? `${cover} 1920w, ${acneCover} 2400w` : undefined}
-    sizes={hasLargeVariant ? '(max-width: 959px) 860px, 96vw' : undefined}
-    alt=""
-  />
+  const artwork = cover.endsWith(originalAcneCover)
+  return <div className="publication-art" data-artwork={artwork || undefined}>
+    <img className="publication-image" src={artwork ? acneCover : useWideCrop ? wideCover : cover} alt="" />
+  </div>
 }
 
 export function ArticleDetail({ article, showNext = false }: { article: Article; showNext?: boolean }) {
   const desktop = useDesktop()
-  const { author, sections, next } = article
+  const { author, sections, next, video } = article
+  const [playing, setPlaying] = useState(false)
   return <>
-    <CatalogueIntro spacious={!desktop} title={desktop ? 'Новость' : 'Новости'} subtitle="Статьи"
+    <CatalogueIntro title="Новость" subtitle="Инфо"
       description={desktop ? description : 'Современные решения для вашей красоты'} />
     <article className="article-banner overflow-hidden uppercase">
       <header className="publication-cover">
         <div className="publication-hero">
           <PublicationImage article={article} desktop={desktop} />
-          <div className="publication-fade" aria-hidden="true"><BlurLayers smooth /></div>
           <Published date={article.published} />
           <div className="publication-summary">
             <h2>{article.title}</h2>
             <p>{article.description}</p>
+            {video && <button className="publication-play button-feedback button-feedback-dark"
+              onClick={() => setPlaying(true)}>Смотреть видео</button>}
+            {video && playing && <VideoDialog src={video} title={article.title} onClose={() => setPlaying(false)} />}
           </div>
         </div>
         {author && <div className="publication-author flex items-center rounded-full">
@@ -120,6 +119,9 @@ export function ArticleDetail({ article, showNext = false }: { article: Article;
         <h2>{section.title}</h2>
         <div className="grid min-w-0 content-start gap-6">
           {section.blocks.map((block, i) => {
+            if (block.kind === 'image') return <img key={i} src={block.url} alt={block.alt} loading="lazy" className="w-full rounded-xl" />
+            if (block.kind === 'video') return <VideoPreview key={i} title={section.title}
+              src={block.url} cover={block.cover ?? article.image} className="publication-clip" />
             if (block.kind === 'text') return <p key={i} className="whitespace-pre-line">{block.text}</p>
             if (block.kind === 'note') return <aside key={i}><h3>{block.heading}</h3><p className="whitespace-pre-line">{block.text}</p></aside>
             return <div key={i} className="publication-table overflow-x-auto rounded-xl">

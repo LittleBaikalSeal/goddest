@@ -1,51 +1,107 @@
-/* The exported couch has a transparent band between the two parts of the scene. */
-[data-scene="aroma"] > img { background: linear-gradient(var(--color-primary-white) 60%, var(--color-secondary-background) 85%); }
+.about-equipment-card {
+  --machine-green: var(--color-primary-brand);
+  position: relative;
+  isolation: isolate;
+  overflow: clip;
+  height: 100%;
+  color: var(--color-primary-white);
+  border-radius: 96em;
+  background: radial-gradient(ellipse at 70% 8%, transparent 7%, #ffffff1a 9%, transparent 13%), var(--machine-green);
+  &::before {
+    pointer-events: none;
+    content: '';
+    position: absolute;
+    width: 99.42%;
+    height: 136.83%;
+    left: 10.36%;
+    top: 1.45%;
+    rotate: -16.34deg;
+    background: url('../../shared/assets/wood.webp') center / 100% 100% no-repeat;
+  }
+}
+.about-machine, .equipment-mist { pointer-events: none; }
+.about-equipment-copy :is(h2,h3) { overflow-wrap: anywhere; }
+.about-machine { position: absolute; inset: .8% auto auto 31.14%; width: 65.03%; height: 99.2%; overflow: hidden; }
+.about-equipment-scene { position: absolute; max-width: none; pointer-events: none; }
+.equipment-mist {
+  position: absolute;
+  inset: auto 0 0;
+  height: 31.2%;
+  background: linear-gradient(transparent, var(--machine-green));
+  --blur-max: 40em;
+}
+.about-equipment-copy p, .about-equipment-copy .about-equipment-tags {
+  color: color-mix(in srgb, var(--color-primary-white) 68%, transparent);
+  overflow-wrap: anywhere;
+}
 .about-equipment-copy h3:first-child { padding-top: 1.375em; }
-.about-equipment-copy p { overflow-wrap: anywhere; }
-.about-equipment-copy .about-equipment-tags li:only-child { margin-left: auto; }
-.about-mobile-equipment li:only-child { margin-inline: auto; }
+.about-equipment .equipment-link {
+  position: absolute;
+  z-index: 3;
+  top: 4em;
+  right: 4em;
+  font: bold 16em var(--font-figma-base), sans-serif;
+  display: grid;
+  place-items: center;
+  width: 10.625em;
+  height: 3.5em;
+  border-radius: var(--radius-figma-max);
+  background: var(--color-primary-dark);
+}
 
-.equipment-link { pointer-events: auto; }
-.equipment-link::after { content: ''; position: absolute; inset: 0; }
-.equipment-link:hover { text-decoration: underline; }
-.equipment-link:focus-visible::after { outline: 2px solid currentColor; outline-offset: -4px; }
-
+@media (max-width: 959px) {
+  .about-mobile-equipment .about-equipment-card {
+    font-size: 1px;
+    background: var(--machine-green);
+    border-radius: 36px;
+    display: grid;
+    grid-template-rows: auto minmax(200px, 1fr) auto;
+    grid-template-columns: minmax(0, 1fr);
+    min-height: 480px;
+    &::before { width: 236.47%; height: 94%; left: -44%; top: .1%; }
+  }
+  /* Reserve the actual height of the title and tags before positioning the device. */
+  .about-mobile-equipment .about-machine {
+    grid-row: 2 / -1;
+    inset: var(--spacing-figma-m) auto auto -19%;
+    width: 192.12%;
+    height: calc(100% - 44px);
+  }
+  .about-mobile-equipment .about-equipment-copy { display: contents; }
+  .about-mobile-equipment .about-equipment-copy > div {
+    position: relative;
+    grid-row: 1;
+    width: 100%;
+    padding: var(--spacing-figma-xl) var(--spacing-figma-l2) 0;
+  }
+  .about-mobile-equipment h2 { font: 20px/28px var(--font-figma-header), sans-serif; text-wrap: balance; }
+  .about-mobile-equipment .about-equipment-tags {
+    margin: var(--spacing-figma-m) 0 0;
+    gap: var(--spacing-figma-s) var(--spacing-figma-l);
+    font-size: 12px;
+  }
+  .about-mobile-equipment .about-equipment-copy p {
+    position: relative;
+    grid-row: 3;
+    width: 100%;
+    padding: 0 var(--spacing-figma-l2) var(--spacing-figma-xl);
+    margin: 0;
+    font-size: 12px;
+    text-align: center;
+  }
+  .about-mobile-equipment .equipment-link { position: absolute; inset: 0; }
+  .about-mobile-equipment .equipment-link:focus-visible { outline: 2px solid currentColor; outline-offset: -4px; }
+  .about-mobile-equipment .equipment-mist {
+    height: 34.375%;
+    background: linear-gradient(transparent, var(--machine-green) 50.3%);
+  }
+  .about-mobile-equipment [data-scene="revixan"] .about-equipment-scene { scale: -1 1; }
+}
 .equipment-hero {
   margin-top: var(--page-gap);
-}
-/* The laser export includes the 12.63 px of blur above the 1920 px frame. */
-.equipment-hero [data-scene="neodymium"] .about-equipment-scene { top: -60.63em; }
-.equipment-hero::before {
-  content: '';
-  position: absolute;
-  inset: calc(-1 * var(--page-gap)) -32em 0;
-  background:
-    url('./assets/equipment/ribbon.webp') left 19.175em / 1151em auto no-repeat,
-    url('../../shared/assets/catalogue-wordmark.svg') center top / 100% auto no-repeat;
-  /* The exported background blur starts at 472 px inside the scene.
-     Blend the separate ribbon out before it meets that opaque layer. */
-  mask-image: linear-gradient(#000 48%, transparent 66%);
-  pointer-events: none;
 }
 .about-equipment-copy strong, .about-mobile-equipment strong {
   display: block;
   font-weight: inherit;
   margin-bottom: 1em;
 }
-.equipment-services {
-  position: relative;
-  display: flex;
-  justify-content: center;
-  flex-wrap: wrap;
-  gap: var(--spacing-figma-m);
-  margin: var(--spacing-figma-xl) var(--page-gutter) 0;
-  font: var(--font-weight-figma-medium) var(--text-figma-caption-regular)/var(--leading-figma-caption-regular) var(--font-figma-base), sans-serif;
-  text-transform: uppercase;
-}
-.equipment-services a {
-  padding: var(--spacing-figma-s) var(--spacing-figma-xl);
-  border: 1px solid currentColor;
-  border-radius: var(--radius-figma-max);
-  overflow-wrap: anywhere;
-}
-.equipment-services a:hover { text-decoration: underline; }

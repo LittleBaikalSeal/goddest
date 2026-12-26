@@ -7,7 +7,7 @@ const base = new URL(process.env.TEST_URL || 'http://127.0.0.1:5173/')
 const output = process.env.SERVICE_SCREEN_DIR
 if (output) await mkdir(output, { recursive: true })
 const slugs = ['acne', 'injections', 'aesthetics', 'hardware', 'skin-lesion-removal',
-  'trichology', 'body-contouring', 'hair-removal', 'spa']
+  'trichology', 'body-contouring', 'hair-removal', 'post-plastic-surgery', 'spa']
 const catalogue = await (await fetch(new URL('/api/v1/catalogue', base))).json()
 const { services } = catalogue
 const { items } = await (await fetch(new URL('/api/v1/reviews', base))).json()
@@ -15,16 +15,19 @@ const browser = await chromium.launch({ args: ['--enable-unsafe-swiftshader'] })
 
 // Accepted S01–S09 mobile composition (docs/acceptance-services/registry.md).
 // Reference CSS radii from the pre-refactor render, 16px combined backdrop blur.
-// Desktop procedure ribbons have their layer blur baked into the original PNGs.
+// Frame coordinates from the ten service layouts, at a 1920px viewport.
+const frames = [[747,437,1141,637],[919,185,762,1072],[742,293,1116,817],[863,293,874,817],
+  [810,277,1106,817],[810,277,1106,817],[810,337,1106,757],[771,337,1106,757],[771,337,1106,757],[797,367,1080,727]]
 const mobileRadii = [2, 3.4641, 4.47214, 5.2915, 6, 6.63325, 7.2111, 7.74597]
 
 async function checkFade(page, layout, desktop, label) {
-  if (desktop) return assert.equal(layout.filters.length, 0, label)
+  const scale = desktop ? page.viewportSize().width / 1920 * 40 / 16 : 1
   assert.equal(layout.filters.length, mobileRadii.length, label)
   for (const [i, expected] of mobileRadii.entries()) {
     const radius = /^blur\(([\d.]+)px\)$/.exec(layout.filters[i])
-    assert.ok(radius && Math.abs(Number(radius[1]) - expected) < .001, label + ' blur layer ' + i)
+    assert.ok(radius && Math.abs(Number(radius[1]) - expected * scale) < .001, label + ' blur layer ' + i)
   }
+  if (desktop) return
   const fade = page.locator('.procedure-mobile .consultation-fade')
   assert.equal((await fade.boundingBox())?.height, 190, label)
   const masks = await fade.locator('.progressive-blur-layer').evaluateAll(nodes => nodes.map(node => {
@@ -45,12 +48,12 @@ async function inspect(page, width, slug) {
   const desktop = width >= 960
   const label = slug + ' ' + width
   await page.goto(new URL('/services/' + slug, base).href, { waitUntil: 'domcontentloaded' })
-  const hero = page.locator(desktop ? '.procedure-hero' : '.procedure-mobile')
+  const hero = page.locator(desktop ? '.treatment' : '.procedure-mobile')
   const rating = hero.locator('.service-reviews')
-  await hero.locator('.procedure-photo > img').evaluate(img => img.decode())
+  await hero.locator('.treatment-frame img, .procedure-photo > img').evaluate(img => img.decode())
   await page.evaluate(() => document.fonts.ready)
   if (reviews.length) await rating.waitFor()
-  await page.waitForFunction(() => document.querySelector('.procedure-photo canvas')?.dataset.ready === 'true')
+  assert.equal(await hero.locator('.procedure-photo canvas').count(), 0)
   await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))))
   const layout = await page.evaluate(() => {
     const rect = selector => {
@@ -59,10 +62,10 @@ async function inspect(page, width, slug) {
       const { x, y, width, height } = node.getBoundingClientRect()
       return [x, y, width, height].map(Math.round)
     }
-    const filters = [...document.querySelectorAll('.consultation-fade .progressive-blur-layer')]
+    const filters = [...document.querySelectorAll('.consultation-fade .progressive-blur-layer, .treatment-fade:last-child .progressive-blur-layer')]
     return {
-      title: rect('.procedure-hero h1, .consultation-text h2'),
-      photo: rect('.detail-hero-media, .service-hero-photo'),
+      title: rect('.treatment-copy h2, .consultation-text h2'),
+      photo: rect('.treatment-frame, .service-hero-photo'),
       play: rect('.procedure-photo button'),
       rating: rect('.service-reviews'),
       fields: rect('.procedure-characteristics'),
@@ -74,27 +77,28 @@ async function inspect(page, width, slug) {
   })
   await checkFade(page, layout, desktop, label)
   if (width === 390 && slug === 'acne') {
-    await checkBlurContrast(page, page.locator('.consultation-fade'), '.consultation-fade', '.consultation-fade .progressive-blur-layer')
+    await checkBlurContrast(page, page.locator('.consultation-fade'), '.consultation-fade', '.consultation-fade .progressive-blur-layer, .treatment-fade:last-child .progressive-blur-layer')
   }
   assert.equal(layout.overflow, false, label)
-  assert.equal(await hero.locator('.detail-hero-copy h1, .consultation-text h2').first().textContent().then(s => s.trim()), service.title, label)
+  assert.equal(await hero.locator('.treatment-copy h2, .consultation-text h2').first().textContent().then(s => s.trim()), slug === 'trichology' ? service.cardTitle : service.title, label)
   assert.equal(await hero.locator('.procedure-characteristics dt').count(), service.characteristics.length, label)
-  assert.ok(await hero.locator('.procedure-photo button').isDisabled(), label)
+  assert.equal(await hero.locator('.procedure-photo button').count(), 0, label)
   const book = hero.getByRole('link', { name: 'Записаться', exact: true })
   assert.equal(await book.evaluate(a => a.href), new URL('https://клиника.богиня73.рф/book').href)
   assert.ok(await book.isVisible(), label)
-  assert.equal(await hero.locator('.detail-hero-actions p, .consultation-price').count(), Number(service.amount !== null))
+  assert.equal(await hero.locator('.treatment-price, .consultation-price').count(), Number(service.amount !== null))
   if (width === 1920) {
-    assert.deepEqual(layout.photo, [40, 232, 992, 751], label)
-    assert.deepEqual(layout.play, [496, 568, 80, 80], label)
+    assert.deepEqual(layout.photo, frames[slugs.indexOf(slug)], label)
+    assert.deepEqual(layout.play, null, label)
   }
   if (output) {
-    const height = Math.ceil(layout.info[1] + layout.info[3] + 24)
+    const height = layout.info ? Math.ceil(layout.info[1] + layout.info[3] + 24) : 1112
     await page.screenshot({ fullPage: true, path: output + '/' + slug + '-' + width + '.png', clip: { x: 0, y: 0, width, height } })
     await writeFile(output + '/' + slug + '-' + width + '.json', JSON.stringify(layout))
   }
   if (reviews.length) {
-    const avg = Math.round(Number((reviews.reduce((sum, item) => sum + item.rating, 0) / reviews.length).toFixed(12)) * 10) / 10
+    const rated = reviews.filter(item => item.rating !== null)
+    const avg = Math.round(Number((rated.reduce((sum, item) => sum + item.rating, 0) / rated.length).toFixed(12)) * 10) / 10
     assert.equal(await rating.locator('.linked-rating > span:first-child').textContent(), avg.toFixed(1).replace('.', ','))
     assert.equal(await rating.locator('.review-star').count(), 5)
     assert.equal(await rating.locator('.rating-demo').count(), Number(reviews.some(item => item.isDemo)))
@@ -109,13 +113,22 @@ async function inspect(page, width, slug) {
     assert.ok(await cards.first().isVisible())
     await page.keyboard.press('Escape')
   } else assert.equal(await rating.count(), 0)
+  assert.equal(await page.locator('#reviews').count(),Number(!!reviews.length))
+  if (desktop) assert.deepEqual((await page.locator('#reviews [data-review]').evaluateAll(nodes =>
+    nodes.map(node => node.dataset.review))).sort(),reviews.map(r=>r.id).sort())
+  assert.equal(await page.locator('.spa-certificate').count(),Number(slug === 'spa'))
+  if (slug === 'post-plastic-surgery') {
+    assert.equal(await page.locator('#service-info, #prices').count(),0)
+    return
+  }
   const details = page.locator('#service-info > details')
   const initiallyOpen = await details.evaluate(item => item.open)
   assert.equal(initiallyOpen, desktop && ['acne', 'hardware'].includes(slug), label)
   if (initiallyOpen) await details.locator(':scope > summary').click()
-  await hero.getByRole('link', { name: 'Подробнее', exact: true }).click()
+  if (desktop) await details.locator(':scope > summary').click()
+  else await hero.getByRole('link', { name: 'Подробнее', exact: true }).click()
   assert.equal(await details.evaluate(item => item.open), true, label)
-  await page.waitForURL('**#service-info')
+  if (!desktop) await page.waitForURL('**#service-info')
   if (slug === 'acne' && width === 320) {
     const brokenWords = await details.locator('details > summary strong').evaluateAll(headings =>
       headings.flatMap(heading => {
@@ -132,7 +145,7 @@ async function inspect(page, width, slug) {
   }
   await details.locator(':scope > summary').click()
   assert.equal(await details.evaluate(item => item.open), false)
-  assert.ok(await page.evaluate(() => !!(document.querySelector('#promotions')?.compareDocumentPosition(document.querySelector('.related-articles')) & Node.DOCUMENT_POSITION_FOLLOWING)))
+  if (service.articleIds.length) assert.ok(await page.evaluate(() => !!(document.querySelector('#promotions')?.compareDocumentPosition(document.querySelector('.related-articles')) & Node.DOCUMENT_POSITION_FOLLOWING)))
   if (reviews.length && (width === 390 || width === 1920)) {
     await page.locator(desktop ? '#reviews .reviews-all' : '#reviews .reviews-mobile button[aria-label^="Прочитать"]').first().click()
     await page.locator('dialog[open] .review-card').first().waitFor()
@@ -264,7 +277,7 @@ async function checkNewService() {
 try {
   await checkNewService()
   await checkRatingStates()
-  await matrix([1920, 1280, 320, 390, 768])
+  await matrix([1920, 1440, 1280, 1024, 320, 390, 768])
 } finally {
   await browser.close()
 }

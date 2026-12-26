@@ -13,7 +13,7 @@ export default defineConfig(({ mode }) => {
       rolldownOptions: {
         input: [
           fileURLToPath(new URL('./index.html', import.meta.url)),
-          fileURLToPath(new URL('./admin/index.html', import.meta.url)),
+          ...(process.env.PUBLIC_ONLY === '1' ? [] : [fileURLToPath(new URL('./admin/index.html', import.meta.url))]),
         ],
       },
     },

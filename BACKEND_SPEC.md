@@ -26,7 +26,7 @@
 - У работ service и category сейчас свободный текст. Для фильтров нужны UUID, для точной подписи старых карточек оставляем необязательную редакционную подпись. Категорию витрины задаём отдельно от списка услуг. У отзывов текстовый поиск по фамилии не доказывает связь со специалистом. Связи подтверждает редактор.
 - В ReviewsPage.tsx среднее выбранных опубликованных отзывов либо 4,7 из макета попадает в карточки площадок. Заменить это и статичные числа в контактах проверенными данными с областью действия и временем замера. При отсутствии данных скрывать число. Для Google, ZOON и ПроДокторов нет импортёров. Администратор вручную вносит и обновляет замеры в Mini App. Импорт отзывов их не меняет.
 - Исходные акции brush, machine и mask перенесены из promotions/data.ts с датой окончания 30.11.2026. Даты начала в исходнике отсутствуют. Демонстрационная запись protocol исключена. Данные блока лояльности брать из описания программы, оформление оставить во frontend.
-- Статьи и новости используют единую ленту. Демонстрационные данные articles/data.ts исключены из выдачи. Автор выбирается из специалистов, видео относится к закреплённой публикации. Оба поля необязательны. Без отдельной обложки cover_id ссылается на тот же файл, что и image_id. Видео также предусмотрено в SpecialistStage и ServiceDetail. Для одного слота достаточно nullable FK на videos в каждом владельце. Вложения отзывов имеют собственную модерацию, им не нужна публичная карточка видео.
+- Статьи и новости используют единую ленту. Демонстрационные данные articles/data.ts исключены из выдачи. Автор выбирается из специалистов, основное видео относится к закреплённой публикации. Оба поля необязательны. Внутри статьи доступны независимые блоки видео и изображений. Без отдельной обложки cover_id ссылается на тот же файл, что и image_id. Видео также предусмотрено в SpecialistStage и ServiceDetail. Для одного слота достаточно nullable FK на videos в каждом владельце. Вложения отзывов имеют собственную модерацию, им не нужна публичная карточка видео.
 
 ### Production-маршруты
 
@@ -72,7 +72,7 @@
 |---|---|---|
 | media_assets | V, kind image/video, requested_profiles S[] default ARRAY[]::text[], state uploading/processing/ready/failed/deleting, object_key S UNIQUE, original_name S?, mime S?, bytes bigint? >0, sha256 H?, width I? >0, height I? >0, duration_ms bigint? >0, uploader_id bigint?, upload_expires_at T?, upload_etag S?, upload_confirmed_at T?, expires_at T?, attempts I default 0 >=0, next_attempt_at T?, error_code S? | Для uploading по (upload_expires_at,id) без ETag с заданным сроком и (next_attempt_at,id) с ETag, (next_attempt_at,id) WHERE state IN ('processing','deleting'), (expires_at,id) WHERE expires_at IS NOT NULL |
 | media_variants | ID, asset_id → media_assets, profile S, recipe I >0, object_key S UNIQUE, mime S, bytes bigint >0, sha256 H, width I >0, height I >0, duration_ms bigint? >0, created_at T default now(), UNIQUE(asset_id,profile,recipe) | По ключу профиля |
-| videos | P, title S, description S default '', asset_id → media_assets, cover_id → media_assets? | По FK |
+| videos | P, title S, description S default '', asset_id → media_assets?, vk_video S?, article_clip boolean default false, cover_id → media_assets? | Ровно один источник, файл или VK |
 
 У processing обязательны checksum, bytes и mime, у ready дополнительно размеры и для видео длительность. У image длительность NULL. Размеры оригинала после учёта ориентации, размеры конкретного вывода в variants. Профили из закрытого списка раздела 5. В variants только завершённые объекты. У videos обязателен видеофайл, cover — необязательное изображение, иначе превью средствами плеера. Разные публикации могут использовать одинаковый asset.
 
@@ -220,7 +220,7 @@ erDiagram
 
 **Статья.** В Mini App тип не выбирают. Новые записи получают type=article, при изменении тип сохраняется. Поля записи title, description (анонс), published (дата по Ульяновску), pinned, imageId, coverId, authorId, videoAssetId, previewId и sections. Для отдельной обложки, автора, видео и его превью допустим null. В редакторе доступны заголовки разделов, текст, заметки и таблицы. Варианты image и video внутри разделов остаются резервом схемы и не принимаются редактором.
 
-В API sections передаются как упорядоченные секции с title и blocks. При записи заголовок превращается в heading с payload {text}, затем следуют блоки до следующего heading. На чтении восстановить секции. Первая строка heading, в секции минимум один блок. Предлагаемые лимиты — 200 строк блоков включая заголовки, 512 КиБ JSON на статью, до 20 колонок и 100 строк в таблице.
+[Контракт видеоблоков и изображений](docs/stage10.md#видео) расширяет sections. В API sections передаются как упорядоченные секции с title и blocks. При записи заголовок превращается в heading с payload {text}, затем следуют блоки до следующего heading. На чтении восстановить секции. Первая строка heading, в секции минимум один блок. Предлагаемые лимиты — 200 строк блоков включая заголовки, 512 КиБ JSON на статью, до 20 колонок и 100 строк в таблице.
 
 | kind | payload | Отдельная ссылка |
 |---|---|---|

@@ -9,7 +9,7 @@ export function LoyaltySitePage({ data }: { data: Loyalty }) {
   return <>
     <BonusIntro program={data.program} />
     {data.offers.length > 0 && <Prices mode="bonus" offers={data.offers} />}
-    <LoyaltyRegistration href={accountUrl} />
+    <LoyaltyRegistration href={accountUrl} title={data.program.referral.registrationTitle} terms={data.program.referral.registrationTerms} />
     <Promotions mode="services" />
   </>
 }

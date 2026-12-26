@@ -1,0 +1,36 @@
+{
+	default_sni {$DEMO_HOST}
+}
+
+http://127.0.0.1:8080 {
+	bind 127.0.0.1
+	reverse_proxy /ready app:3001
+}
+
+{$DEMO_HOST} {
+	tls {
+		issuer acme {
+			profile shortlived
+		}
+	}
+	header {
+		X-Robots-Tag "noindex, nofollow, noarchive, nosnippet"
+		X-Content-Type-Options nosniff
+		-X-Powered-By
+	}
+	encode zstd gzip
+	route {
+		@blocked not method GET HEAD
+		respond @blocked 405
+		respond /robots.txt "User-agent: *
+Disallow: /
+" 200
+		import access/*.caddy
+		@public path / /index.html /assets/* /fonts/* /api/v1/* /services* /works /works/ /specialists* /prices /prices/ /promotions* /about /about/ /equipment/* /reviews /reviews/ /contacts /contacts/ /articles* /jobs* /loyalty* /legal /legal/
+		reverse_proxy @public app:3001 {
+			header_up -Authorization
+			header_up -Cookie
+		}
+		respond 404
+	}
+}

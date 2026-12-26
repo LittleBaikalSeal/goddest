@@ -18,9 +18,12 @@ export default function HomePage() {
       <main>
         <Hero header={!desktop && <Header />} />
         <Works showcase />
-        <Specialists />
-        <Services />
-        <Reviews homeDesktop={desktop} />
+        <Reviews homeDesktop={desktop}>
+          {reviews => <>
+            <Specialists reviews={reviews} />
+            <Services />
+          </>}
+        </Reviews>
         <Promotions mode="home" />
         <Articles />
         {bookingSectionEnabled && <Booking decorated />}

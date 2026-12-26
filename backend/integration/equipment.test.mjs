@@ -70,3 +70,22 @@ test('Equipment maintains versions, validates links and respects catalogue visib
   assert.equal((await request('services/' + published.id, 'DELETE', undefined, unlinked.revision)).status, 204)
   assert.equal((await request('service-categories/' + root.id, 'DELETE', undefined, root.revision)).status, 204)
 })
+
+test('equipment excludes hidden content, retains links when saving legacy forms and rejects duplicate IDs', async () => {
+  const { rows:[article] } = await media.pool.query(
+    "INSERT INTO articles(title,type,summary,slug) VALUES('News','news','Summary',$1) RETURNING id", [randomUUID()])
+  const { items } = await (await request('equipment')).json()
+  const original = items.find(row => row.slug === 'pacer')
+  const body = { tags: original.tags, effect: original.effect, serviceIds: original.services.map(s => s.id) }
+  const put = (data, row) => request('equipment/' + original.id, 'PUT', data, row.revision)
+  assert.equal((await put({ ...body, articleIds:[article.id,article.id] }, original)).status,422)
+  assert.equal((await put({ ...body, videoIds:[randomUUID()] }, original)).status,422)
+  const updated = await (await put({ ...body, articleIds:[article.id], videoIds:[] }, original)).json()
+  assert.deepEqual(updated.articleIds,[article.id])
+  const legacy = await (await put(body, updated)).json()
+  assert.deepEqual(legacy.articleIds,[article.id])
+  const visible = (await (await fetch(equipment)).json()).items.find(row=>row.id === original.id)
+  assert.deepEqual(visible.articleIds,[])
+  assert.deepEqual(visible.videos,[])
+  await media.pool.query('DELETE FROM articles WHERE id=$1',[article.id])
+})

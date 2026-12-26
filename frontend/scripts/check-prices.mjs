@@ -19,24 +19,24 @@ assert.equal(prices.size, globalList.items.length)
 const service = slug => services.find(row => row.slug === slug)
 const individual = async slug => (await get('services/' + slug + '/prices')).items
 const spa = await individual('spa')
-assert.equal(spa.length, 21)
-assert.equal(new Set(ids(spa)).size, 21)
-assert.equal(service('spa').amount, 475000)
+assert.equal(spa.length, 26)
+assert.equal(new Set(ids(spa)).size, 26)
+assert.equal(service('spa').amount, 445000)
 assert.equal(service('spa').priceFrom, true)
 const hair = await individual('hair-removal')
 assert.equal(hair.length, 65)
 assert.equal(service('hair-removal').amount, 60000)
 assert.equal(service('hair-removal').priceFrom, true)
 const fillers = await individual('injections')
-assert.equal(fillers.length, 25)
+assert.equal(fillers.length, 194)
 assert(fillers.some(item => item.priceKind === 'alternatives'))
 const acne = await individual('acne')
-assert(acne.length === 8 && new Set(ids(acne)).size === acne.length)
+assert(acne.length === 35 && new Set(ids(acne)).size === acne.length)
 for (const [slug, amount, staff] of [
-  ['integrative', 600000, 1], ['online-integrative', 500000, 1], ['expert', 350000, 2],
+  ['integrative', 600000, 1], ['online-integrative', 600000, 1], ['expert', 350000, 2],
   ['cosmetologist-integrative', 250000, 0], ['initial-yakubovskaya', 200000, 1],
   ['follow-up-yakubovskaya', 150000, 1], ['initial', 150000, 0],
-  ['follow-up', 100000, 0], ['cosmetologist', 50000, 0], ['massage', null, 0],
+  ['follow-up', 100000, 0], ['cosmetologist', 50000, 0], ['massage', 0, 0],
 ]) {
   const tariffs = await individual(slug)
   assert.equal(tariffs.length, 1, slug)
@@ -47,7 +47,7 @@ for (const [slug, amount, staff] of [
 const rsl = (await individual('body-contouring')).find(item => /RSL/i.test(item.title) && (item.durationMin === 60 || /60/.test(item.title)))
 assert(rsl && globalList.items.find(item => item.id === rsl.id).placements.length > 1 && ids(await individual('hardware')).includes(rsl.id))
 assert.equal(services.filter(s => prices.has(s.id)).length, 0)
-const widths = [320, 390, 430, 768, 960, 1440, 1920]
+const widths = [320, 390, 430, 768, 960, 1024, 1440, 1920]
 const browser = await chromium.launch({ args: ['--enable-unsafe-swiftshader'] })
 const errors = []
 const context = await browser.newContext({ reducedMotion: 'reduce' })
@@ -95,8 +95,8 @@ async function inspectTable() {
 async function matrix(width) {
   await size(width)
   await open('/services/spa')
-  const cost = page.locator('.procedure-hero .detail-hero-actions p, .procedure-mobile .consultation-price')
-  assert.match(await cost.innerText(), /от\s+4\s750\s*₽/i)
+  const cost = page.locator('.treatment-price, .procedure-hero .detail-hero-actions p, .procedure-mobile .consultation-price')
+  assert.match(await cost.innerText(), /от\s+4\s450\s*₽/i)
   const seen = []
   do {
     seen.push(...await inspectTable())
@@ -108,7 +108,7 @@ async function matrix(width) {
   await query.fill('Сакура')
   assert.equal((await inspectTable()).length, 1)
   assert.equal((await table.innerText()).match(/95\s*мин/gi)?.length, 1)
-  assert.match(await cost.innerText(), /от\s+4\s750\s*₽/i)
+  assert.match(await cost.innerText(), /от\s+4\s450\s*₽/i)
   await open('/services/hair-removal')
   assert.match(await cost.innerText(), /от\s+600\s*₽/i)
   await inspectTable()
@@ -116,9 +116,9 @@ async function matrix(width) {
   await choose(/Лазерная эпиляция/i)
   assert.equal(await page.locator('#prices [role=group]').count(), 1)
   assert.equal(await page.locator('#prices button').filter({ hasText: /^Диодный лазер$/i }).count(), 0)
-  await table.getByText('Александритовый лазер', { exact: true }).first().waitFor()
+  assert.equal(await table.locator('h3').count(), 0)
   await query.fill('диодный')
-  await table.getByText('Диодный лазер', { exact: true }).first().waitFor()
+  await table.locator('.price-row').first().waitFor()
   assert.equal(await page.locator('.service-prices .pagination [aria-current]').innerText(), '01')
   await inspectTable()
   await open('/services')
@@ -143,7 +143,31 @@ async function matrix(width) {
   assert.equal(await slide.getAttribute('data-slide-id'), after)
   await inspectTable()
   await query.fill('Collapro 30')
+  const actual = table.locator('li').filter({ hasText: /Коллаген рыбный/i }).first()
+  assert.match(await actual.locator('.price-table-value').textContent(), /16\s000\s*\/\s*18\s000\s*₽/)
+  assert.equal(await actual.locator('del').count(), 0)
+  await inspectTable()
   const compound = table.locator('li').filter({ has: page.locator('del') }).first()
+  await query.fill('42 000')
+  await inspectTable()
+  await query.fill('xxx-нет-предложения')
+  await page.getByText('Услуги не найдены.').waitFor()
+  assert.equal(await slide.getAttribute('data-slide-id'), after)
+  await open('/prices')
+  await query.fill('Аура')
+  await inspectTable()
+  // The new workbook supersedes demo discounts. Keep exercising a full
+  // discounted pair independently of the current published catalogue.
+  const source = globalList.items.find(item => /Collapro 30/.test(item.title) && /Коллаген рыбный/i.test(item.title))
+  assert.equal(source.priceKind, 'alternatives')
+  const long = { ...source, options: [
+    { ...source.options[0], amount: 1500000, oldAmount: 1600000 },
+    { ...source.options[1], amount: 1800000, oldAmount: 1800000 },
+  ], title: 'Наименование '.repeat(45) + 'Я'.repeat(100), isNew: true,
+    placements: [{ categoryId: globalList.categories[0].id, position: 0 }], medicalCode: 'А'.repeat(64) }
+  await page.route('**/api/v1/prices', route => route.fulfill({ json: { categories: globalList.categories, items: [long] } }))
+  await open('/prices')
+  await table.locator('del').waitFor()
   assert.match(await compound.locator('.price-table-value').textContent(), /15\s000\s*\/\s*18\s000\s*₽/)
   assert.match(await compound.locator('del').textContent(), /16\s000\s*\/\s*18\s000\s*₽/)
   await inspectTable()
@@ -155,21 +179,6 @@ async function matrix(width) {
     range.setEnd(text, text.length)
     return range.getClientRects().length === 1
   }), 'Currency symbol must remain with the current amount')
-  await query.fill('35 700')
-  await inspectTable()
-  await query.fill('xxx-нет-предложения')
-  await page.getByText('Услуги не найдены.').waitFor()
-  assert.equal(await slide.getAttribute('data-slide-id'), after)
-  await open('/prices')
-  await query.fill('Аура')
-  await inspectTable()
-  const source = globalList.items.find(item => item.options.some(option => option.oldAmount) && item.priceKind === 'alternatives')
-  const long = { ...source, title: 'Наименование '.repeat(45) + 'Я'.repeat(100), isNew: true,
-    placements: [{ categoryId: globalList.categories[0].id, position: 0 }], medicalCode: 'А'.repeat(64) }
-  await page.route('**/api/v1/prices', route => route.fulfill({ json: { categories: globalList.categories, items: [long] } }))
-  await open('/prices')
-  await table.locator('del').waitFor()
-  await inspectTable()
   await page.unroute('**/api/v1/prices')
   console.log('price layout, selection, carousel and search', width)
 }
@@ -181,14 +190,12 @@ async function groups(width) {
   const children = categories.filter(c => c.parentId === diode.id)
   const expected = items.filter(item => item.placements.some(p => children.some(c => c.id === p.categoryId)))
   assert.equal(expected.length, 13)
-  async function collect(expectedRows, size, title) {
+  async function collect(expectedRows, size) {
     const seen = []
     do {
       const current = await inspectTable()
       assert.equal(current.length, Math.min(size, expectedRows.length - seen.length))
-      const headings = table.locator('h3')
-      if (title) assert((await headings.first().textContent()).includes(title))
-      assert(await headings.evaluateAll(nodes => nodes.every(h => h.nextElementSibling?.classList.contains('price-row'))))
+      assert.equal(await table.locator('h3, .price-section, li > :not(.price-row)').count(), 0)
       seen.push(...current)
       const next = page.locator('.service-prices').getByLabel('Следующая страница')
       if (!await next.count() || !await next.isEnabled()) break
@@ -200,7 +207,7 @@ async function groups(width) {
     await open(path)
     await query.fill('диодный')
     const count = path === '/prices' ? Infinity : width >= 960 ? 8 : path === '/services' ? 3 : 4
-    await collect(expected, count, diode.title)
+    await collect(expected, count)
     if (path === '/prices') {
       await query.fill('лазерная эпиляция')
       await collect(items, Infinity)
@@ -213,21 +220,21 @@ async function groups(width) {
   await page.route('**/api/v1/prices', route => route.fulfill({ json: { categories, items: neutral } }))
   await open('/prices')
   await query.fill('диодный')
-  await collect(expected, Infinity, diode.title)
+  await collect(expected, Infinity)
   await query.fill('лазерная эпиляция')
   await collect(items, Infinity)
   await page.unroute('**/api/v1/prices')
   await open('/services/hair-removal?priceCategory=' + diode.id + '#prices')
-  await table.locator('h3[data-price-target]:focus').waitFor()
+  await table.locator('.price-row[data-price-target]:focus').waitFor()
   assert.equal(Number(await page.locator('#prices .pagination [aria-current]').innerText()), width >= 960 ? 7 : 14)
-  assert.equal(await table.locator('h3[data-price-target] + .price-row .price-table-label p').textContent(), expected[0].title)
+  assert.equal(await table.locator('.price-row[data-price-target] .price-table-label p').textContent(), expected[0].title)
   await query.fill('диодный')
   assert.equal(await page.locator('#prices .pagination [aria-current]').innerText(), '01')
   await open('/services/body-contouring')
   await collect(await individual('body-contouring'), width >= 960 ? 8 : 4)
   await page.locator('#prices').getByRole('button', { name: 'Коррекция фигуры', exact: true }).click()
   assert.equal(await table.getByText('Коррекция фигуры', { exact: true }).count(), 0)
-  await table.getByText(/RSL-скульптурирование .*BeautyLizer/i).first().waitFor()
+  await table.getByText(/RSL-скульптурирование 30 мин/i).first().waitFor()
   console.log('Search, group continuation, pagination and deep link', width)
 }
 
@@ -251,8 +258,8 @@ async function allRoutes() {
       await open(path, tab).catch(error => { throw new Error(width + ' ' + path, { cause: error }) })
       if (path.startsWith('/services/')) {
         const slug = path.split('/').pop()
-        const actual = tab.locator('.procedure-hero h1, .procedure-mobile .consultation-text h2')
-        assert.equal(await actual.first().textContent(), service(slug).title, path)
+        const actual = tab.locator('.treatment-copy h2, .procedure-hero h1, .procedure-mobile .consultation-text h2')
+        assert.equal(await actual.first().textContent(), slug === 'trichology' ? service(slug).cardTitle : service(slug).title, path)
       }
     }
     await tab.close()

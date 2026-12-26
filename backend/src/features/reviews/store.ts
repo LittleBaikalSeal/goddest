@@ -18,7 +18,7 @@ export async function readReviews(db: PoolClient, admin: boolean, id?: string) {
     SELECT id FROM service_categories WHERE parent_id IS NULL AND status='published'
     UNION ALL SELECT c.id FROM service_categories c JOIN visible p ON p.id=c.parent_id WHERE c.status='published'
   )
-  SELECT r.id,r.demo_key IS NOT NULL AS "isDemo",r.author,r.body AS text,r.rating::float8 AS rating,
+  SELECT r.id,r.clinic_key IS NOT NULL AS "fromClinicSite",r.demo_key IS NOT NULL AS "isDemo",r.author,r.body AS text,r.rating::float8 AS rating,
     coalesce(r.date_label,to_char(r.reviewed_at AT TIME ZONE 'UTC','YYYY-MM-DD')) AS date,
     coalesce(s.provider,r.manual_provider) AS source,coalesce(b.address,'') AS branch,b.id AS "branchId",
     r.published_at AS "publishedAt",r.pin_position AS "pinPosition",

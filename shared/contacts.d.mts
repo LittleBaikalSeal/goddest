@@ -3,6 +3,10 @@ export const defaultContacts: Contact[]
 
 export type BranchHours = Record<string, [string, string][]>
 export type BranchFields = Omit<Contact, 'id'> & {
+  extraPhones: string[]
+  maxUrl: string | null
+  telegramUrl: string | null
+  whatsappUrl: string | null
   slug: string
   name: string | null
   position: number

@@ -30,7 +30,13 @@ function hasDiplomas(value: unknown): value is { id: string; diplomas: string[] 
 
 async function clinicDiplomas(signal: AbortSignal) {
   const people = await fetchList('/api/v1/specialists', signal, hasDiplomas)
-  return people.flatMap(person => person.diplomas)
+  const documents = new Map<string, string>()
+  for (const person of people) for (const url of person.diplomas) {
+    // The owner in the public URL may differ for the same asset.
+    const asset = url.split('/').at(-3)
+    if (asset && !documents.has(asset)) documents.set(asset, url)
+  }
+  return [...documents.values()]
 }
 
 function ClinicEducation() {

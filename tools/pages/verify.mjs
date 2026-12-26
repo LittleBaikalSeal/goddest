@@ -96,12 +96,13 @@ try {
   }
   // Release decoded images and WebGL resources between independent groups of pages.
   async function check(path) {
-    if (++visits % 6 === 0) {
+    if (++visits % 3 === 0) {
       const viewport = page.viewportSize()
       await page.close()
       page = await context.newPage()
       await page.setViewportSize(viewport)
     }
+    if (visits % 10 === 0) console.log('Checked routes:', visits)
     await page.goto(origin + prefix + (path ? path + '/' : ''))
     await page.locator('main').waitFor({ state: 'attached', timeout: 5000 })
     const body = await page.locator('body').innerText()
@@ -121,9 +122,10 @@ try {
         assert.equal(await price.locator('.price-table-label p').textContent(), rows[0].title)
         assert.equal(await price.locator('a,button').count(), 1)
       }
-      if (!service.characteristics?.length) continue
-      if (!await page.locator('.procedure-photo').count()) continue
-      await page.locator('.procedure-photo > img').evaluate(image => image.decode())
+      if (!service.characteristics?.length && !service.composedHero) continue
+      const photo = page.locator('.procedure-photo > img, .treatment-frame img')
+      if (service.composedHero || await photo.count()) await photo.evaluate(image => image.decode())
+      else continue
       const items = snapshot.reviews.items.filter(review => review.serviceIds.includes(service.id))
       const rating = page.locator('.service-reviews')
       if (!items.length) {
@@ -131,7 +133,8 @@ try {
         continue
       }
       await rating.waitFor({ timeout: 5000 })
-      const expected = Math.round(Number((items.reduce((sum, item) => sum + item.rating, 0) / items.length).toFixed(12)) * 10) / 10
+      const rated = items.filter(item => item.rating !== null)
+      const expected = Math.round(Number((rated.reduce((sum, item) => sum + item.rating, 0) / rated.length).toFixed(12)) * 10) / 10
       assert.equal(await rating.locator('.review-stars').getAttribute('aria-label'), expected + ' из 5 звёзд')
       await rating.click()
       const cards = page.locator('dialog[open] .review-card')
@@ -153,20 +156,35 @@ try {
     await page.goto(articleUrl(first) + 'index.html')
     await checkTitle(first)
     const card = mobile ? '.mobile-carousel > div:not([inert]) a' : '.publication'
-    const sources = [['equipment/neodymium', '.related-articles ' + card]]
-    const service = snapshot.catalogue.services[0]
-    if (service) sources.push(['services/' + service.slug, '.related-articles ' + card])
+    const sources = []
+    const unlinked = snapshot.equipment.items.find(machine => !machine.articleIds.length)
+    if (unlinked) {
+      await check('equipment/' + unlinked.slug)
+      assert.equal(await page.locator('.related-articles').count(), 0)
+    }
+    for (const machine of snapshot.equipment.items) {
+      if (machine.articleIds.length) sources.push(['equipment/' + machine.slug, '.related-articles ' + card, machine.articleIds])
+    }
+    const unlinkedService = snapshot.catalogue.services.find(service => !service.articleIds.length)
+    if (unlinkedService) {
+      await check('services/' + unlinkedService.slug)
+      assert.equal(await page.locator('.related-articles').count(), 0)
+    }
+    for (const service of snapshot.catalogue.services) {
+      if (service.articleIds.length) sources.push(['services/' + service.slug, '.related-articles ' + card, service.articleIds])
+    }
     if (pinned) sources.push(['', '.article-pinned-link'], ['articles', '.article-pinned-link'])
     if (!pinned || items.length > 1) {
       sources.push(['', '.article-card[data-active=true] a'], ['articles', '.article-list ' + card])
     }
-    for (const [source, selector] of sources) {
+    for (const [source, selector, linked] of sources) {
       await check(source)
       const from = page.url()
       const link = page.locator(selector).first()
       const href = await link.getAttribute('href', { timeout: 8000 })
       const item = items.find(row => articleUrl(row.slug) === origin + href)
       assert(item, 'Incorrect article URL on ' + source + ': ' + href)
+      if (linked) assert(linked.includes(item.id), 'Unrelated article on ' + source)
       await link.click({ timeout: 8000 })
       await page.waitForURL(articleUrl(item.slug), { timeout: 8000 })
       await checkTitle(item.slug)
@@ -222,6 +240,7 @@ try {
   await check('')
   for (const path of ['articles', 'reviews', 'contacts', 'works']) {
     await check(path)
+    await page.locator('#booking .booking-form').waitFor()
     const booking = page.getByRole('link', { name: 'Записаться', exact: true })
     assert.equal(await booking.count(), 1, 'Expected one mobile booking link on ' + path)
     assert.equal(await booking.evaluate(link => link.href), new URL('https://клиника.богиня73.рф/book').href)

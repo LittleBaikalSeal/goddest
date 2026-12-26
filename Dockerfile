@@ -7,6 +7,7 @@ COPY frontend/package*.json ./
 RUN npm ci --no-fund --no-audit
 COPY shared /srv/shared
 COPY frontend ./
+ARG PUBLIC_ONLY=0
 RUN npm run build
 
 FROM base AS backend

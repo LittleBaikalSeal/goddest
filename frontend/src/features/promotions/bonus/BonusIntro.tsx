@@ -68,7 +68,7 @@ export function BonusIntro({ program }: { program: Program }) {
   return <>
     <div className="bonus-intro">
       <CatalogueIntro spacious={!desktop} title={program.title} subtitle="Информация"
-        description={desktop ? program.description : 'Современные решения для вашей красоты'} />
+        description={program.description} />
       <div className="bonus-badge">
         <CardCarousel cards={program.cards} />
       </div>

@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { isHttpUrl } from '../../shared/api/validation'
+import { fallbackShop } from './shop'
 import type { DrawBackdrop } from '../../shared/ui/glass/glassLens'
 import { GlassArrows } from '../../shared/ui/glass/GlassArrowButton'
 import { useCarouselDrag } from '../../shared/hooks/useCarouselDrag'
@@ -61,9 +61,6 @@ export function EducationText() {
     <p>Наши специалисты регулярно проходят обучение и совершенствуют профессиональные навыки</p>
   </div>
 }
-
-const shopUrl = import.meta.env.VITE_SHOP_URL
-const fallbackShop = isHttpUrl(shopUrl) && shopUrl.startsWith('https://') ? shopUrl : undefined
 
 // Only the desktop heading links to the shop itself. On mobile the action
 // belongs to the front product, including its explicit null URL.

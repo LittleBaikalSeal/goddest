@@ -52,9 +52,9 @@ export function usePriceNavigation(individual: boolean, ready: boolean) {
       if (filter && strip && strip.scrollWidth > strip.clientWidth) {
         strip.scrollLeft += filter.getBoundingClientRect().left - strip.getBoundingClientRect().left
       }
-      const heading = section.querySelector<HTMLElement>('[data-price-target]')
-      if (heading || visit.key) {
-        const target = heading ?? section
+      const row = section.querySelector<HTMLElement>('[data-price-target]')
+      if (row || visit.key) {
+        const target = row ?? section
         target.focus({ preventScroll: true })
         target.scrollIntoView()
       }

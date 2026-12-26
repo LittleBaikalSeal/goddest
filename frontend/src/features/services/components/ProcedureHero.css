@@ -100,10 +100,6 @@
   .procedure-photo[data-crop="hardware"] > img { object-position: 25% bottom; }
   .procedure-photo[data-crop="trichology"] > img { object-position: 25% bottom; }
   .procedure-photo[data-crop="skin-lesion-removal"] > img { object-position: 52% bottom; }
-  .procedure-photo:is([data-crop="hardware"], [data-crop="trichology"], [data-crop="skin-lesion-removal"]) > img {
-    height: 88%;
-    top: 0;
-  }
   .info-rows.procedure-info { margin-top: calc(var(--spacing-figma-xl) - var(--page-gap)); }
   .procedure-characteristics, .procedure-mobile > .interior-button {
     width: var(--mobile-content-width);
@@ -126,17 +122,90 @@
 }
 
 @media (width >= 960px) {
-  /* The photo frames share the 992 × 751 mask, but have different focal points. */
-  .procedure-photo[data-crop="acne"] > img { width: 116.65%; object-position: center 49.3%; }
-  .procedure-photo[data-crop="injections"] > img { width: 104.13%; object-position: center 20.1%; }
-  .procedure-photo[data-crop="aesthetics"] > img { width: 113.91%; }
-  .procedure-photo[data-crop="hardware"] > img { width: 104.03%; object-position: center 82.9%; }
-  .procedure-photo:is([data-crop="skin-lesion-removal"], [data-crop="body-contouring"], [data-crop="spa"]) > img { width: 105.85%; }
-  .procedure-photo[data-crop="trichology"] > img { width: 115.625%; object-position: center 75.6%; }
-  .procedure-photo[data-crop="hair-removal"] > img { object-position: center 85.6%; }
   .info-rows.procedure-info {
     margin-top: calc(var(--spacing-figma-s) - var(--page-gap));
     margin-inline: var(--page-gutter);
     --catalogue-inset: min(2.08333vw, 40px);
+  }
+}
+
+.treatment { overflow: clip; }
+.treatment + .procedure-info { margin-top: 0; }
+.treatment-stage {
+  position: relative;
+  isolation: isolate;
+  font-size: min(.052083333vw, 1.2px);
+  max-width: 1920em;
+  margin-inline: auto;
+  background: url('../assets/procedure-wordmark.svg') center top / 100% auto no-repeat;
+}
+.treatment-art { position: absolute; inset: auto 0 0; height: 775em; clip-path: inset(-200em 0 0); z-index: -1; pointer-events: none; }
+.treatment-frame { position: absolute; overflow: hidden; }
+.treatment-frame img { position: absolute; width: 100%; height: 100%; max-width: none; object-fit: cover; }
+.treatment-stage:not([data-crop]) .treatment-frame { border-radius: 88em; }
+.treatment-stage[data-crop="body-contouring"] .treatment-frame img { object-position: center 84%; }
+.treatment-stage[data-crop="post-plastic-surgery"] .treatment-frame img { object-position: center 76.1%; }
+.treatment-stage[data-crop="spa"] .treatment-frame img { width: 103.09%; height: 114.9%; top: -4%; left: 0; }
+.treatment-fade {
+  position: absolute;
+  inset: auto 0 0;
+  height: 207em;
+  --blur-max: 40em;
+}
+.treatment-fade::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(transparent, var(--color-secondary-background) 92.368%);
+}
+.treatment-top { top: 0; bottom: auto; rotate: 180deg; }
+.treatment-stage:is([data-crop="acne"], [data-crop="injections"]) .treatment-fade { height: 310em; }
+.treatment-copy {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: var(--spacing-figma-xl);
+  width: 700em;
+  margin-left: 72em;
+  min-height: 775em;
+  padding-block: 40em;
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+.treatment-copy h2, .treatment-price {
+  font: var(--font-weight-figma-regular) clamp(26px, 2.5vw, 48px)/1.166667 var(--font-figma-header), sans-serif;
+}
+.treatment-copy > div { font-size: var(--text-figma-body-medium); }
+.treatment-price { margin-bottom: min(2.08333vw, 40px); }
+.treatment-copy .procedure-reviews:not(:empty) { margin: min(1.25vw, 24px) 0 0 auto; width: 62%; min-height: min(2.08333vw, 40px); display: grid; }
+.treatment-copy .procedure-characteristics { text-align: left; }
+@media (960px <= width < 1400px) {
+  .treatment-copy .procedure-reviews:not(:empty) { width: 100%; }
+  .treatment-copy .procedure-characteristics { gap: var(--spacing-figma-s); }
+  .treatment-art { top: 0; }
+}
+@media (width < 960px) {
+  .procedure-mobile[data-crop="skin-lesion-removal"] .consultation-text > h2 {
+    font-size: min(32px, 6.7vw);
+    line-height: 1.2;
+  }
+  .procedure-photo[data-crop] > img { height: 88%; top: 0; }
+  .procedure-photo[data-crop="injections"] > img { object-fit: contain; height: 100%; }
+  .procedure-photo:is([data-crop="acne"], [data-crop="aesthetics"], [data-crop="spa"]) > img {
+    object-position: center bottom;
+  }
+  .procedure-photo:is([data-crop="body-contouring"], [data-crop="post-plastic-surgery"]) > img {
+    object-fit: cover; object-position: center 79%;
+    mask-image: linear-gradient(transparent, black 18% 78%, transparent);
+  }
+  .procedure-photo[data-crop="post-plastic-surgery"] > img {
+    height: 78%; top: 7%; object-position: center 75%;
+  }
+}
+
+@media (440px <= width < 960px) {
+  .procedure-photo[data-crop]:not([data-crop="body-contouring"], [data-crop="post-plastic-surgery"]) > img {
+    object-fit: contain;
+    object-position: center bottom;
   }
 }

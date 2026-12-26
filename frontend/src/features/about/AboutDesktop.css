@@ -27,17 +27,28 @@
 .about-desktop-team::before {
   content: '';
   position: absolute;
-  pointer-events: none;
-  background: url('./assets/team-ribbon.webp') center / contain no-repeat;
-  width: 1151em;
-  height: 756em;
-  left: 0;
-  top: calc(var(--team-overlap) + 19.175em);
+  background: url('../../shared/assets/wood.webp') center / contain no-repeat;
+  width: 2392.625em;
+  height: 1335.882em;
+  rotate: 11.5deg;
+  left: -784em;
+  top: -45em;
 }
+.about-desktop-team .about-artwork::after {
+  content: '';
+  position: absolute;
+  inset: -52em -390em auto auto;
+  width: 1470em;
+  height: 1336em;
+  rotate: 11.5deg;
+  background: url('../../shared/assets/wood.webp') right center / auto 100% no-repeat;
+  mask-image: linear-gradient(130deg, transparent 53%, black 70%);
+}
+.about-desktop-team .about-artwork img { object-fit: cover; object-position: center 27%; }
 .about-team-fade, .about-desktop-team::after {
   position: absolute;
   inset: auto 0 0;
-  height: 94em;
+  height: 42em;
   pointer-events: none;
 }
 .about-team-fade { --blur-max: 20em; }
@@ -52,31 +63,15 @@
   background: var(--color-secondary-background);
 }
 .about-team-fade::before { height: 100em; filter: blur(50em); }
-.about-team-fade::after { height: 269em; filter: blur(250em); opacity: .43; }
+.about-team-fade::after { height: 42em; filter: blur(50em); opacity: .43; }
 
-.about-equipment { height: 705em; --glass-arrow-frame-inset: 0; }
+.about-equipment { height: 753em; --glass-arrow-frame-inset: 64em; }
 .about-equipment .about-carousel-deck {
   -webkit-user-select: none;
   user-select: none;
   cursor: grab;
 }
 .about-equipment .about-carousel-deck:active { cursor: grabbing; }
-.about-equipment-card { position: relative; isolation: isolate; height: 100%; }
-/* The artwork extends beyond the 1856 × 705 content frame on all sides. */
-.about-equipment-scene {
-  position: absolute;
-  left: -32em;
-  top: -48em;
-  width: 1920em;
-  max-width: none;
-  height: auto;
-  /* Retain the exported progressive blur and fade just the clipped scene edges. */
-  mask-image:
-    linear-gradient(transparent, #000 14% 82%, transparent),
-    linear-gradient(to right, transparent, #000 3% 97%, transparent);
-  mask-composite: intersect;
-  pointer-events: none;
-}
 .about-equipment-copy {
   position: absolute;
   z-index: 2;
@@ -84,7 +79,7 @@
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  padding: 40em;
+  padding: 64em;
   text-align: right;
   text-transform: uppercase;
   pointer-events: none;
@@ -92,16 +87,14 @@
 .about-equipment-copy > div { width: 655em; }
 .about-equipment-tags {
   display: flex;
-  gap: 1em;
+  gap: .666667em 2.222222em;
   flex-wrap: wrap;
   overflow-wrap: anywhere;
-  justify-content: space-between;
+  justify-content: flex-end;
   margin-bottom: calc(40 / 18 * 1em);
   font: var(--font-weight-figma-regular) 18em/1.444444 var(--font-figma-base), sans-serif;
 }
-.about-equipment-copy .about-equipment-tags {
-  color: color-mix(in srgb, var(--color-primary-dark) var(--figma-Opacity-secondary), transparent);
-}
+
 .about-equipment-copy h3, .about-education-copy h2, .about-care h2 {
   font: var(--font-weight-figma-regular) 48em/1.166667 var(--font-figma-header), sans-serif;
 }

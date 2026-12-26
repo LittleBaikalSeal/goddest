@@ -1,0 +1,4 @@
+#!/bin/sh
+set -eu
+cd "$(dirname "$0")/../.."
+exec docker compose --env-file .env -p goddess-demo -f compose.yaml -f compose.demo.yaml "$@"

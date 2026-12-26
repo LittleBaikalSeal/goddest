@@ -13,14 +13,16 @@ import { Gallery } from './Gallery'
 
 const statuses = { draft: 'Черновик', published: 'Опубликован', hidden: 'Скрыт' }
 const empty: BranchFields = {
+  extraPhones: [], maxUrl: null, telegramUrl: null, whatsappUrl: null,
   slug: '', name: null, address: '', phone: '', mapUrl: '', mapOid: null, latitude: null, longitude: null,
   timezone: 'Europe/Ulyanovsk', hours: null, directions: [], entrance: null, position: 0,
 }
 
 function fieldsOf(branch?: AdminBranch): BranchFields {
   if (!branch) return empty
-  const { slug, name, address, phone, mapUrl, mapOid, latitude, longitude, timezone, hours, directions, entrance, position } = branch
-  return { slug, name, address, phone, mapUrl, mapOid, latitude, longitude, timezone, hours, directions, entrance, position }
+  const { slug, name, address, phone, extraPhones, maxUrl, telegramUrl, whatsappUrl, mapUrl, mapOid, latitude, longitude, timezone, hours, directions, entrance, position } = branch
+  return { slug, name, address, phone, extraPhones: extraPhones ?? [], maxUrl: maxUrl ?? null,
+    telegramUrl: telegramUrl ?? null, whatsappUrl: whatsappUrl ?? null, mapUrl, mapOid, latitude, longitude, timezone, hours, directions, entrance, position }
 }
 
 export function ContactsAdmin({ goHome, registerBack }: Props) {
@@ -132,6 +134,22 @@ function Editor({ initial, close, registerBack }: { initial?: AdminBranch; close
         <label className="work-field">Номер телефона
           <input type="tel" required maxLength={32} value={fields.phone} onChange={e => change({ phone:e.target.value })} />
         </label>
+        {fields.extraPhones.map((phone, index) => <div key={index} className="grid gap-1">
+          <label className="work-field">Дополнительный телефон {index + 1}
+            <input type="tel" required maxLength={32} value={phone} onChange={e =>
+              change({ extraPhones: fields.extraPhones.map((value, i) => i === index ? e.target.value : value) })} />
+          </label>
+          <button type="button" className="work-button" onClick={() =>
+            change({ extraPhones: fields.extraPhones.filter((_, i) => i !== index) })}>Убрать телефон</button>
+        </div>)}
+        {fields.extraPhones.length < 10 && <button type="button" className="work-button"
+          onClick={() => change({ extraPhones: [...fields.extraPhones, ''] })}>Добавить телефон</button>}
+        <p className="admin-muted">Ссылки для блока записи. Чтобы убрать значок, очистите поле.</p>
+        {([['maxUrl', 'MAX', 'max.ru'], ['telegramUrl', 'Telegram', 't.me'], ['whatsappUrl', 'WhatsApp', 'wa.me']] as const)
+          .map(([key, name, domain]) => <label key={key} className="work-field">{name}
+            <input type="url" maxLength={512} placeholder={'https://' + domain + '/…'} value={fields[key] ?? ''}
+              onChange={e => change({ [key]: e.target.value || null })} />
+          </label>)}
         <label className="work-field">Адрес страницы
           <input readOnly={saved?.slugLocked} placeholder="Автоматически" maxLength={120} pattern="[a-z0-9]+(-[a-z0-9]+)*"
             title="Строчные латинские буквы, цифры и дефисы" value={fields.slug} onChange={e => change({ slug:e.target.value })} />

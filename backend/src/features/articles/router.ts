@@ -1,3 +1,5 @@
+import { releaseVideo } from '../media/release-video.js'
+import { linkedClips, syncClips } from './clips.js'
 import { randomUUID } from 'node:crypto'
 import { json, Router, type Request, type Response } from 'express'
 import type { Pool } from 'pg'
@@ -55,9 +57,10 @@ export function articlesRouter(pool: Pool | undefined, admin: boolean) {
             oldRevision:old.revision,newRevision:updated.rows[0].revision,fields:['pinned'] })
         }
       }
+      const previous = create ? [] : await linkedClips(db,id)
       if (remove) {
         await db.query('DELETE FROM articles WHERE id=$1', [id])
-        if (current.video_id === id) await db.query('DELETE FROM videos WHERE id=$1',[id])
+        if (current.video_id === id) await releaseVideo(db,id)
       } else if (req.method === 'PATCH') {
         if (status === 'published') requireImage(current.image_id)
         await db.query('UPDATE articles SET status=$2 WHERE id=$1 AND status<>$2',[id,status])
@@ -65,6 +68,7 @@ export function articlesRouter(pool: Pool | undefined, admin: boolean) {
       } else {
         await saveArticle(db, id, req.body, current, actor.telegramId)
       }
+      await syncClips(db,id,previous)
       const row = remove ? null : await readArticle(db, true, id)
       if (current?.revision !== row?.revision) await recordChange(db, {
         ...actor, action: 'articles.' + (create ? 'create' : remove ? 'delete' : req.method === 'PATCH' ? 'status' : 'update'),

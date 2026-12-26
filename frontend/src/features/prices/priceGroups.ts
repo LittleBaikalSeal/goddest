@@ -1,8 +1,7 @@
 import { searchText } from '../../../../shared/search.mjs'
 import { categoryRows, durationLabel, formatOldPrice, formatPrice, priceSearchText, type PriceList, type PriceCategory } from './model'
 
-// Categories arrive in preorder. Keep the whole path for search and links,
-// even when only the last part is needed as a visible heading.
+// Categories arrive in preorder. Keep the whole path for search and links.
 export function pricePaths(categories: PriceCategory[]) {
   const paths = new Map<string, PriceCategory[]>()
   for (const category of categories) {

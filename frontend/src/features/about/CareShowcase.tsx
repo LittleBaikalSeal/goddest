@@ -6,6 +6,7 @@ import { usePolling } from '../../shared/hooks/usePolling'
 import { BlurLayers } from '../../shared/ui/BlurLayers'
 import { GlassArrowButton, GlassArrows } from '../../shared/ui/glass/GlassArrowButton'
 import { rubles } from '../services'
+import { fallbackShop } from './shop'
 import { CareHeading } from './AboutContent'
 
 type Product = { id: string; title: string; image: string; amount: number | null; url: string | null }
@@ -44,7 +45,7 @@ function DesktopProducts({ products }: { products: Product[] }) {
       const [x, y, width, height] = photo
       const [priceX, priceY] = price
       const item = products[wrap(offset + index, products.length)]
-      const { url } = item
+      const url = item.url ?? fallbackShop
       const label = item.amount !== null ? rubles(item.amount) : null
       return <div key={item.id}>
         <img className="about-care-product" src={item.image} alt={item.title} loading="lazy" decoding="async"
@@ -85,7 +86,7 @@ function MobileProducts({ products }: { products: Product[] }) {
   const active = multiple ? Math.round(position) : 0
   const front = products[wrap(active, products.length)]
   return <div className="about-mobile-care">
-    <CareHeading productUrl={front.url} />
+    <CareHeading productUrl={front.url ?? fallbackShop} />
     <div className="about-products about-carousel" role="region" aria-label="Средства для домашнего ухода"
       tabIndex={multiple ? 0 : undefined} onKeyDown={event => {
         if (!multiple || !['ArrowLeft', 'ArrowRight'].includes(event.key)) return

@@ -132,3 +132,11 @@
     .offer-hero-art { width: 294em; height: 246em; left: 65em; bottom: -109em; object-fit: fill; }
   }
 }
+
+.offer-hero--featured .offer-hero-art[data-product=machine] {
+  object-fit: contain;
+  width: 56%;
+  height: 90%;
+  top: 12%;
+  left: 43%;
+}

@@ -476,4 +476,6 @@
   left: 50%;
   height: auto;
 }
-.specialist-video .glass-arrow:disabled { cursor: default; }
+@media (width >= 960px) {
+  :is(.specialists-stage--home, [data-profile-side]) .specialist-video-space { flex: 0 0 16.458333cqw; }
+}

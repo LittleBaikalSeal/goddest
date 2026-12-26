@@ -30,7 +30,7 @@ export function ServiceEditor({
   const s = initial && 'categoryId' in initial ? initial : undefined
   const [characteristics, setCharacteristics] = useState(s?.characteristics ?? [])
   const [details, setDetails] = useState(
-    s?.details.map((d) => ({ title: d.title, text: d.paragraphs.join('\n\n') })) ?? [],
+    s?.details.map((d) => ({ role: d.role, title: d.title, text: d.paragraphs.join('\n\n') })) ?? [],
   )
   const [hero, setHero] = useState(s?.heroImageId ?? null)
   const [selection, setSelection] = useState<Selection>({
@@ -229,6 +229,17 @@ export function ServiceEditor({
                   </label>
                   {details.map((d, i) => (
                     <div key={i} className="grid gap-2">
+                      <label className="work-field">Назначение блока
+                        <select value={d.role ?? ''} onChange={event => {
+                          const value = event.target.value
+                          const role = value === 'question' || value === 'certificate' ? value : undefined
+                          setDetails(details.with(i, { ...d, role }))
+                        }}>
+                          <option value="">Об услуге</option>
+                          <option value="question">Вопрос и ответ</option>
+                          {s?.slug === 'spa' && !details.some((item,n) => n !== i && item.role === 'certificate') && <option value="certificate">Сертификат СПА</option>}
+                        </select>
+                      </label>
                       <label className="work-field">
                         Заголовок блока
                         <input
@@ -262,7 +273,7 @@ export function ServiceEditor({
                     type="button"
                     className="work-button"
                     onClick={() => {
-                      setDetails([...details, { title: '', text: '' }])
+                      setDetails([...details, { role: undefined, title: '', text: '' }])
                       setDirty(true)
                     }}
                   >

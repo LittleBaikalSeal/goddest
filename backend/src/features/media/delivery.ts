@@ -55,7 +55,8 @@ export async function privateFile(media: Media, req: Request, res: Response, act
              v.profile=CASE m.kind WHEN 'photo' THEN 'work-preview' ELSE 'playback' END) OR
            (v.profile IN ('work-preview','thumb') AND EXISTS (SELECT FROM work_photos WHERE asset_id=a.id)) OR
            (v.profile='portrait' AND EXISTS (SELECT FROM specialists WHERE portrait_id=a.id)) OR
-           (v.profile='playback' AND EXISTS (SELECT FROM specialists s JOIN videos x ON s.video_id=x.id WHERE x.asset_id=a.id)) OR
+           (v.profile='playback' AND EXISTS (SELECT FROM videos x WHERE x.asset_id=a.id)) OR
+           (v.profile='image' AND EXISTS (SELECT FROM article_blocks WHERE image_id=a.id)) OR
            EXISTS (SELECT FROM articles p LEFT JOIN videos x ON x.id=p.video_id WHERE
              (v.profile='image' AND a.id IN (p.image_id,p.cover_id,x.cover_id)) OR
              (v.profile='playback' AND a.id=x.asset_id)) OR

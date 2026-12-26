@@ -1,3 +1,4 @@
+import { releaseVideo } from '../media/release-video.js'
 import { randomUUID } from 'node:crypto'
 import { json, Router, type Request, type Response } from 'express'
 import type { Pool } from 'pg'
@@ -58,7 +59,7 @@ export function specialistRouter(pool: Pool | undefined, admin: boolean) {
         }
         if (remove) {
           await db.query(`DELETE FROM ${table} WHERE id=$1`,[id])
-          if (current.video_id === id) await db.query('DELETE FROM videos WHERE id=$1',[id])
+          if (current.video_id === id) await releaseVideo(db,id)
         } else if (publish) {
           const data = publication.parse(req.body)
           if (data.status === 'published') requirePortrait(current.portrait_id)

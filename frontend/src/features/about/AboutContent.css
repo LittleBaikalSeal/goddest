@@ -18,7 +18,7 @@
   .about-diplomas { position: relative; --glass-arrow-frame-inset: 40em; }
   .about-diplomas .about-carousel-deck { border-radius: 96em; background: var(--color-secondary-surface); }
   .about-diplomas .about-carousel-slide a { display: block; }
-  .about-diplomas .about-carousel-slide img { display: block; width: 100%; height: 100%; object-fit: cover; }
+  .about-diplomas .about-carousel-slide img { display: block; width: 100%; height: 100%; object-fit: contain; }
 }
 
 .about-shop, .about-care-price { border-radius: var(--radius-figma-max); color: var(--color-primary-white); background: var(--color-primary-dark); }

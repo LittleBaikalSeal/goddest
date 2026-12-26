@@ -11,12 +11,20 @@ const day = z.array(z.tuple([time, time])).refine(intervals => {
 const hours = z.record(z.enum(['1', '2', '3', '4', '5', '6', '7']), day)
 const coordinate = (max: number) => z.number().min(-max).max(max).multipleOf(0.000001).nullable()
 
+const phone = z.string().trim().max(32).regex(/^\+?[0-9 ()-]+$/)
+  .refine(value => /^\d{5,15}$/.test(value.replace(/\D/g, '')))
+const messenger = (pattern: RegExp) => z.string().trim().max(512)
+  .regex(pattern, 'Проверьте ссылку на мессенджер.').nullable().optional()
+
 const fields = z.strictObject({
   slug: branchSlug,
   name: text.nullable(),
   address: text.max(200),
-  phone: z.string().trim().max(32).regex(/^\+?[0-9 ()-]+$/)
-    .refine(value => /^\d{5,15}$/.test(value.replace(/\D/g, ''))),
+  phone,
+  extraPhones: z.array(phone).max(10).optional(),
+  maxUrl: messenger(/^https:\/\/max\.ru\/(?:join\/)?[\w-]+\/?$/),
+  telegramUrl: messenger(/^https:\/\/t\.me\/(?:\+|joinchat\/)?[\w-]+\/?$/),
+  whatsappUrl: messenger(/^https:\/\/(?:wa\.me\/[1-9]\d{4,14}|chat\.whatsapp\.com\/[\w-]+|api\.whatsapp\.com\/send\?phone=[1-9]\d{4,14})$/),
   mapUrl: z.string().trim().max(4096).regex(/^https?:\/\/[^/\s]+/i).refine(value => {
     const url = URL.parse(value)
     return url && !url.username && !url.password && !/[\s\\\p{Cc}]/u.test(value)
@@ -34,7 +42,12 @@ function paired(point: { latitude: number | null; longitude: number | null }) {
   return (point.latitude === null) === (point.longitude === null)
 }
 const pairError = { path: ['latitude'], message: 'Укажите обе координаты или оставьте обе пустыми.' }
-export const updateBranch = fields.refine(paired, pairError)
+function uniquePhones(data: { phone: string; extraPhones?: string[] }) {
+  const numbers = [data.phone, ...data.extraPhones ?? []].map(number => number.replace(/\D/g, '').replace(/^8(?=\d{10}$)/, '7'))
+  return numbers.length === new Set(numbers).size
+}
+const duplicatePhone = { path: ['extraPhones'], message: 'Телефоны не должны повторяться.' }
+export const updateBranch = fields.refine(paired, pairError).refine(uniquePhones, duplicatePhone)
 export type BranchInput = z.infer<typeof updateBranch>
 export const createBranch = fields.extend({
   id: z.uuidv4().optional(),
@@ -46,7 +59,7 @@ export const createBranch = fields.extend({
   directions: fields.shape.directions.default([]),
   entrance: fields.shape.entrance.default(null),
   position: fields.shape.position.default(0),
-}).refine(paired, pairError)
+}).refine(paired, pairError).refine(uniquePhones, duplicatePhone)
 export const gallery = z.strictObject({
   assetIds: z.array(z.uuid().toLowerCase()).max(100000)
     .refine(ids => new Set(ids).size === ids.length, 'Фотографии не должны повторяться.'),

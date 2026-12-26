@@ -1,3 +1,5 @@
+import { releaseVideo } from '../media/release-video.js'
+import { clip, resolveClip } from './clips.js'
 import type { Pool, PoolClient } from 'pg'
 import { searchTerms } from '../../../../shared/search.mjs'
 import { z } from 'zod'
@@ -6,6 +8,8 @@ import { ContentError } from '../../content-errors.js'
 const text = z.string().trim().min(1).max(50000).regex(/^[^\0\p{Cs}]*$/u)
 const title = text.max(500)
 const block = z.discriminatedUnion('kind', [
+  clip,
+  z.strictObject({ kind: z.literal('image'), imageId: z.uuid(), alt: title }),
   z.strictObject({ kind: z.literal('text'), text }),
   z.strictObject({ kind: z.literal('note'), heading: title, text }),
   z.strictObject({
@@ -14,6 +18,7 @@ const block = z.discriminatedUnion('kind', [
   }).refine(t => t.rows.every(r => r.length === t.columns.length)),
 ])
 const fields = z.strictObject({
+  serviceIds: z.array(z.uuid().toLowerCase()).max(300).refine(ids => new Set(ids).size === ids.length).optional(),
   title, description: text.max(2000), published: z.iso.date(), pinned: z.boolean(),
   imageId: z.uuid().nullable(), coverId: z.uuid().nullable(), authorId: z.uuid().nullable(),
   videoAssetId: z.uuid().nullable(), previewId: z.uuid().nullable(),
@@ -74,7 +79,9 @@ export async function listArticles(pool: Pool, admin: boolean, query: z.infer<ty
 
 export async function readArticle(db: PoolClient, admin: boolean, key: string) {
   const { rows: [item] } = await db.query(admin
-    ? `SELECT ${adminFields},a.image_id AS "imageId",nullif(a.cover_id,a.image_id) AS "coverId",
+    ? `SELECT ${adminFields},
+        ARRAY(SELECT service_id FROM article_services WHERE article_id=a.id ORDER BY service_id) AS "serviceIds",
+        a.image_id AS "imageId",nullif(a.cover_id,a.image_id) AS "coverId",
         a.author_id AS "authorId",v.asset_id AS "videoAssetId",v.cover_id AS "previewId"
        FROM articles a LEFT JOIN videos v ON a.video_id=v.id WHERE a.id::text=$1`
     : `WITH feed AS (SELECT a.*,lead(id) OVER (ORDER BY ${order}) AS following,
@@ -92,12 +99,24 @@ export async function readArticle(db: PoolClient, admin: boolean, key: string) {
        LEFT JOIN feed n ON n.id=coalesce(a.following,a.first) AND n.id<>a.id WHERE a.slug=$1`, [key])
   if (!item) return
   const sections: Section[] = []
-  const { rows } = await db.query('SELECT kind,payload FROM article_blocks WHERE article_id=$1 ORDER BY position',[item.id])
+  const { rows } = await db.query(`SELECT b.kind,CASE
+    WHEN b.kind='image' AND $2 THEN b.payload || jsonb_build_object('imageId',b.image_id)
+    WHEN b.kind='image' THEN b.payload || jsonb_build_object('url','/api/v1/media/articles/'||b.article_id||'/'||b.image_id||'/image/1.webp')
+    WHEN b.kind<>'video' THEN b.payload
+    WHEN $2 THEN jsonb_build_object('videoId',v.id)
+    WHEN v.status='published' AND v.published_at<=now() AND
+      (v.vk_video IS NOT NULL OR EXISTS (SELECT FROM media_variants x JOIN media_assets m ON m.id=x.asset_id
+        WHERE m.id=v.asset_id AND m.state='ready' AND x.profile='playback' AND x.recipe=1))
+      AND NOT EXISTS (SELECT FROM specialists s WHERE s.video_id=v.id AND (s.status<>'published' OR NOT s.is_doctor))
+    THEN jsonb_build_object('url',coalesce(v.vk_video,'/api/v1/media/videos/'||v.id||'/'||v.asset_id||'/playback/1.mp4'),
+      'cover','/api/v1/media/videos/'||v.id||'/'||v.cover_id||'/image/1.webp') END AS payload
+    FROM article_blocks b LEFT JOIN videos v ON v.id=b.video_id
+    WHERE b.article_id=$1 ORDER BY b.position`,[item.id,admin])
   for (const {kind,payload} of rows) {
     if (kind === 'heading') sections.push({title:payload.text,blocks:[]})
-    else sections.at(-1)?.blocks.push({kind,...payload})
+    else if (payload) sections.at(-1)?.blocks.push({kind,...payload})
   }
-  return { ...item, sections }
+  return { ...item, sections: sections.filter(section => section.blocks.length) }
 }
 
 function invalid(message: string): never {
@@ -114,19 +133,33 @@ export async function saveArticle(db: PoolClient, id: string, input: unknown,
   const status = current?.status ?? 'draft'
   if (status === 'published') requireImage(d.imageId)
   if (d.previewId && !d.videoAssetId) invalid('Для превью необходимо видео.')
-  const blocks = d.sections.flatMap(section => [
-    {kind:'heading',payload:{text:section.title}},
-    ...section.blocks.map(({kind,...payload}) => ({kind,payload})),
-  ])
+  const images = new Set([d.imageId,d.coverId,d.previewId])
+  const blocks = []
+  for (const section of d.sections) {
+    blocks.push({kind:'heading',payload:{text:section.title}})
+    for (const item of section.blocks) {
+      if (item.kind === 'image') {
+        images.add(item.imageId)
+        blocks.push({kind:'image',imageId:item.imageId,payload:{alt:item.alt}})
+      } else if (item.kind === 'video') {
+        const videoId = await resolveClip(db,item,section.title,d.imageId,user)
+        blocks.push({kind:'video',videoId,payload:{}})
+      } else {
+        const { kind,...payload } = item
+        blocks.push({kind,payload})
+      }
+    }
+  }
   if (blocks.length > 200) invalid('Слишком много разделов и элементов. Максимум 200.')
-  for (const asset of new Set([d.imageId,d.coverId,d.videoAssetId,d.previewId])) {
+  for (const asset of [...images,d.videoAssetId]) {
     if (!asset) continue
     const video = asset === d.videoAssetId
-    if (video && [d.imageId,d.coverId,d.previewId].includes(asset)) invalid('Выберите изображение вместо видео.')
+    if (video && images.has(asset)) invalid('Выберите изображение вместо видео.')
     const result = await db.query(`SELECT FROM media_assets m JOIN media_variants x ON m.id=x.asset_id
       WHERE m.id=$1 AND m.state='ready' AND x.profile=$2 AND x.recipe=1 AND x.mime=$3
       AND (m.uploader_id IS NOT DISTINCT FROM $4 OR EXISTS (SELECT FROM articles a LEFT JOIN videos v ON a.video_id=v.id
-        WHERE a.id=$5 AND m.id IN (a.image_id,a.cover_id,v.asset_id,v.cover_id))) FOR UPDATE OF m`,
+        WHERE a.id=$5 AND m.id IN (a.image_id,a.cover_id,v.asset_id,v.cover_id)) OR EXISTS (SELECT FROM article_blocks b
+          WHERE b.article_id=$5 AND b.image_id=m.id)) FOR UPDATE OF m`,
     [asset,video?'playback':'image',video?'video/mp4':'image/webp',user,id])
     if (!result.rowCount) invalid('Проверьте доступ и готовность файла.')
   }
@@ -135,7 +168,8 @@ export async function saveArticle(db: PoolClient, id: string, input: unknown,
     const params = [id,d.title,d.published,d.videoAssetId,d.previewId,status]
     await db.query(current?.video_id === id
       ? `UPDATE videos SET title=$2,published_at=${date},asset_id=$4,cover_id=$5,status=$6 WHERE id=$1`
-      : `INSERT INTO videos(id,title,published_at,asset_id,cover_id,status) VALUES($1,$2,${date},$4,$5,$6)`,params)
+      : `INSERT INTO videos(id,title,published_at,asset_id,cover_id,status) VALUES($1,$2,${date},$4,$5,$6)
+         ON CONFLICT (id) DO UPDATE SET title=$2,published_at=${date},asset_id=$4,cover_id=$5,status=$6`,params)
   }
   // The published row requires both references. Reuse the card asset without copying the file.
   const args = [id,d.title,d.published,d.description,d.imageId,d.coverId ?? d.imageId,d.authorId,
@@ -145,9 +179,18 @@ export async function saveArticle(db: PoolClient, id: string, input: unknown,
         author_id=$7,video_id=$8,pinned=$9 WHERE id=$1`
     : `INSERT INTO articles(id,title,published_at,summary,image_id,cover_id,author_id,video_id,pinned,slug,type)
         VALUES($1,$2,${date},$4,$5,$6,$7,$8,$9,($1::uuid)::text,'article')`,args)
-  if (current?.video_id === id && !d.videoAssetId) await db.query('DELETE FROM videos WHERE id=$1',[id])
+  if (d.serviceIds) {
+    const ids = d.serviceIds
+    const services = await db.query('SELECT id FROM services WHERE id=ANY($1::uuid[]) ORDER BY id FOR KEY SHARE', [ids])
+    if (services.rowCount !== ids.length) invalid('Одна из выбранных услуг больше не существует.')
+    await db.query('DELETE FROM article_services WHERE article_id=$1 AND NOT (service_id=ANY($2::uuid[]))', [id, ids])
+    await db.query(`INSERT INTO article_services(article_id,service_id)
+      SELECT $1,unnest($2::uuid[]) ON CONFLICT DO NOTHING`, [id, ids])
+  }
   if (current) await db.query('DELETE FROM article_blocks WHERE article_id=$1',[id])
-  await db.query(`INSERT INTO article_blocks(article_id,position,kind,payload)
-    SELECT $1,ord-1,row->>'kind',row->'payload' FROM jsonb_array_elements($2) WITH ORDINALITY AS b(row,ord)`,
+  await db.query(`INSERT INTO article_blocks(article_id,position,kind,payload,video_id,image_id)
+    SELECT $1,ord-1,row->>'kind',row->'payload',(row->>'videoId')::uuid,(row->>'imageId')::uuid FROM jsonb_array_elements($2) WITH ORDINALITY AS b(row,ord)`,
   [id,JSON.stringify(blocks)])
+  // The new blocks may now reference the former primary video.
+  if (current?.video_id === id && !d.videoAssetId) await releaseVideo(db,id)
 }

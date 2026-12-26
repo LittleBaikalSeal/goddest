@@ -49,56 +49,6 @@
 
   .about-mobile-equipment .about-carousel-deck { display: grid; grid-template-columns: minmax(0, 1fr); }
   .about-mobile-equipment .about-carousel-slide { position: relative; min-width: 0; grid-area: 1 / 1; }
-  .about-mobile-equipment article {
-    padding-top: var(--spacing-figma-xl);
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    isolation: isolate;
-    min-height: 431px;
-    height: 100%;
-    background: var(--color-secondary-background);
-  }
-  .about-mobile-equipment article > div:last-of-type { width: 100%; }
-  .about-mobile-equipment h2 { text-wrap: balance; }
-  .about-mobile-equipment ul {
-    display: flex;
-    justify-content: space-between;
-    font-size: min(3.1vw, var(--text-figma-caption-regular));
-    gap: var(--spacing-figma-xs);
-    flex-wrap: wrap;
-  }
-  .about-mobile-equipment p {
-    margin-top: -32px;
-    max-width: 294px;
-    order: 2;
-    overflow-wrap: anywhere;
-  }
-  .about-machine {
-    position: relative;
-    order: 1;
-    flex: 1 0 295px;
-    width: min(100vw, 568px);
-    overflow: clip;
-    mask-image:
-      linear-gradient(transparent, black 14% 80%, transparent),
-      linear-gradient(to right, transparent, black 4% 96%, transparent);
-    mask-composite: intersect;
-    z-index: -1;
-  }
-  .about-machine img {
-    position: absolute;
-    top: 50%;
-    left: 50%;
-    translate: -66% -44%;
-    width: min(155vw, 700px);
-    mask-image: linear-gradient(transparent, black 6% 82%, transparent);
-    max-width: none;
-    height: auto;
-  }
-  .about-machine[data-scene="cortexil"] img { translate: -62.5% -52%; }
-  .about-machine .about-laser { width: min(168vw, 657px); translate: -36% -45%; }
-  .about-carousel-deck .about-machine .about-laser { translate: -36% -49%; }
   .about-mobile-qualification { width: var(--mobile-content-width); position: relative; isolation: isolate; }
   .about-mobile-qualification::before {
     content: '';

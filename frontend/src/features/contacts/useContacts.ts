@@ -7,6 +7,11 @@ import { isHttpUrl, isRecord, isText } from '../../shared/api/validation'
 function isBranch(value: unknown): value is Branch {
   if (!isRecord(value) || !isText(value.id) || !isText(value.slug) || !isText(value.address) ||
       !isHttpUrl(value.mapUrl) || !isText(value.phone) || !/^\+?[\d ()-]+$/.test(value.phone)) return false
+  if (value.extraPhones !== undefined && (!Array.isArray(value.extraPhones) ||
+    !value.extraPhones.every(phone => isText(phone) && /^\+?[\d ()-]+$/.test(phone)))) return false
+  for (const url of [value.maxUrl, value.telegramUrl, value.whatsappUrl]) {
+    if (url != null && (!isHttpUrl(url) || !url.startsWith('https://'))) return false
+  }
   const hours = value.hours
   return (hours === null || (isRecord(hours) && [1,2,3,4,5,6,7].every(i => {
     const day = hours[i]

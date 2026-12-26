@@ -1,3 +1,4 @@
+import { vkVideo } from '../../../../../shared/vk-video.mjs'
 import { useCallback, useEffect, useState } from 'react'
 import { DiplomaEditor } from './DiplomaEditor'
 import { PortraitEditor } from './PortraitEditor'
@@ -16,7 +17,7 @@ import type { Fields, Specialist, Tag } from './api'
 type Branch = { id: string; address: string }
 const labels = { draft:'Черновик',published:'Опубликован',hidden:'Скрыт' }
 const empty: Fields = {
-  surname:'', given:'', description:'', position:0, portraitId:null, videoAssetId:null,
+  surname:'', given:'', description:'', position:0, portraitId:null, videoAssetId:null, vkVideo:null,
   isDoctor:false, practiceStartYear:null, diplomaIds:[],
   portraitPlacements:{}, portraitWidth:2, faceCenter:50, homePortrait:null, specializationIds:[], branchIds:[],
 }
@@ -135,7 +136,7 @@ function Editor({people,initial,goHome,registerBack,tags,branches}: Props & {peo
     void run(async()=>{
       const { assetId: id } = await media.upload(file, purpose)
       if (purpose === 'video') setPreview('')
-      change(purpose === 'video' ? { videoAssetId: id } : { portraitId: id, portraitPlacements: {} })
+      change(purpose === 'video' ? { videoAssetId: id, vkVideo: null } : { portraitId: id, portraitPlacements: {} })
       setNotice('Файл готов. Сохраните изменения.')
     })
   }
@@ -209,6 +210,15 @@ function Editor({people,initial,goHome,registerBack,tags,branches}: Props & {peo
         <MediaField customEditor multiple label="Дипломы" onFiles={attachDiplomas} />
         <DiplomaEditor ids={data.diplomaIds} onChange={diplomaIds=>change({ diplomaIds })} />
         <MediaField label="Видео" video onFiles={([file]) => attach(file, 'video')} />
+        <label className="work-field">Ссылка VK Видео вместо файла
+          <input type="url" value={data.vkVideo ?? ''} placeholder="https://vkvideo.ru/video…"
+            onChange={event => change({ vkVideo: event.target.value || null, videoAssetId: null })} />
+        </label>
+        {data.vkVideo && (vkVideo(data.vkVideo)
+          ? <a href={vkVideo(data.vkVideo)!} target="_blank" rel="noreferrer" className="work-button">Проверить в VK Видео</a>
+          : <p role="alert">Укажите публичную ссылку VK Видео. HTML-код не поддерживается.</p>)}
+        {data.vkVideo && <button type="button" className="work-button" onClick={()=>change({vkVideo:null})}>Убрать ссылку</button>}
+        <small>Визитку видят только в профиле врача. Перед сохранением проверьте доступность видео без входа.</small>
         {data.videoAssetId && <>
           <button type="button" className="work-button" onClick={()=>void run(async()=>{
             const response = await adminRequest('/v1/media/'+data.videoAssetId+'/access',{method:'POST'})

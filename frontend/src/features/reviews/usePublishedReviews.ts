@@ -1,22 +1,22 @@
 import { useMemo, useState } from 'react'
-import type { PublicReview } from '../../../../shared/reviews'
 import type { ReviewMedia } from '../../../../shared/review-media'
 import { hasImageSize, isMediaUrl, isRecord, isText } from '../../shared/api/validation'
 import { fetchList } from '../../shared/api/fetchList'
 import { usePolling } from '../../shared/hooks/usePolling'
-import { reviewCard } from './data'
+import { reviewCard, type PublishedReview } from './data'
 
 function isMedia(value: unknown, kind: ReviewMedia['kind']): value is ReviewMedia {
   return isRecord(value) && isText(value.id) && value.kind === kind && isMediaUrl(value.url) &&
     isText(value.mime) && value.mime.startsWith(kind === 'photo' ? 'image/' : 'video/') && hasImageSize(value)
 }
 
-function isReview(value: unknown): value is PublicReview {
+function isReview(value: unknown): value is PublishedReview {
   return isRecord(value) && isText(value.id) && isText(value.author) &&
     (value.pinPosition == null || [1, 2, 3].some(position => position === value.pinPosition)) &&
+    (value.fromClinicSite === undefined || typeof value.fromClinicSite === 'boolean') &&
     (value.isDemo === undefined || typeof value.isDemo === 'boolean') &&
     typeof value.text === 'string' && isText(value.date) && typeof value.branch === 'string' &&
-    typeof value.rating === 'number' && value.rating >= 1 && value.rating <= 5 &&
+    (value.rating === null || (typeof value.rating === 'number' && value.rating >= 1 && value.rating <= 5)) &&
     (value.source === 'manual' || value.source === 'yandex' || value.source === '2gis') &&
     (value.avatar === undefined || isMediaUrl(value.avatar)) &&
     (value.branchId === null || isText(value.branchId)) &&

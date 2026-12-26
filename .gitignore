@@ -55,3 +55,7 @@ Thumbs.db
 *.swo
 
 /image *.png
+
+# Local clinic source documents
+/Общий прайс ДЛЯ САЙТА  с 01.12.2026.xlsx
+/Аппаратные процедуры.docx

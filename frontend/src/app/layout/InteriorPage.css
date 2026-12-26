@@ -22,13 +22,6 @@
     --intro-gap: calc(var(--page-gap) / 2);
   }
   .interior-page[data-layout="about"] {
-    --booking-panel-width: 1856em;
-    --booking-panel-min-height: 793em;
-    --booking-form-width: 720em;
-    --booking-form-padding: 48em;
-    --booking-intro-copy-width: 748em;
-    --booking-intro-padding: 128em 54em;
-    --booking-body-gap: var(--spacing-figma-4xl);
     --section-marquee-padding: var(--spacing-figma-4xl);
   }
   .interior-page > main:has(> .catalogue-intro) { padding-top: var(--intro-gap); }

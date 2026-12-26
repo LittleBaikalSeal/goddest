@@ -127,10 +127,10 @@ export function PriceEditor({ prices, services, editing, registerBack, goHome }:
           preview={category ? undefined : src => <section aria-label="Миниатюра на сайте" className="admin-item grid gap-2">
             <h2>Миниатюра в общем прайсе</h2>
             <div aria-live="polite" className="flex items-center gap-3 text-sm [&>img]:size-[90px] [&>img]:shrink-0 [&>img]:rounded-full [&>img]:object-cover">
-              <PricePhoto image={src} serviceImage={savedItem?.serviceImage}
+              <PricePhoto image={src}
                 placements={placements} categories={photoCategories.rows} showSource />
             </div>
-            {!src && <small className="admin-muted">Связь с услугой обновляется после сохранения позиции.</small>}
+            {!src && <small className="admin-muted">Если фото позиции нет, используется фото категории.</small>}
           </section>} />
         {photoCategories.error && <p role="alert">{photoCategories.error}</p>}
         {category ? <label className="work-field">Входит в категорию

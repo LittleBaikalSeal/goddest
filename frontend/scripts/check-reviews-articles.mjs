@@ -63,6 +63,26 @@ test('P0.1 — null, absent and string publication times, invalid records, retry
 })
 
 for (const width of [1440, 390]) {
+  test(`Clinic review source, branch and unrated feedback at ${width}px`, async t => {
+    const sample = { ...first, fromClinicSite: true }
+    const items = [sample, { ...sample, id: 'address', branch: 'Филиал на площади', branchId: 'branch', rating: null },
+      { ...sample, id: 'demo', isDemo: true, rating: 1 }]
+    const mocks = {
+      reviews: route => route.fulfill({ json: { items } }),
+      specialists: route => route.fulfill({ json: { items: [person] } }),
+    }
+    const page = await open(t, '/reviews', width, mocks)
+    const cards = page.locator('.review-catalogue .review-author-copy')
+    await cards.first().waitFor()
+    assert.equal(await cards.first().locator('p').count(), 0)
+    assert.equal(await cards.nth(1).locator('p').textContent(), 'Филиал на площади')
+    assert.equal(await page.getByText('Сайт клиники', {exact:true}).count(), 0)
+    await page.goto(new URL('/specialists', base).href)
+    const rating = page.locator('.specialist-reviews')
+    assert.equal(await rating.locator('.specialist-review-count').textContent(), '2 отзыва')
+    assert.equal(await rating.locator('.linked-rating > span').first().textContent(), '5,0')
+  })
+
   test(`P0.2 — calendar date and local timestamp at ${width}px`, async t => {
     const page = await open(t, '/reviews', width, {
       reviews: route => route.fulfill({ json: { items: [first, second] } }),
@@ -188,3 +208,123 @@ for (const width of [1440, 390]) {
     assert.equal(await page.locator('.article-list h3').count(), 0)
   })
 }
+
+for (const width of [320, 1440]) {
+  test(`Inline videos open on demand between article blocks at ${width}px`, async t => {
+    const article = {
+      ...card('inline'), author: null, next: null, video: null,
+      sections: [{ title: 'Раздел', blocks: [
+        { kind: 'text', text: 'Начало' },
+        { kind: 'video', url: '/inline.mp4', cover: null },
+        { kind: 'image', url: person.portrait, alt: 'Иллюстрация' },
+        { kind: 'video', url: 'https://vkvideo.ru/video-23_45', cover: null },
+        { kind: 'text', text: 'Конец' },
+      ] }],
+    }
+    const page = await open(t, '/articles/inline', width, {
+      'articles/inline': route => route.fulfill({ json: article }),
+    })
+    const previews = page.locator('.publication-clip')
+    await previews.first().waitFor()
+    assert.equal(await previews.count(), 2)
+    assert.equal(await page.locator('.publication-row p + button + img[alt="Иллюстрация"] + button + p').textContent(), 'Конец')
+    assert.equal(await page.locator('iframe, video').count(), 0)
+    await page.route('**/inline.mp4', route => route.fulfill({
+      path: new URL('../../backend/test/fixtures/review.mp4', import.meta.url).pathname, contentType: 'video/mp4',
+    }))
+    await page.route('https://vkvideo.ru/**', route => route.fulfill({ contentType: 'text/html', body: '<p>VK</p>' }))
+    await previews.first().click()
+    await page.waitForFunction(() => document.querySelector('.video-dialog video')?.videoWidth > 0)
+    assert.equal(await page.locator('.video-dialog .video-frame, .video-dialog canvas').count(), 0)
+    await page.keyboard.press('Escape')
+    await page.locator('.video-dialog').waitFor({ state: 'detached' })
+    assert.ok(await previews.first().evaluate(node => document.activeElement === node))
+    await previews.last().click()
+    await page.frameLocator('.video-dialog iframe').locator('p').waitFor()
+    await page.getByRole('button', { name: 'Закрыть видео' }).click()
+    await page.locator('.video-dialog').waitFor({ state: 'detached' })
+    assert.equal(await page.locator('iframe, video').count(), 0)
+  })
+
+  test(`Article detail, video and unavailable publication at ${width}px`, async t => {
+    const article = {
+      ...card('detail'), author: null, next: null, video: '/clip.mp4',
+      sections: [{ title: 'Сравнение', blocks: [
+        { kind: 'text', text: 'Текст раздела' },
+        { kind: 'note', heading: 'Важно', text: 'Пояснение' },
+        { kind: 'table', columns: ['Метод', 'Длительность', 'Особенности'], rows: [['Первый', 'Час', 'Описание']] },
+      ] }],
+    }
+    const page = await open(t, '/articles/detail', width, {
+      'articles/detail': route => route.fulfill({ json: article }),
+      'articles/hidden': route => route.fulfill({ status: 404 }),
+    })
+    await page.route('**/clip.mp4', route => route.fulfill({
+      path: new URL('../../backend/test/fixtures/review.mp4', import.meta.url).pathname, contentType: 'video/mp4',
+    }))
+    await page.locator('.publication-image').waitFor()
+    assert.equal(await page.locator('.publication-author').count(), 0)
+    await page.getByText('Текст раздела').waitFor()
+    await page.locator('aside').getByText('Пояснение').waitFor()
+    assert.deepEqual(await page.locator('.publication-table td').allTextContents(), article.sections[0].blocks[2].rows[0])
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width)
+    await page.locator('.publication-play').click()
+    await page.waitForFunction(() => document.querySelector('.video-dialog[open] video')?.videoWidth > 0)
+    await page.keyboard.press('Escape')
+    await page.locator('.video-dialog').waitFor({ state: 'detached' })
+    await page.goto(new URL('/articles/hidden', base).href)
+    await page.getByRole('heading', { name: 'Страница не найдена' }).waitFor()
+    assert.equal(await page.locator('.publication-summary').count(), 0)
+  })
+
+  test(`Booking uses published contacts, omits absent links and keeps external booking at ${width}px`, async t => {
+    const branch = {
+      id: 'one', slug: 'one', address: 'Первый адрес', mapUrl: 'https://example.org/map',
+      phone: '8 (000) 000-00-01', extraPhones: ['+7 (000) 000-00-02'],
+      hours: null, directions: [], interiorPhotos: [], maxUrl: 'https://max.ru/example', telegramUrl: 'https://t.me/example',
+    }
+    let items = [branch, { ...branch, id: 'two', slug: 'two', address: 'Второй адрес', extraPhones: [] }]
+    const page = await open(t, '/articles', width, {
+      articles: route => route.fulfill({ json: { items: [], total: 0, pinned: null } }),
+      branches: route => route.fulfill({ json: { items } }),
+    })
+    const form = page.locator('#booking')
+    await form.getByText('Второй адрес').waitFor()
+    const hrefs = selector => form.locator(selector).evaluateAll(links => links.map(link => link.href))
+    assert.deepEqual(await hrefs('a[href^="tel:"]'), ['tel:+70000000001', 'tel:+70000000002', 'tel:+70000000001'])
+    assert.deepEqual(await hrefs('.booking-channels a'), [branch.maxUrl, branch.telegramUrl])
+    assert.equal(await page.locator('a[href="#booking"]').count(), 0)
+    assert.ok(await page.locator('a[href$="/book"]').count())
+    items = [{ ...branch, maxUrl: null, telegramUrl: null }]
+    await page.reload()
+    await form.getByText('Первый адрес').waitFor()
+    assert.equal(await form.locator('.booking-channels').count(), 0)
+    items = []
+    const refresh = page.waitForResponse('**/api/v1/branches')
+    await page.reload()
+    await refresh
+    await form.locator('.booking-form').waitFor()
+    assert.equal(await form.locator('address').count(), 0)
+  })
+}
+
+test('Direct booking link follows a delayed list until the visitor scrolls', async t => {
+  const delayed = Promise.withResolvers()
+  const page = await open(t, '/articles#booking', 1920, {
+    articles: async route => {
+      await delayed.promise
+      await route.fulfill({ json: { items: ['a','b','c','d'].map(card), total: 4, pinned: null } })
+    },
+  })
+  const form = page.locator('#booking')
+  await form.waitFor()
+  await page.waitForFunction(() => Math.abs(document.querySelector('#booking').getBoundingClientRect().top) < 2)
+  delayed.resolve()
+  await page.locator('.article-list .publication').first().waitFor()
+  await page.waitForFunction(() => Math.abs(document.querySelector('#booking').getBoundingClientRect().top) < 2)
+  await page.keyboard.press('Home')
+  await page.waitForFunction(() => window.scrollY === 0)
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))))
+  assert.equal(await page.evaluate(() => window.scrollY), 0)
+})

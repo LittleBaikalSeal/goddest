@@ -35,6 +35,9 @@
   pointer-events: none;
 }
 .bonus-gradient {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
   width: 100%;
   height: 100%;
   border-radius: inherit;
@@ -55,16 +58,16 @@
 .bonus-face::before {
   content: '';
   position: absolute;
-  inset: 75.83% 0 0;
-  background: var(--color-primary-dark);
+  inset: 75.9% 0 0;
+  background: var(--color-primary-white);
   mask: url('./assets/card-wordmark.svg') top / 100% auto no-repeat;
-  opacity: .16;
+  opacity: .95;
 }
 .bonus-name {
   position: absolute;
-  left: 6.61%;
-  top: 10.5%;
-  font: 400 6.61cqw/1.4 var(--font-figma-header), sans-serif;
+  right: 5%;
+  top: 7%;
+  font: 400 5.2cqw/1.4 var(--font-figma-header), sans-serif;
   text-transform: uppercase;
   white-space: nowrap;
 }
@@ -148,11 +151,12 @@
     align-self: center;
     width: 100cqw;
     max-width: none;
-    height: calc(436 / 342 * 100cqw);
-    object-fit: cover;
+    height: auto;
+    object-fit: contain;
+    object-position: center bottom;
     margin-top: 13px;
-    /* The lower 178px of the 342 × 436 portrait sit behind the terms. */
-    margin-bottom: calc(-178 / 342 * 100cqw);
+    margin-bottom: -28px;
+    mask-image: linear-gradient(black 66%, transparent);
   }
   .bonus-gifts .info-row[open] > summary { padding-bottom: var(--spacing-figma-l2); }
   .bonus-gifts .info-row-details { padding: 0 var(--spacing-figma-xl) var(--spacing-figma-xl); }
@@ -217,3 +221,28 @@
   /* The terms sit inside a 40% opacity group in the desktop design. */
   .bonus-referral p { opacity: calc(var(--figma-Opacity-secondary) * .4); }
 }
+
+.bonus-metal::before {
+  /* Tint the wood with the card's base metal, independently of the moving light. */
+  --card-wood: url('./assets/moss.webp') 46% 34% / 251% auto no-repeat;
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--card-wood);
+  background-color: inherit;
+  background-blend-mode: multiply;
+  mask: var(--card-wood);
+}
+.bonus-face::after {
+  content: '';
+  position: absolute;
+  inset: 7% auto auto 4.8%;
+  width: 7%;
+  aspect-ratio: 53.49 / 61;
+  background: url('./assets/letter.svg') center / contain no-repeat;
+  mix-blend-mode: overlay;
+}
+.bonus-back::after { left: auto; right: 5%; }
+.bonus-card:nth-child(2) .bonus-name { color: #983d09; }
+.bonus-card:nth-child(3) .bonus-name { color: #48238f; }
+.bonus-back .bonus-terms { max-width: 77%; padding: 2%; background: #ffffffc9; border-radius: .55em; }

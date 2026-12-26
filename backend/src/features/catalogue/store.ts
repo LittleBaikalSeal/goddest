@@ -41,7 +41,7 @@ const service = z
     characteristics: z.array(z.strictObject({ name: name.max(80), value: name.max(200) })).max(8).optional(),
     cardImageId: z.uuid().nullable(),
     heroImageId: z.uuid().nullable(),
-    details: z.array(z.strictObject({ title: name, paragraphs: z.array(text.min(1)).min(1) })).max(50),
+    details: z.array(z.strictObject({ title: name, role: z.enum(['question','certificate']).optional(), paragraphs: z.array(text.min(1)).min(1) })).max(50),
     specialistIds: ids,
   })
   .refine(({ hiddenMenuCategoryIds, priceCategoryIds }) => {
@@ -61,6 +61,9 @@ export async function save(
   const table = tables[key]
   if (key === 'services') {
     const d = service.parse(input)
+    const certificates = d.details.filter(item => item.role === 'certificate')
+    if (certificates.length > 1 || (certificates.length && slug !== 'spa'))
+      throw new ContentError(422, 'VALIDATION_FAILED', 'Один блок сертификата доступен только для СПА-программ.')
     for (const asset of new Set([d.cardImageId, d.heroImageId])) {
       if (!asset) continue
       const valid = await db.query(
@@ -181,10 +184,15 @@ export async function catalogue(db: PoolClient, admin: boolean) {
     ${serviceSelectionFields},
     ARRAY(SELECT category_id FROM service_price_categories WHERE service_id=s.id AND NOT show_in_menu
       ORDER BY position,category_id) AS "hiddenMenuCategoryIds",
+    ARRAY(SELECT a.id FROM article_services l JOIN articles a ON a.id=l.article_id
+      WHERE l.service_id=s.id AND a.status='published' AND a.published_at<=now()
+      ORDER BY a.published_at DESC,a.position,a.id) AS "articleIds",
     ARRAY(SELECT e.id FROM equipment_services l JOIN equipment e ON e.id=l.equipment_id
       WHERE l.service_id=s.id ORDER BY e.position,e.id) AS "equipmentIds",
     EXISTS (SELECT FROM media_assets a WHERE a.id=s.hero_image_id AND a.uploader_id IS NULL
       AND a.original_name IN ('consultation-pair.webp','acne-treatment.webp','trichology-detail.webp')) AS "defaultHero",
+    EXISTS (SELECT FROM media_assets a WHERE a.id=s.hero_image_id AND a.uploader_id IS NULL
+      AND a.original_name='stage10-'||s.slug||'.webp') AS "composedHero",
     ARRAY(SELECT l.specialist_id FROM service_specialists l JOIN specialists t ON t.id=l.specialist_id
       WHERE l.service_id=s.id AND ($1 OR t.status='published') ORDER BY l.position) AS "specialistIds",
     ARRAY(SELECT DISTINCT b.id FROM service_specialists l JOIN specialists t ON t.id=l.specialist_id

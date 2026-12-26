@@ -15,16 +15,18 @@ export type Service = {
   cataloguePosition: number | null
   menuPosition: number | null
   menuCategories: { id: string; title: string }[]
+  articleIds: string[]
   equipmentIds: string[]
   cardTitle: string
   summary: string
   description: string
   characteristics?: { name: string; value: string }[]
-  details: { title: string; paragraphs: string[] }[]
+  details: { role?: 'question' | 'certificate'; title: string; paragraphs: string[] }[]
   cardImage: string | null
   heroImage: string | null
   pairedPortraits?: boolean
   defaultHero?: boolean
+  composedHero?: boolean
   specialistIds: string[]
   branchIds: string[]
 }
@@ -86,6 +88,10 @@ export function rubleAmount(amount: number) {
 
 export function rubles(amount: number | null) {
   return amount === null ? undefined : rubleAmount(amount) + ' ₽'
+}
+
+export function procedureTitle(service: Service) {
+  return service.slug === 'acne' ? service.title : service.cardTitle || service.title
 }
 
 export function priceText(service: Pick<Service, 'amount' | 'priceFrom'>) {

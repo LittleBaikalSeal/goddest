@@ -25,3 +25,15 @@ export function ribbonDuration(items: RibbonCard[], reviews: RibbonCard[], homeD
   const originalDuration = height(reviews, 256) / 32
   return originalDuration * height(items, 288) / height(reviews, 288)
 }
+
+// Split the unique selection before making the second (seam) copy.
+// Keep two cards per track where possible, and the original up/down order.
+export function serviceColumns<T>(reviews: T[]) {
+  const count = Math.min(3, Math.max(1, Math.floor(reviews.length / 2)))
+  return Array.from({ length: count }, (_, index) => ({
+    left: 690 + (index - (count - 1) / 2) * 556,
+    direction: index % 2 ? 'reverse' : 'normal',
+    delay: reviewColumns[index + 1].delay,
+    cards: reviews.filter((_, i) => i % count === index),
+  }))
+}

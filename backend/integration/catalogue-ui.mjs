@@ -203,7 +203,7 @@ test('Services and prices from mobile Mini App to public site', async (t) => {
   const source = field('Миниатюра на сайте')
   await source.getByText('Собственная фотография').waitFor()
   await button('Убрать фото').click()
-  await source.getByText('Фотография услуги').waitFor()
+  await source.getByText('Фотография категории').waitFor()
   await input('oldAmount').fill('1')
   await admin.getByText('Проверьте суммы вариантов.').waitFor()
   await input('oldAmount').fill('')
@@ -211,7 +211,7 @@ test('Services and prices from mobile Mini App to public site', async (t) => {
   await save()
   await check(/2\s100/, 'B01.008.003')
   const effective = site.locator('[data-price-id="' + tariff.id + '"] .price-row > img')
-  assert.equal(await effective.getAttribute('data-photo-source'), 'Фотография услуги')
+  assert.equal(await effective.getAttribute('data-photo-source'), 'Фотография категории')
   await section('services')
   for (const [before, after] of [['B01.008.003', 'А11.01.014'], ['А11.01.014', '']]) {
     await admin.getByText(service, { exact: true }).click()
@@ -273,8 +273,8 @@ test('Services and prices from mobile Mini App to public site', async (t) => {
   assert.equal((await save()).imageId, null)
   await site.reload()
   await site.getByRole('button', { name: token, exact: true }).click()
-  assert.equal(await effective.getAttribute('data-photo-source'), 'Стандартное изображение')
-  await effective.evaluate(img => img.decode())
+  await site.locator('[data-price-id="' + tariff.id + '"] .price-table-label:first-child').waitFor()
+  assert.equal(await effective.count(), 0)
   await section('prices')
   for (const name of [title, second.title]) {
     await findItem(name)

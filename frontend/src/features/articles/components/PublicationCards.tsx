@@ -40,15 +40,16 @@ export function PublicationCards({ desktop, items }: { desktop: boolean; items: 
 
 const relatedPageSize = 2
 
-export function RelatedArticles({ variant }: { variant: 'device' | 'service' }) {
+export function RelatedArticles({ variant, ids }: { ids: string[]; variant: 'device' | 'service' }) {
   const desktop = useDesktop()
   const [page, setPage] = useState(1)
   // The unpaginated feed includes the pinned card. Server pagination omits it for the catalogue banner.
   const { feed } = useArticles()
-  if (!feed?.items.length) return null
-  const pageCount = Math.ceil(feed.items.length / relatedPageSize)
+  const visible = feed?.items.filter(item => ids.includes(item.id))
+  if (!visible?.length) return null
+  const pageCount = Math.ceil(visible.length / relatedPageSize)
   const current = Math.min(page, pageCount)
-  const items = desktop ? feed.items.slice((current - 1) * relatedPageSize, current * relatedPageSize) : feed.items
+  const items = desktop ? visible.slice((current - 1) * relatedPageSize, current * relatedPageSize) : visible
 
   return <section className="related-articles overflow-hidden" aria-label="Статьи">
     <SectionMarquee centered title="Статьи" subtitle={variant === 'device' ? 'Аппарат' : 'Новости'} />

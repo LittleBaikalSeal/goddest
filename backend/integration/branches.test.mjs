@@ -36,6 +36,8 @@ test('authorization precedes parsing, strict fields, valid map, coordinates and 
     {slug:'abc/def'}, {address:'  '}, {phone:'123'}, {mapUrl:'javascript:void(0)'}, {mapUrl:'https://user@example.com'},
     {mapOid:'a'}, {latitude:91}, {longitude:null}, {hours:{...fields.hours,2:[['11:00','10:00']]}},
     {hours:{...fields.hours,4:[['11:00','12:00'],['11:59','17:00']]}}, {directions:[{title:'Пешком'}]},
+    {extraPhones:['1']}, {extraPhones:['+79023555586']}, {telegramUrl:'https://t.me.evil.org/test'},
+    {maxUrl:'javascript:void(0)'}, {whatsappUrl:'https://max.ru/test'}, {telegramUrl:'https://t.me/'},
     {position:-1}, {status:'published'}, {interiorPhotos:[]},
   ]) await result(await admin('','POST',{ ...fields,...invalid }),422)
 })
@@ -43,7 +45,9 @@ test('authorization precedes parsing, strict fields, valid map, coordinates and 
 test('CRUD, filters, optimistic updates, publication, stable slug and restricted deletion', async () => {
   const id = randomUUID()
   const path = '/' + id
-  const draft = await result(await admin('','POST',{ ...fields,id }),201)
+  const contacts = { extraPhones:['+7 999 123 45 67'], telegramUrl:'https://t.me/test', maxUrl:'https://max.ru/join/test',
+    whatsappUrl:'https://wa.me/79991234567' }
+  const draft = await result(await admin('','POST',{ ...fields,id,...contacts }),201)
   assert.equal(draft.status,'draft')
   assert.deepEqual(draft.hours,fields.hours)
   assert.equal(draft.latitude,fields.latitude)
@@ -64,6 +68,7 @@ test('CRUD, filters, optimistic updates, publication, stable slug and restricted
   assert.ok(published.slugLocked && published.publishedAt)
   const detail = await result(await fetch(site+'/'+fields.slug))
   assert.equal(detail.id,id)
+  for (const [key,value] of Object.entries(contacts)) assert.deepEqual(detail[key],value)
   for (const key of ['revision','status','slugLocked','createdAt','updatedAt']) assert.ok(!(key in detail))
   assert.ok((await result(await fetch(site))).items.some(b=>b.id===id))
   const hidden = await result(await admin(path+'/status','PATCH',{status:'hidden'},published.revision))

@@ -10,7 +10,7 @@ import { Bot } from 'grammy'
 import type { Update } from 'grammy/types'
 import { createApp } from '../src/app.js'
 import { createAdminAuthorizer } from '../src/features/admin/auth.js'
-import { readAdminConfig, type AdminConfig } from '../src/features/admin/config.js'
+import { readAdminConfig } from '../src/features/admin/config.js'
 import { createDispatcher } from '../src/features/telegram/dispatcher.js'
 
 const botToken = '123456:test-token'
@@ -118,7 +118,7 @@ test('/start sends an inline Mini App button only to allowlisted users in privat
   assert.deepEqual(menu[0], [{ text: 'Открыть админ-панель', web_app: { url: miniAppUrl } }])
 })
 
-async function withApp(config: AdminConfig, run: (base: string) => Promise<void>, dist?: string) {
+async function withApp(config: Parameters<typeof createApp>[0], run: (base: string) => Promise<void>, dist?: string) {
   const server = createApp(config, dist).listen(0, '127.0.0.1')
   await once(server, 'listening')
   try {
@@ -220,6 +220,23 @@ test('production serves public pages, the Mini App and static assets independent
     })
     assert.equal(booking.status, 422)
     assert.equal(typeof (await booking.json()).error.message, 'string')
+  }, dist)
+})
+
+test('public demo never mounts the Mini App, admin API or booking handler', async t => {
+  const dist = await mkdtemp(join(tmpdir(), 'goddess-demo-'))
+  t.after(() => rm(dist, { recursive: true, force: true }))
+  await mkdir(join(dist, 'admin'))
+  await writeFile(join(dist, 'index.html'), 'public')
+  await writeFile(join(dist, 'admin/index.html'), 'private')
+  await withApp({ mode: 'public' }, async base => {
+    for (const path of ['/', '/services/acne', '/equipment/neodymium']) {
+      assert.equal(await (await fetch(base + path)).text(), 'public')
+    }
+    for (const path of ['/admin/', '/admin/index.html', '/api/admin/session', '/api/admin/v1/reviews']) {
+      assert.equal((await fetch(base + path, { headers: { Authorization: 'Dev' } })).status, 404, path)
+    }
+    assert.equal((await fetch(base + '/api/booking', { method: 'POST' })).status, 404)
   }, dist)
 })
 

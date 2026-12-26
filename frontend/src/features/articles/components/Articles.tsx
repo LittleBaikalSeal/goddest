@@ -1,3 +1,4 @@
+import { VideoDialog } from '../../../shared/ui/VideoDialog'
 import { BlurLayers } from '../../../shared/ui/BlurLayers'
 import { MobileControls } from '../../../shared/ui/MobileCarousel'
 import desktopRibbon from '../assets/ribbon-desktop.webp'
@@ -22,8 +23,8 @@ import './Articles.css'
 // Only this media revision has a cropped portrait. A replacement cover must come from the API.
 export const croppedPortrait = '/c5428553-c5df-48c7-94f9-8c663bd4769e/image/1.webp'
 
-export function Articles({ variant }: { variant?: 'device' | 'service' }) {
-  return variant ? <RelatedArticles variant={variant} /> : <ArticleShowcase />
+export function Articles({ variant, ids }: { ids: string[]; variant: 'device' | 'service' } | { ids?: never; variant?: never }) {
+  return variant ? <RelatedArticles ids={ids} variant={variant} /> : <ArticleShowcase />
 }
 
 function ArticleShowcase() {
@@ -104,24 +105,10 @@ function ArticleShowcase() {
 
 function ArticleVideo({ video, still }: { video: Card['video']; still: string }) {
   const preview = useRef<HTMLImageElement>(null)
-  const container = useRef<HTMLDivElement>(null)
-  const returnFocus = useRef(false)
   const [playing, setPlaying] = useState(false)
 
-  useLayoutEffect(() => {
-    if (playing) container.current?.querySelector('video')?.focus({ preventScroll: true })
-    else if (returnFocus.current) container.current?.querySelector('button')?.focus({ preventScroll: true })
-    returnFocus.current = false
-  }, [playing])
-
-  return <div ref={container} className="article-pinned-video">
-    {video && playing ? (
-      <video className="article-player" src={video} autoPlay controls playsInline aria-label="Видео публикации"
-        onEnded={event => {
-          returnFocus.current = event.currentTarget === document.activeElement
-          setPlaying(false)
-        }} />
-    ) : <>
+  return <div className="article-pinned-video">
+      {video && playing && <VideoDialog src={video} title="Видео публикации" onClose={() => setPlaying(false)} />}
       <img ref={preview} className="article-pinned-video-still" src={still} alt="" loading="lazy" />
       <div className="article-play glass-arrows-scaled">
         <GlassIconButton
@@ -134,7 +121,6 @@ function ArticleVideo({ video, still }: { video: Card['video']; still: string })
           <img src={play} alt="" />
         </GlassIconButton>
       </div>
-    </>}
   </div>
 }
 

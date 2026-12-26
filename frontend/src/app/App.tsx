@@ -17,7 +17,9 @@ const Page = lazy(async () => {
 // A fragment may precede both the lazy route and the data for its target section.
 function followFragment() {
   const observer = new MutationObserver(scrollToSection)
+  let bookingArrival: AbortController | undefined
   function stop() {
+    bookingArrival?.abort()
     observer.disconnect()
     window.removeEventListener('scroll', stop)
   }
@@ -27,6 +29,21 @@ function followFragment() {
     if (!target) return false
     stop()
     target.scrollIntoView()
+    // The form mounts before the showcases above it have received their data.
+    // Keep a direct link in view only until the visitor takes control.
+    const main = target.closest('main')
+    if (target.id === 'booking' && main) {
+      bookingArrival = new AbortController()
+      const { signal } = bookingArrival
+      const resize = new ResizeObserver(() => {
+        if (!signal.aborted && window.location.hash === '#booking') target.scrollIntoView()
+      })
+      resize.observe(main)
+      signal.addEventListener('abort', () => resize.disconnect(), { once: true })
+      for (const event of ['pointerdown', 'wheel', 'touchstart', 'keydown']) {
+        window.addEventListener(event, stop, { passive: true, capture: true, signal })
+      }
+    }
     return true
   }
 

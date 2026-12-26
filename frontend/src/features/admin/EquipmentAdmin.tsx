@@ -1,12 +1,15 @@
 import { useEffect, useState, type FormEvent } from 'react'
+import { matchesSearch, searchTerms, searchText } from '../../../../shared/search.mjs'
+import { LinkedContent, type LinkOption as Service } from './LinkedContent'
 import type { Equipment } from '../about'
-import { list, states, write, type Version } from './content'
+import { list, write } from './content'
 import { useEditorBack, type Props } from './useEditorBack'
 
-type Machine = Equipment & { revision: string }
-type Service = Pick<Version, 'id' | 'status'> & { title: string }
+type Machine = Equipment & { revision: string; videoIds: string[]; articleIds: string[] }
 
-function EquipmentEditor({ item, services, registerBack, goHome }: Props & { item: Machine; services: Service[] }) {
+type Options = { services: Service[]; videos: Service[]; articles: Service[] }
+
+function EquipmentEditor({ item, services, articles, videos, registerBack, goHome }: Props & Options & { item: Machine }) {
   const [busy, setBusy] = useState(false)
   const [dirty, setDirty] = useState(false)
   const [error, setError] = useState('')
@@ -23,7 +26,8 @@ function EquipmentEditor({ item, services, registerBack, goHome }: Props & { ite
     setBusy(true)
     setError('')
     try {
-      await write('equipment', item, { tags, effect: form.get('effect'), serviceIds: form.getAll('services') })
+      await write('equipment', item, { tags, effect: form.get('effect'), serviceIds: form.getAll('services'),
+        articleIds: form.getAll('articles'), videoIds: form.getAll('videos') })
       goHome()
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : 'Не удалось сохранить.')
@@ -44,17 +48,9 @@ function EquipmentEditor({ item, services, registerBack, goHome }: Props & { ite
           Эффект
           <textarea name="effect" defaultValue={item.effect} maxLength={280} />
         </label>
-        <details className="admin-fold">
-          <summary>Связанные услуги</summary>
-          <div>
-            {services.map(service => <label key={service.id} className="flex min-h-11 items-center gap-3">
-              <input type="checkbox" name="services" defaultChecked={item.services.some(s => s.id === service.id)}
-                value={service.id} />
-              <span className="wrap-anywhere">{service.title} · {states[service.status]}</span>
-            </label>)}
-            {!services.length && <p>В каталоге пока нет услуг.</p>}
-          </div>
-        </details>
+        <LinkedContent title="Связанные услуги" name="services" items={services} ids={item.services.map(s => s.id)} />
+        <LinkedContent title="Статьи" name="articles" items={articles} ids={item.articleIds} />
+        <LinkedContent title="Видеоролики" name="videos" items={videos} ids={item.videoIds} />
         {error && <p role="alert">{error}</p>}
         <button className="work-button admin-action" disabled={!dirty}>Сохранить</button>
       </fieldset>
@@ -63,8 +59,9 @@ function EquipmentEditor({ item, services, registerBack, goHome }: Props & { ite
 }
 
 export default function EquipmentAdmin({ registerBack, goHome }: Props) {
-  const [data, setData] = useState<{ items: Machine[]; services: Service[] }>()
+  const [data, setData] = useState<Options & { items: Machine[] }>()
   const [attempt, retry] = useState(0)
+  const [filter, setFilter] = useState('')
   const [item, edit] = useState<Machine>()
   const [error, setError] = useState('')
   function refresh() {
@@ -81,9 +78,10 @@ export default function EquipmentAdmin({ registerBack, goHome }: Props) {
   useEffect(() => {
     const controller = new AbortController()
     const { signal } = controller
-    void Promise.all([list<Machine>('equipment', signal), list<Service>('services', signal)])
-      .then(([items, services]) => {
-        if (!signal.aborted) setData({ items, services })
+    void Promise.all([list<Machine>('equipment', signal), list<Service>('services', signal),
+      list<Service>('articles', signal), list<Service>('equipment/videos', signal)])
+      .then(([items, services, articles, videos]) => {
+        if (!signal.aborted) setData({ items, services, articles, videos })
       })
       .catch(() => {
         if (!signal.aborted) setError('Не удалось загрузить аппараты и услуги.')
@@ -91,14 +89,16 @@ export default function EquipmentAdmin({ registerBack, goHome }: Props) {
     return () => controller.abort()
   }, [attempt])
 
-  if (item && data) return <EquipmentEditor item={item} services={data.services} registerBack={registerBack} goHome={refresh} />
+  if (item && data) return <EquipmentEditor item={item} services={data.services} articles={data.articles} videos={data.videos} registerBack={registerBack} goHome={refresh} />
   return <section className="admin-card admin-panel">
     <button className="work-button" onClick={goHome}>← Назад</button>
     <h1>Аппараты</h1>
+    <input type="search" className="work-button w-full" aria-label="Поиск аппарата"
+      placeholder="Название аппарата" value={filter} onChange={event => setFilter(event.target.value)} />
     {error ? <div role="alert">{error} <button className="work-button" onClick={refresh}>Повторить</button></div>
       : !data ? <p>Загружаем…</p>
-        : data.items.map(machine => <button key={machine.id} className="work-button text-left" onClick={() => edit(machine)}>
-          {machine.title} <small className="admin-muted block">/equipment/{machine.slug}</small>
+        : data.items.filter(m => matchesSearch(searchText(m.title), searchTerms(filter))).map(machine => <button key={machine.id} className="work-button text-left" onClick={() => edit(machine)}>
+          {machine.title}
         </button>)}
   </section>
 }

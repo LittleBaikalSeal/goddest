@@ -1,0 +1,42 @@
+html:has(.video-dialog[open]) { overflow: hidden; overscroll-behavior: none; }
+.video-dialog {
+  margin: auto;
+  padding: 0;
+  border: none;
+  overflow: visible;
+  background: transparent;
+  animation: video-in .2s ease-out;
+}
+.video-dialog::backdrop { background: rgb(0 0 0 / 78%); }
+.video-screen { background: black; }
+.video-screen :is(video, iframe) { display: block; width: 100%; height: 100%; object-fit: contain; border: 0; }
+.video-close {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + min(6px, 1dvh));
+  width: 44px;
+  height: 44px;
+  color: white;
+  font: 32px/1 var(--font-figma-base), sans-serif;
+  background: rgb(0 0 0 / 80%);
+  border-radius: 50%;
+  cursor: pointer;
+}
+.video-close:hover { background: black; }
+.video-close:focus-visible { outline: 2px solid white; }
+@media (height < 550px) {
+  .video-close { bottom: auto; top: 4px; right: 4px; z-index: 1; }
+}
+.video-dialog[data-closing="true"] { animation: video-out .15s ease-in forwards; }
+@keyframes video-in { from { opacity: 0; transform: scale(.97); } }
+@keyframes video-out { to { opacity: 0; transform: scale(.97); } }
+@media (prefers-reduced-motion: reduce) { .video-dialog { animation: none; } }
+
+.video-screen > p {
+  display: grid;
+  place-items: center;
+  height: 100%;
+  padding: var(--spacing-figma-l);
+  color: var(--color-primary-white);
+  text-align: center;
+}

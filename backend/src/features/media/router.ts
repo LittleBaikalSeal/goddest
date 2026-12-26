@@ -82,9 +82,7 @@ export function adminMediaRouter(media?: Media) {
   router.post('/:id/access', async (req, res) => {
     const result = await media!.pool.query(`SELECT FROM media_assets a JOIN media_variants v ON a.id=v.asset_id
       WHERE a.id=$1 AND (a.uploader_id IS NOT DISTINCT FROM $2 OR
-        EXISTS (SELECT FROM review_media WHERE asset_id=a.id AND kind='video') OR EXISTS
-        (SELECT FROM specialists s JOIN videos x ON s.video_id=x.id WHERE x.asset_id=a.id) OR EXISTS
-        (SELECT FROM articles p JOIN videos x ON p.video_id=x.id WHERE x.asset_id=a.id))
+        EXISTS (SELECT FROM videos WHERE asset_id=a.id) OR EXISTS (SELECT FROM review_media WHERE asset_id=a.id AND kind='video'))
         AND a.state='ready' AND v.profile='playback' AND v.recipe=1`,
     [req.params.id, actor(res).telegramId])
     if (!result.rowCount) throw missing()

@@ -1,4 +1,5 @@
-import { useRef, useState, type ReactNode } from 'react'
+import { VideoDialog } from '../../../shared/ui/VideoDialog'
+import { useState, type ReactNode } from 'react'
 import pin from '../assets/pin.svg'
 import type { Review } from '../data'
 import '../../../shared/ui/glass/GlassArrowButton.css'
@@ -41,24 +42,13 @@ function ReviewPlay() {
 }
 
 export function ReviewVideoPlayer({ src, onError }: { src: string; onError: () => void }) {
-  const player = useRef<HTMLVideoElement>(null)
   const [started, setStarted] = useState(false)
-
-  function playVideo() {
-    const video = player.current
-    if (!video) return
-    video.currentTime = 0
-    video.play().catch(() => {
-      if (video.isConnected) onError()
-    })
-  }
-
   return <div className="review-player">
-    <video ref={player} src={`${src}#t=0.001`} playsInline preload="metadata" controls={started}
-      onPlaying={() => setStarted(true)} onError={onError} />
-    {!started && <button type="button" aria-label="Воспроизвести видеоотзыв" onClick={playVideo}>
+    <video src={src + '#t=0.001'} muted playsInline preload="metadata" tabIndex={-1} onError={onError} />
+    <button type="button" aria-label="Воспроизвести видеоотзыв" onClick={() => setStarted(true)}>
       <ReviewPlay />
-    </button>}
+    </button>
+    {started && <VideoDialog src={src} title="Видеоотзыв" onClose={() => setStarted(false)} onError={onError} />}
   </div>
 }
 
@@ -67,7 +57,6 @@ type ReviewCardProps = {
   pinned?: boolean
   full?: boolean
   ribbon?: boolean
-  specialistName?: string
   onOpenPhoto?: (url: string, alt: string) => void
   renderMedia?: (asset: Review['photos'][number]) => ReactNode
 }
@@ -79,7 +68,8 @@ function reviewDate(value: string) {
   return Number.isNaN(timestamp.getTime()) ? value : timestamp.toLocaleDateString('ru-RU')
 }
 
-export function ReviewCard({ review, pinned = false, full = false, ribbon = false, specialistName, onOpenPhoto, renderMedia }: ReviewCardProps) {
+export function ReviewCard({ review, pinned = false, full = false, ribbon = false, onOpenPhoto, renderMedia }: ReviewCardProps) {
+  const [failed, setFailed] = useState(false)
   const video = !full && (review.variant === 'video' || !review.photos.length) ? review.video : undefined
   const photoLimit = (review.previewLimit ?? 1) - (video ? 1 : 0)
   const photos = full ? review.photos : review.photos.slice(0, photoLimit)
@@ -94,14 +84,15 @@ export function ReviewCard({ review, pinned = false, full = false, ribbon = fals
       <span className="review-avatar">{review.avatar ? <img src={review.avatar} alt="" loading="lazy" referrerPolicy="no-referrer" onError={event => { event.currentTarget.hidden = true }} /> : review.author.slice(0, 1)}</span>
       <div className="review-author-copy">
         <div className="review-author-line"><span>{pinned && <img className="review-pin" src={pin} alt="Закреплённый отзыв" />}{review.author}</span><time>{reviewDate(review.date)}</time></div>
-        <p>{review.isDemo ? <strong>Тестовый отзыв</strong> : specialistName ? `Специалист: ${specialistName}` : review.branch}</p>
+        {review.isDemo && <p><strong>Тестовый отзыв</strong></p>}
+        {review.branchId && review.branch.trim() && <p>{review.branch}</p>}
       </div>
     </header>
     <div className="review-content">
-      <div className="review-rating">
-        <ReviewStars rating={review.rating} />
+      {(review.rating !== null || review.source !== 'manual') && <div className="review-rating">
+        {review.rating !== null && <ReviewStars rating={review.rating} />}
         <ReviewSource source={review.source} />
-      </div>
+      </div>}
       <div className="review-body">
         {review.text.trim() && <p className="review-text">{review.text}</p>}
         {photos.length > 0 ? <div className="review-photos">
@@ -114,9 +105,8 @@ export function ReviewCard({ review, pinned = false, full = false, ribbon = fals
               <span className="review-photo-count">+{remaining}</span>}
           </button>)}
         </div> : previewVideo}
-        {full && review.video && (renderMedia ? renderMedia(review.video) : <video data-review-video src={review.video.url} controls playsInline preload="none" onPlay={event => {
-          document.querySelectorAll<HTMLVideoElement>('video[data-review-video]').forEach(video => { if (video !== event.currentTarget) video.pause() })
-        }} />)}
+        {full && failed && <span role="status">Видео недоступно</span>}
+        {full && !failed && review.video && (renderMedia ? renderMedia(review.video) : <ReviewVideoPlayer src={review.video.url} onError={() => setFailed(true)} />)}
       </div>
     </div>
   </article>

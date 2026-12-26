@@ -22,7 +22,7 @@ const reject = (sql, code = '23514', values) => assert.rejects(query(sql, values
 
 test('schema, FK coverage, application grants and internal health', async () => {
   const count = await query("SELECT count(*) FROM pg_tables WHERE schemaname='public' AND tablename<>'pgmigrations'")
-  assert.equal(Number(count.rows[0].count), 40)
+  assert.equal(Number(count.rows[0].count), 42)
   const priceTables = ['price_categories', 'price_items', 'price_item_categories', 'price_item_options',
     'service_price_categories', 'service_price_items']
   for (const table of priceTables) {

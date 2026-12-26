@@ -7,7 +7,8 @@ import { ContentError as BranchError } from '../../content-errors.js'
 export const missingBranch = () => new BranchError(404, 'NOT_FOUND', 'Филиал не найден.')
 
 // Read the branch and its ordered photos in a single snapshot, including after writes.
-const projection = `b.id,b.slug,b.name,b.address,b.phone,b.map_url AS "mapUrl",b.map_oid AS "mapOid",
+const projection = `b.id,b.slug,b.name,b.address,b.phone,b.extra_phones AS "extraPhones",
+  b.max_url AS "maxUrl",b.telegram_url AS "telegramUrl",b.whatsapp_url AS "whatsappUrl",b.map_url AS "mapUrl",b.map_oid AS "mapOid",
   b.latitude::float8 AS latitude,b.longitude::float8 AS longitude,b.timezone,b.hours,b.directions,b.entrance,b.position,
   COALESCE((SELECT json_agg(json_build_object('id',v.asset_id,'width',v.width,'height',v.height,
     'mime',v.mime,'url',CASE WHEN $1::boolean THEN '/api/admin/v1/media/'||v.asset_id||'/image'
@@ -31,12 +32,14 @@ export async function readBranches(db: Pool | PoolClient, admin: boolean,
 
 function values(id: string, data: BranchInput) {
   return [id,data.slug,data.name,data.address,data.phone,data.mapUrl,data.mapOid,data.latitude,data.longitude,
-    data.timezone,data.hours,JSON.stringify(data.directions),data.entrance,data.position]
+    data.timezone,data.hours,JSON.stringify(data.directions),data.entrance,data.position,
+    data.extraPhones,data.maxUrl,data.telegramUrl,data.whatsappUrl]
 }
 
 export async function insertBranch(client: PoolClient, id: string, data: BranchInput) {
   await client.query(`INSERT INTO branches(id,slug,name,address,phone,map_url,map_oid,latitude,longitude,
-    timezone,hours,directions,entrance,position) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14)`,
+    timezone,hours,directions,entrance,position,extra_phones,max_url,telegram_url,whatsapp_url)
+    VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,coalesce($15,'{}'::text[]),$16,$17,$18)`,
   values(id, data))
 }
 
@@ -88,21 +91,26 @@ export function writeBranch(pool: Pool, id: string, user: Actor, match: string |
       await insertBranch(client, id, data)
     } else {
       if (!match) throw new BranchError(428, 'PRECONDITION_REQUIRED', 'Укажите версию филиала.')
-      const { rows: [row] } = await client.query('SELECT revision,slug,slug_locked FROM branches WHERE id=$1 FOR UPDATE', [id])
+      const { rows: [row] } = await client.query('SELECT revision,slug,slug_locked,extra_phones,max_url,telegram_url,whatsapp_url FROM branches WHERE id=$1 FOR UPDATE', [id])
       if (!row) throw missingBranch()
       oldRevision = row.revision
       if (match !== '"' + oldRevision + '"') {
         throw new BranchError(412, 'STALE_REVISION', 'Филиал уже изменён.', { currentRevision: oldRevision })
       }
       switch (action) {
-        case 'update':
+        case 'update': {
           if (row.slug_locked && row.slug !== data.slug) {
             throw new BranchError(409, 'SLUG_LOCKED', 'После публикации адрес страницы менять нельзя.')
           }
+          // Omitted fields from older clients preserve links. Explicit null clears a link.
+          const complete = { extraPhones: row.extra_phones, maxUrl: row.max_url,
+            telegramUrl: row.telegram_url, whatsappUrl: row.whatsapp_url, ...data }
           await client.query(`UPDATE branches SET slug=$2,name=$3,address=$4,phone=$5,map_url=$6,map_oid=$7,
-            latitude=$8,longitude=$9,timezone=$10,hours=$11,directions=$12,entrance=$13,position=$14 WHERE id=$1`,
-          values(id, data))
+            latitude=$8,longitude=$9,timezone=$10,hours=$11,directions=$12,entrance=$13,position=$14,
+            extra_phones=$15,max_url=$16,telegram_url=$17,whatsapp_url=$18 WHERE id=$1`,
+          values(id, complete))
           break
+        }
         case 'status':
           await client.query(`UPDATE branches SET status=$2,published_at=CASE WHEN $2='published' THEN now() END
             WHERE id=$1 AND status<>$2`, [id,data.status])

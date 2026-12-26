@@ -72,9 +72,15 @@ async function subsection(page, root, title) {
   const section = page.locator('#prices')
   await section.getByRole('button', { name: root, exact: true, pressed: true }).waitFor()
   assert.equal(await section.getByRole('group').count(), 1)
-  await section.locator('h3[data-price-target]:focus').getByText(title, { exact: true }).waitFor()
+  const { categories, items } = await api(new URL(page.url()).pathname.slice(1) + '/prices')
+  const id = new URL(page.url()).searchParams.get('priceCategory')
+  assert.equal(categories.find(c => c.id === id).title, title)
+  const first = items.find(i => i.placements.some(p => p.categoryId === id))
+  await section.locator('.price-row[data-price-target]:focus').waitFor()
+  assert.equal(await section.locator('li:has([data-price-target])').getAttribute('data-price-id'), first.id)
+  assert.equal(await section.locator('.price-table h3').count(), 0)
   await page.waitForFunction(() => {
-    const y = document.querySelector('#prices h3[data-price-target]').getBoundingClientRect().top
+    const y = document.querySelector('#prices .price-row[data-price-target]').getBoundingClientRect().top
     return y >= 80 && y < 160
   })
   assert.equal(await page.locator('.header-services-panel, dialog.header-mobile[open]').count(), 0)
@@ -243,7 +249,7 @@ async function photos() {
     assert.equal(p.url(), base + '/prices')
   }
   await check('own', good)
-  await check('service', good + '?service')
+  await check('service', good + '?parent')
   await check('ancestor', good + '?parent')
   await check('broken', good + '?parent')
   await p.getByLabel('Найти услугу в прайсе').fill('Item')
@@ -260,11 +266,11 @@ async function photos() {
   categories[0].image = '/failed-parent.webp'
   await p.route('**/api/v1/prices', route => route.fulfill({ json: { categories, items: [broken] } }))
   await p.reload()
-  const last = p.locator('[data-price-id] img')
+  const last = p.locator('[data-price-id]')
   await last.scrollIntoViewIfNeeded()
-  await p.locator('img[data-photo-source="Стандартное изображение"]').waitFor()
-  await last.evaluate(img => img.decode())
-  assert.deepEqual(failed, ['/failed-own.webp', '/failed-service.webp', '/failed-parent.webp'])
+  await last.locator('.price-table-label:first-child').waitFor()
+  assert.equal(await last.locator('img').count(), 0)
+  assert.deepEqual(failed, ['/failed-own.webp', '/failed-parent.webp'])
   await p.close()
   console.log('Photo selection, branch context, failure cache')
 }

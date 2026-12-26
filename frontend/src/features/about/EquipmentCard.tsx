@@ -6,43 +6,69 @@ import { SectionMarquee } from '../../shared/ui/SectionMarquee'
 import { CatalogueIntro } from '../../shared/ui/PageHeading'
 import { GlassArrows } from '../../shared/ui/glass/GlassArrowButton'
 import { AboutCarousel } from './AboutContent'
-import laserDetail from './assets/neodymium-detail.webp'
 import { drawEquipmentBackdrop } from './equipmentBackdrop'
+import { equipmentScene } from './equipmentScene'
 import { getEquipment, type Equipment } from './equipment'
 import './AboutDesktop.css'
 import './AboutPage.css'
 import './EquipmentCard.css'
 
-const scenes = import.meta.glob<string>('./assets/equipment/*.webp', { eager: true, import: 'default' })
 const path = (item: Equipment) => '/equipment/' + item.slug
 
+// Position within the shared machine frame, in percent (x, y, width, height).
+const crops: Record<string, number[]> = {
+  'neodymium': [0, 14.04, 100, 99.5],
+  'velashape': [6.05, 0.79, 95.7, 103.08],
+  'aroma': [12.39, 0, 75.28, 100],
+  'clion': [4.71, -5.8, 101.26, 163.62],
+  'candela-single': [18.69, 2.54, 76.4, 109.45],
+  'candela': [0, 0, 100, 100],
+  'cortexil': [0, 31.02, 100.04, 68.95],
+  'revixan': [-5.72, -32.14, 105.72, 146.23],
+  'iplaser': [15.23, 13.22, 80.5, 86.71],
+  'spa': [0, 0, 100, 100],
+  'rsl': [13.66, -0.04, 81.13, 100.04],
+  'spectrum': [18.22, 5.98, 69.46, 93.98],
+  'inmode': [17.97, 1.87, 71.66, 106.16],
+  'xingcet': [20.81, -1.85, 55.64, 96.89],
+  'pacer': [23.88, 4.95, 55.85, 116.67],
+}
+
+const mobileCrops: Record<string, number[]> = {
+  'velashape': [7.92, 6.89, 78.4, 98.13],
+  'aroma': [8.86, 5.73, 71.04, 94.37],
+  'clion': [-1.86, 1.08, 93.12, 150.47],
+  'candela-single': [13.81, 7.97, 76.4, 109.45],
+  'cortexil': [12.99, 32.41, 108.79, 74.98],
+  'revixan': [10.19, 0.32, 72.11, 99.75],
+  'iplaser': [12.98, 4.15, 80.5, 86.71],
+  'rsl': [3.03, 5.27, 76.82, 94.73],
+  'spectrum': [5.84, 13.71, 63.74, 86.24],
+  'inmode': [6.96, 12.69, 58.85, 87.17],
+  'xingcet': [8.35, 11.74, 51.25, 89.26],
+  'pacer': [9.41, 4.88, 51.79, 108.2],
+}
+
 function EquipmentCard({ item, desktop, detail = false }: { item: Equipment; desktop: boolean; detail?: boolean }) {
-  const scene = scenes['./assets/equipment/' + item.slug + '.webp']
-  const mobile = scenes['./assets/equipment/' + item.slug + '-mobile.webp']
-  const name = detail ? item.title : <a className="equipment-link" draggable={false} href={path(item)}>{item.title}</a>
+  const scene = equipmentScene(item.slug,desktop)
+  const crop = desktop ? crops[item.slug] : mobileCrops[item.slug] ?? crops[item.slug]
+  const [left, top, width, height] = (crop ?? [0, 0, 100, 100]).map(value => value + '%')
   const labels = item.tags.length > 0 && <ul className="about-equipment-tags">{item.tags.map(tag => <li key={tag}>{tag}</li>)}</ul>
-  const effect = item.effect && <p>{detail && <strong>Эффект</strong>}{item.effect}</p>
-  const loading = detail ? 'eager' : 'lazy'
-
-  if (!desktop) return <article>
-    <div className="about-machine" data-scene={item.slug}>
-      <img src={mobile ?? scene} className={mobile ? 'about-laser' : undefined}
-        alt="" loading={loading} decoding="async" draggable={false} />
-      <div className="about-fade"><BlurLayers /></div>
-    </div>
-    <div><h2>{name}</h2>
-      {labels}
-    </div>
-    {effect}
-  </article>
-
+  const Title = desktop ? 'h3' : 'h2'
   return <article className="about-equipment-card" data-scene={item.slug}>
-    <img className="about-equipment-scene" src={detail && item.slug === 'neodymium' ? laserDetail : scene} alt="" width={1920} height={874}
-      draggable={false} loading={loading} decoding="async" />
-    <div className="about-equipment-copy">
-      <div>{labels}<h3>{name}</h3></div>
-      {effect}
+    <div className="about-machine">
+      <img className="about-equipment-scene" style={{ left, top, width, height }} src={scene} alt=""
+        draggable={false} loading={detail ? 'eager' : 'lazy'} decoding="async" />
     </div>
+    <div className="equipment-mist"><BlurLayers smooth /></div>
+    <div className="about-equipment-copy">
+      <div>{desktop && labels}<Title>{item.title}</Title>{!desktop && labels}</div>
+      {item.effect && <p>{detail && <strong>Эффект</strong>}{item.effect}</p>}
+    </div>
+    {!detail && <a className={desktop ? 'equipment-link button-feedback button-feedback-dark' : 'equipment-link'}
+      href={path(item)} aria-label={'Подробнее об аппарате «' + item.title + '»'} draggable={false}>
+      {desktop && 'Подробнее'}
+    </a>}
   </article>
 }
 
@@ -79,8 +105,5 @@ export function EquipmentHero({ item, items }: { item: Equipment; items: Equipme
           previousLabel="Предыдущий аппарат" nextLabel="Следующий аппарат" onMove={move} />
       </div>
     </div>
-    {!!item.services.length && <nav className="equipment-services" aria-label="Связанные услуги">
-      {item.services.map(service => <a key={service.id} href={'/services/' + service.slug}>{service.title}</a>)}
-    </nav>}
   </section>
 }

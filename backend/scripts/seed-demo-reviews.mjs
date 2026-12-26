@@ -25,6 +25,7 @@ function localDatabase(env) {
   assert(env.NODE_ENV === 'development' && env.PGHOST === '127.0.0.1' &&
     !env.DATABASE_URL && !env.DATABASE_URL_FILE && !env.PGOPTIONS && (dev || isolated),
   'Допускаются только локальный goddess-dev и изолированная БД проверки отзывов')
+  assert(command !== 'create' || isolated, 'Создавать демонстрационные отзывы можно только в изолированной тестовой БД')
   return databaseConfig(env)
 }
 

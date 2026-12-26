@@ -1,7 +1,8 @@
+import { VideoDialog } from '../../../shared/ui/VideoDialog'
 import { bookingLink } from '../../booking'
 import { MobileControls } from '../../../shared/ui/MobileCarousel'
 import { ArrowLink } from '../../../shared/ui/ArrowLink'
-import { useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { CSSProperties, ReactNode, RefObject } from 'react'
 import { GlassArrows } from '../../../shared/ui/glass/GlassArrowButton'
 import { BlurLayers } from '../../../shared/ui/BlurLayers'
@@ -136,8 +137,24 @@ export function SpecialistStage({ mobile = false, profile, next, advance, outgoi
     ? original.heading : [profile.surname, profile.given]
   const tags = profile.tags ?? []
   const touchStart = useRef<number | null>(null)
-  const player = useRef<HTMLDialogElement>(null)
-  const clip = typeof profile.video === 'string' ? profile.video : undefined
+  const [playing, setPlaying] = useState<string>()
+  const [failed, setFailed] = useState<string>()
+  const [ready, setReady] = useState<string>()
+  const source = profile.isDoctor === true && typeof profile.video === 'string' ? profile.video : undefined
+  // Probe only our own player. VK must not receive a request before the visitor opens the dialog.
+  useEffect(() => {
+    if (!source?.startsWith('/')) return
+    const probe = document.createElement('video')
+    probe.preload = 'metadata'
+    probe.onloadedmetadata = () => { if (probe.videoWidth && probe.videoHeight) setReady(source) }
+    probe.src = source
+    return () => {
+      probe.onloadedmetadata = null
+      probe.removeAttribute('src')
+      probe.load()
+    }
+  }, [source])
+  const clip = source !== failed && (source === ready || source?.startsWith('https://vkvideo.ru/')) ? source : undefined
   const clinicPreview = showcase || card ? mobilePreview : preview
   const usePreview = clip && profile.id === catalogue['Якубовская'].id
   const crop = portraitGeometry(profile, original?.showcase)
@@ -167,24 +184,21 @@ export function SpecialistStage({ mobile = false, profile, next, advance, outgoi
     </h3>
   </div>
 
-  const video = (
+  const video = clip ? (
     <div className="specialist-video" data-portrait={!usePreview || undefined}>
       <img className="specialist-video-still" style={posterStyle} src={usePreview ? clinicPreview : profile.photo} alt="" loading="lazy" />
       <GlassIconButton backgroundRef={stage} drawBackdrop={drawPortraitBackdrop}
-        disabled={!clip} onClick={() => player.current?.showModal()}
-        ariaLabel={(clip ? 'Открыть видео специалиста ' : 'Видео пока недоступно — ') + title}>
+        onClick={() => setPlaying(clip)}
+        ariaLabel={'Открыть видео специалиста ' + title}>
         <img src={play} alt="" />
       </GlassIconButton>
-      {clip && <dialog key={clip} ref={player} aria-label={title} className="m-auto max-w-[95vw] rounded-xl bg-black text-white"
-        onClose={e => e.currentTarget.querySelector('video')?.pause()}>
-        <form method="dialog" className="text-right"><button className="button-feedback button-feedback-light p-3">Закрыть</button></form>
-        <video className="max-h-[80dvh] max-w-full" src={clip} controls playsInline preload="none" />
-      </dialog>}
+      {playing === clip && <VideoDialog src={clip} title={title}
+        onClose={() => setPlaying(undefined)} onError={() => setFailed(clip)} />}
     </div>
-  )
+  ) : <span aria-hidden="true" className="specialist-video-space" />
 
   const catalogueCard = !!card || showcase
-  const practice = catalogueCard && experience(profile.practiceStartYear)
+  const practice = (catalogueCard || reviews != null) && experience(profile.practiceStartYear)
   const bottom = <div className="specialist-home-bottom">
     {video}
     {(practice || reviews) && <div className="specialist-home-stats">

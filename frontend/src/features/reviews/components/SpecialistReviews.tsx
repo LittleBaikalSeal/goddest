@@ -28,10 +28,12 @@ export function SpecialistReviewList({ children }: {
   if (!items && error) return <>{children(() => null)}
     <button className="button-feedback" onClick={retry}>Повторить загрузку отзывов</button>
   </>
-  return children(id => {
-    const reviews = items?.filter(review => review.specialistIds.includes(id))
-    return reviews?.length ? <LinkedRating key={id} reviews={reviews} /> : null
-  })
+  return children(id => <SpecialistRating items={items} id={id} />)
+}
+
+export function SpecialistRating({ items, id }: { items: Review[] | null; id: string }) {
+  const reviews = items?.filter(review => !review.isDemo && review.specialistIds.includes(id))
+  return reviews?.length ? <LinkedRating key={id} reviews={reviews} /> : null
 }
 
 export function LinkedRating({ reviews, service = false }: {
@@ -43,16 +45,16 @@ export function LinkedRating({ reviews, service = false }: {
   const [photo, setPhoto] = useState('')
   const [open, setOpen] = useState(false)
   const rounded = averageRating(reviews)
-  if (rounded === null) return null
+  if (!reviews.length) return null
   const demo = reviews.some(item => item.isDemo)
   const demoLabel = reviews.every(item => item.isDemo) ? 'Тестовые' : 'Есть тестовые'
   return <>
     <button className={service ? 'service-reviews' : 'specialist-reviews'} type="button"
       aria-haspopup="dialog"
       onClick={() => { setOpen(true); dialog.current?.showModal() }}>
-      <span className="linked-rating"><span>{rounded.toLocaleString('ru', { minimumFractionDigits: 1 })}</span>
+      {rounded !== null && <span className="linked-rating"><span>{rounded.toLocaleString('ru', { minimumFractionDigits: 1 })}</span>
         <ReviewStars rating={rounded} />
-      </span>
+      </span>}
       {demo && <span className="rating-demo">{demoLabel}</span>}
       <span className="specialist-review-count">{reviewCount(reviews.length)}</span>
     </button>

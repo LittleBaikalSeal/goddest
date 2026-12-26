@@ -107,6 +107,13 @@ function ProgramFields({ program }: { program?: SavedProgram }) {
         <label className="work-field">Текст<textarea name="text" required defaultValue={referral?.text} /></label>
       </div>
     </details>
+    <details className="admin-fold">
+      <summary>Подарок за регистрацию</summary>
+      <div>
+        <label className="work-field">Заголовок<input name="registrationTitle" maxLength={500} defaultValue={referral?.registrationTitle} /></label>
+        <label className="work-field">Правила и срок действия<textarea name="registrationTerms" maxLength={10000} defaultValue={referral?.registrationTerms} /></label>
+      </div>
+    </details>
     {[0, 1].map(i => <details className="admin-fold" key={'detail' + i}>
       <summary>Условия · блок {i + 1}</summary>
       <div>
@@ -153,6 +160,7 @@ function LoyaltyEditor({ data, editor, ...props }: Props & { data: Data; editor:
         details: [0, 1].map(i => ({ title: value('heading' + i), text: value('detail' + i) })),
         referral: {
           period: value('period'), label: value('label'), title: value('headline'), text: value('text'),
+          registrationTitle: value('registrationTitle') || undefined, registrationTerms: value('registrationTerms') || undefined,
         },
       })
     } else {

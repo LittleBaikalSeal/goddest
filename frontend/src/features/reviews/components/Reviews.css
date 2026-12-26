@@ -209,3 +209,15 @@ body:has(.review-photo-dialog[open]) { overflow: hidden; }
 @media (width < 960px) {
   .reviews[data-service] .reviews-stage { margin-inline: auto; width: var(--mobile-content-width); }
 }
+
+/* Keep short cycles centred and clip at the length of one group. */
+.service-ribbon .reviews-column:has(.review-group > :nth-child(2):last-child) {
+  height: 850px;
+  top: 115px;
+}
+.service-ribbon .reviews-column:has(.review-slot:only-child) {
+  height: 409px;
+  top: 320px;
+  .review-track { animation: none; }
+  .review-group + .review-group { display: none; }
+}

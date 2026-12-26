@@ -1,4 +1,4 @@
-import { priceText, showcase, type Service } from './catalogue'
+import { priceText, procedureTitle, showcase, type Service } from './catalogue'
 import { slideArtwork, type CatalogueSlide } from './catalogueSlides'
 
 export { ProcedureHero } from './components/ProcedureHero'
@@ -8,7 +8,7 @@ export { ServiceCatalogueHero } from './components/ServiceCatalogueHero'
 function serviceSlide(s: Service): CatalogueSlide {
   return {
     id: s.id,
-    title: s.slug === 'acne' ? s.title : s.cardTitle || s.title,
+    title: procedureTitle(s),
     price: priceText(s),
     code: s.medicalCode,
     artwork: slideArtwork(s.slug, s.cardImage),

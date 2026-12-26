@@ -81,9 +81,14 @@
   .registration-portrait {
     position: relative;
     flex: 1 0 365px;
-    margin: 10px calc(-1 * var(--spacing-figma-xl)) -80px;
+    margin: 10px calc(-1 * var(--spacing-figma-xl)) -12px;
+    mask-image: linear-gradient(black 72%, transparent);
     overflow: hidden;
   }
   .registration-portrait img { position: absolute; width: min(88.1%, 302px); left: 50%; translate: -50%; }
   .registration-payment { margin-bottom: var(--spacing-figma-l); }
+}
+.registration-payment { overflow-wrap: anywhere; }
+@media (width >= 960px) {
+  .registration-card .registration-payment { font-size: 1em; line-height: 1.5; }
 }
