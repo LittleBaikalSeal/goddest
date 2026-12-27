@@ -3,27 +3,38 @@ set -euo pipefail
 umask 077
 cd "$(dirname "$0")/../.."
 test -f .staging
+source docker/staging/operation.sh
+operation_start backup
+phase=lock
 exec 9>/run/lock/goddess-backup
 flock -n 9
 kind=${1:-manual}
 [[ $kind == daily || $kind == manual ]]
 name="$kind-$(date -u +%Y%m%d-%H%M%S)"
+phase=inventory
 size=$(docker/staging/compose exec -T postgres psql -XAt -U postgres -d goddess -c '
   SELECT pg_database_size(current_database()) + coalesce((SELECT sum(bytes) FROM media_assets),0)
-    + coalesce((SELECT sum(bytes) FROM media_variants),0)' </dev/null)
+    + coalesce((SELECT sum(bytes) FROM media_variants),0)' </dev/null 2>/dev/null)
 free=$(df -B1 --output=avail backups | tail -1)
 if (( free < size * 2 + 5 * 1024**3 )); then
-  echo 'Insufficient space for backup and reserve' >&2
+  phase=disk_full
   exit 1
 fi
-docker/staging/compose run --rm --no-deps -T backup node dist/ops/backup.js "$name" </dev/null
-python3 docker/staging/verify.py "backups/$name"
+phase=snapshot
+docker/staging/compose run --rm --no-deps -T backup node dist/ops/backup.js "$name" </dev/null >/dev/null 2>&1
+phase=integrity
+objects=$(python3 docker/staging/verify.py "backups/$name" --count 2>/dev/null)
+bytes=$(du -sb "backups/$name" | cut -f1)
+[[ $objects =~ ^[0-9]+$ && $bytes =~ ^[0-9]+$ ]]
+metrics=',"integrity":true,"objects":'"$objects"',"bytes":'"$bytes"
+phase=pending
 # GC is paused. Explicit discards may stay in deleting, but never rotate on incomplete uploads.
 pending=$(docker/staging/compose exec -T postgres psql -XAt -U postgres -d goddess -c "
-  SELECT count(*) FROM media_assets WHERE state <> 'deleting' AND (state='uploading' OR sha256 IS NULL)" </dev/null)
-[[ $pending == 0 ]] || { echo 'Incomplete uploads, inspect and repeat' >&2; exit 1; }
+  SELECT count(*) FROM media_assets WHERE state <> 'deleting' AND (state='uploading' OR sha256 IS NULL)" </dev/null 2>/dev/null)
+[[ $pending == 0 ]] || exit 1
 echo "$name"
 if [[ $kind == daily ]]; then
+  phase=rotation
   touch "backups/$name/.daily-ok"
   # Only rotate completed snapshots created here. Keep failed attempts for investigation.
   shopt -s nullglob

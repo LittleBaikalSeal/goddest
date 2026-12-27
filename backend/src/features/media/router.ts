@@ -1,7 +1,7 @@
+import { log } from '../../logger.js'
 import { randomUUID } from 'node:crypto'
 import { Router, type ErrorRequestHandler, type Response } from 'express'
 import { z } from 'zod'
-import { logger } from '../../logger.js'
 import { privateFile, publicFile } from './delivery.js'
 import { MediaError, type Media } from './files.js'
 import { pendingVideos, retryVideo, videoPhase } from './video-jobs.js'
@@ -10,7 +10,6 @@ import { editorKey, missing, remove, upload, type Actor } from './uploads.js'
 const handleError: ErrorRequestHandler = (error, req, res, _next) => {
   if (res.destroyed || res.headersSent) { res.destroy(); return }
   const requestId = res.locals.requestId
-  if (!(error instanceof MediaError)) logger.error({ requestId }, 'Ошибка операции с медиа')
   const { status, code, message, currentRevision } = error instanceof MediaError ? error :
     new MediaError(503, 'DEPENDENCY_UNAVAILABLE', 'Операция временно недоступна.')
   for (const header of ['Content-Length', 'Content-Range', 'Content-Disposition', 'Content-Type', 'ETag']) res.removeHeader(header)
@@ -74,6 +73,7 @@ export function adminMediaRouter(media?: Media) {
   })
   router.post('/:id/retry', async (req, res) => {
     const next = await retryVideo(media!.pool, String(req.params.id), req.get('If-Match'), actor(res))
+    log('info','video.queued',{assetId:next.assetId})
     media!.onVideoQueued?.()
     res.status(202).json(next)
   })

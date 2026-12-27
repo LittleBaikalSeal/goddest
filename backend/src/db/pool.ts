@@ -1,11 +1,13 @@
 import { Pool, type PoolClient, type PoolConfig } from 'pg'
 import { setTimeout as delay } from 'node:timers/promises'
-import { logger } from '../logger.js'
+import { observePg, operationTimer } from '../dependencies.js'
 
 export function createPool(config: PoolConfig) {
   const pool = new Pool(config)
+  pool.connect = observePg(pool.connect,'connect')
+  pool.on('connect',client => { client.query = observePg(client.query) })
   const report = (error: NodeJS.ErrnoException) => {
-    logger.error({ code: error.code }, 'Ошибка соединения PostgreSQL')
+    operationTimer('postgres','connect')(error)
   }
   // pg-pool handles only idle clients. A checked-out socket can fail between queries.
   pool.on('error', report)

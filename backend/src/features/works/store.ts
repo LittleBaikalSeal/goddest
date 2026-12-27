@@ -74,7 +74,7 @@ export async function checkPublication(db: PoolClient, work: z.output<typeof fie
 }
 
 export async function saveWork(db: PoolClient, id: string, data: z.output<typeof fields>, actor: Actor,
-  current?: { revision: string; status: string }) {
+  current?: { revision: string; status: string }, before?: import('../../db/history-fields.js').Comparison) {
   const state = data.status ?? current?.status ?? 'draft'
   if (state === 'published') await checkPublication(db, data)
   if (data.before && data.before.assetId === data.after?.assetId) invalid('Выберите разные фотографии.')
@@ -109,7 +109,7 @@ export async function saveWork(db: PoolClient, id: string, data: z.output<typeof
       VALUES($1,$2,$3,1,$4)`, [id, side, item.assetId, item.transform])
   }
   const [work] = await readWorks(db, true, { id })
-  await recordChange(db, { ...actor, action: current ? 'works.update' : 'works.create', entity: 'works',
+  await recordChange(db, { before, ...actor, action: current ? 'works.update' : 'works.create', entity: 'works',
     entityId: id, oldRevision: current?.revision, newRevision: work.revision, fields: Object.keys(data) })
   return work
 }

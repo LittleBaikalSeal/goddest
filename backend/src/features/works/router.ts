@@ -3,7 +3,7 @@ import { Router, json, type Request, type Response } from 'express'
 import type { Pool } from 'pg'
 import { z } from 'zod'
 import { ContentError, contentErrors } from '../../content-errors.js'
-import { recordChange } from '../../db/audit.js'
+import { auditState, recordChange } from '../../db/audit.js'
 import { transaction } from '../../db/pool.js'
 import { checkPublication, fields, readWorks, saveWork, status } from './store.js'
 
@@ -46,9 +46,10 @@ export function worksRouter(pool: Pool | undefined, admin: boolean) {
       if (!current) throw missing()
       if (req.get('If-Match') !== '"' + current.revision + '"')
         throw new ContentError(412, 'STALE_REVISION', 'Работа уже изменена. Обновите список.')
+      const before = await auditState(db,'works',id)
       if (req.method === 'DELETE') {
         await db.query('DELETE FROM works WHERE id=$1', [id])
-        await recordChange(db, { ...actor, action: 'works.delete', entity: 'works', entityId: id,
+        await recordChange(db, { before, ...actor, action: 'works.delete', entity: 'works', entityId: id,
           oldRevision: current.revision, fields: [] })
         return null
       }
@@ -60,11 +61,11 @@ export function worksRouter(pool: Pool | undefined, admin: boolean) {
         const { rows: [updated] } = await db.query(
           `UPDATE works SET status=$2,published_at=CASE WHEN $2='published' THEN now() END WHERE id=$1 RETURNING revision`,
           [id, next])
-        await recordChange(db, { ...actor, action: 'works.status', entity: 'works', entityId: id,
+        await recordChange(db, { before, ...actor, action: 'works.status', entity: 'works', entityId: id,
           oldRevision: current.revision, newRevision: updated.revision, fields: ['status'] })
         return (await readWorks(db, true, { id }))[0]
       }
-      return saveWork(db, id, fields.parse(req.body), actor, current)
+      return saveWork(db, id, fields.parse(req.body), actor, current, before)
     })
     if (!result) return res.status(204).end()
     if (create) res.status(201).location('/api/admin/v1/works/' + id)

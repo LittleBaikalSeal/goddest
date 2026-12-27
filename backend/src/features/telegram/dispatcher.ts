@@ -5,7 +5,8 @@ import { accessStore, roleFor, type Member } from '../admin/access.js'
 import type { AdminConfig } from '../admin/config.js'
 import { handleStart } from './handlers/start.js'
 import { adminMenu } from './keyboards/admin-menu.js'
-import { logger } from '../../logger.js'
+import { employeeName, staffName } from '../../db/history.js'
+import { warnOnce } from '../../logger.js'
 
 const date = (d: Date) => d.toLocaleString('ru-RU', { timeZone: 'Europe/Ulyanovsk' }) + ' (Ульяновск)'
 const identity = (m: Member) => [
@@ -28,8 +29,8 @@ export function createDispatcher({ ownerIds, miniAppUrl }: Extract<AdminConfig, 
     for (const [id, entry] of limits) if (entry.until <= now) limits.delete(id)
     const budget = limits.get(ctx.from.id) ?? { count: 0, until: now + 60_000 }
     limits.set(ctx.from.id, budget)
-    if (++budget.count > 30) return
-    await next()
+    if (++budget.count > 30) return warnOnce('telegram.rate_limited')
+    await employeeName.run(staffName(ctx.from),next)
   })
 
   dispatcher.command('id', ctx => ctx.reply('Ваш Telegram ID: ' + ctx.from!.id))
@@ -154,5 +155,5 @@ function decisions(id: string) {
 }
 
 function deliveryFailure() {
-  logger.warn('Не удалось доставить служебное сообщение Telegram')
+  warnOnce('telegram.delivery_failed')
 }

@@ -4,7 +4,7 @@ import type { Pool } from 'pg'
 import { z } from 'zod'
 import { ContentError, contentErrors } from '../../content-errors.js'
 import { transaction } from '../../db/pool.js'
-import { recordChange } from '../../db/audit.js'
+import { auditState, recordChange } from '../../db/audit.js'
 import { saveOrder } from '../../db/order.js'
 import { readOffers, readProgram, save, type Table } from './store.js'
 
@@ -70,6 +70,7 @@ export function loyaltyRouter(pool: Pool | undefined, admin: boolean) {
           if (req.get('If-Match') !== '"' + current.revision + '"') throw stale()
           id = current.id
         }
+        const before = create ? undefined : await auditState(db,table,id)
         if (remove) await db.query('DELETE FROM loyalty_offers WHERE id=$1', [id])
         else if (publish) {
           const { status } = publication.parse(req.body)
@@ -83,7 +84,7 @@ export function loyaltyRouter(pool: Pool | undefined, admin: boolean) {
           await save(db, table, id, req.body, create, telegramId?.toString())
         }
         const row = remove ? null : single ? await readProgram(db, true) : (await readOffers(db, true, id))[0]
-        if (current?.revision !== row?.revision) await recordChange(db, {
+        if (current?.revision !== row?.revision) await recordChange(db, { before,
           actor: mode, telegramId: telegramId?.toString(), requestId: res.locals.requestId,
           action: table + '.' + (create ? 'create' : remove ? 'delete' : publish ? 'status' : 'update'),
           entity: table, entityId: id, oldRevision: current?.revision, newRevision: row?.revision,

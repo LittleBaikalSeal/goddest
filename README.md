@@ -1,5 +1,7 @@
 # Богиня
 
+[Журналы, мониторинг и технические уведомления](docs/monitoring.md)
+
 Сайт центра косметологии по макету Figma и Telegram Mini App для управления работами, контактами и отзывами. Frontend — React, TypeScript, Vite и Tailwind CSS; backend — Express и Telegram-бот на grammY.
 
 ## Требования

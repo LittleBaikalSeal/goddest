@@ -24,8 +24,8 @@ after(async () => {
   await rm(tmpDir, { recursive: true, force: true })
 })
 const origin = 'http://127.0.0.1:' + server.address().port
-function auth(id) {
-  const values = new URLSearchParams({ auth_date: String(Math.floor(Date.now()/1000)), user: JSON.stringify({ id }) })
+function auth(id, first_name) {
+  const values = new URLSearchParams({ auth_date: String(Math.floor(Date.now()/1000)), user: JSON.stringify({ id, first_name }) })
   const secret = createHmac('sha256','WebAppData').update(botToken).digest()
   values.set('hash',createHmac('sha256',secret).update([...values].map(pair => pair.join('=')).join('\n')).digest('hex'))
   return 'tma ' + values

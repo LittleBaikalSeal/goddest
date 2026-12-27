@@ -6,10 +6,11 @@ import type { Readable } from 'node:stream'
 import { pipeline } from 'node:stream/promises'
 import type { Client } from 'minio'
 import type { Pool } from 'pg'
-import { logger } from '../../logger.js'
+import { log } from '../../logger.js'
 
 export type Media = { pool: Pool; storage: Client; bucket: string; tmpDir: string; onVideoQueued?: () => void }
 export class MediaError extends Error {
+  failure?: string
   constructor(public status: number, public code: string, message: string, public currentRevision?: string) { super(message) }
 }
 
@@ -34,7 +35,7 @@ export async function withTemp<T>(root: string, run: (dir: string) => Promise<T>
   try {
     return await run(dir)
   } finally {
-    await rm(dir, { recursive: true, force: true }).catch(() => logger.error('Ошибка очистки временных медиа'))
+    await rm(dir, { recursive: true, force: true }).catch(() => log('error','media.cleanup_failed'))
   }
 }
 

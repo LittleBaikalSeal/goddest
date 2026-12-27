@@ -3,7 +3,7 @@ import { Router, json, type Request, type Response } from 'express'
 import type { Pool, PoolClient } from 'pg'
 import { z } from 'zod'
 import { ContentError, contentErrors } from '../../content-errors.js'
-import { recordChange } from '../../db/audit.js'
+import { auditState, recordChange } from '../../db/audit.js'
 import { saveOrder } from '../../db/order.js'
 import { transaction } from '../../db/pool.js'
 
@@ -68,6 +68,7 @@ export function productsRouter(pool: Pool | undefined, admin: boolean) {
         if (req.get('If-Match') !== '"' + current.revision + '"')
           throw new ContentError(412, 'STALE_REVISION', 'Товар уже изменён. Откройте его заново.')
       }
+      const before = create ? undefined : await auditState(db,'product',id)
       if (publish) {
         const { status } = publication.parse(req.body)
         await db.query('UPDATE products SET status=$2 WHERE id=$1 AND status<>$2', [id, status])
@@ -84,7 +85,7 @@ export function productsRouter(pool: Pool | undefined, admin: boolean) {
         [id, data.title, data.amount, data.url, data.imageId, data.position])
       }
       const [saved] = await read(db, true, id)
-      if (saved.revision !== current?.revision) await recordChange(db, {
+      if (saved.revision !== current?.revision) await recordChange(db, { before,
         ...user, action: 'product.' + (create ? 'create' : publish ? 'status' : 'update'),
         entity: 'product', entityId: id, oldRevision: current?.revision, newRevision: saved.revision,
         fields: Object.keys(req.body),

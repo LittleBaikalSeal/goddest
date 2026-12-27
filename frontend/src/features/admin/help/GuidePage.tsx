@@ -2,10 +2,10 @@ import { useState } from 'react'
 import { matchesSearch, searchTerms, searchText } from '../../../../../shared/search.mjs'
 import { topics, type Page, type Topic } from './topics'
 
-const files = import.meta.glob<string>('./pages/*.md', { eager: true, query: '?raw', import: 'default' })
-const order = Object.keys(topics) as Topic[]
-const chapters = order.map(id => {
-  const [intro, ...parts] = files['./pages/' + id + '.md'].trim().split(/^## /m)
+const files = import.meta.glob<string>(['./pages/*.md', '!./pages/history.md'], { eager: true, query: '?raw', import: 'default' })
+const order = (Object.keys(topics) as Topic[]).filter(id => id !== 'history')
+function chapter(id: Topic, text: string) {
+  const [intro, ...parts] = text.trim().split(/^## /m)
   const sections = parts.map(part => {
     const [title, ...lines] = part.trim().split('\n')
     const paragraphs = lines.join('\n').trim().split(/\n\n+/)
@@ -14,7 +14,8 @@ const chapters = order.map(id => {
     return { title, paragraphs, content }
   })
   return { id, intro: intro.trim(), sections }
-})
+}
+const common = order.map(id => chapter(id, files['./pages/' + id + '.md']))
 
 type Navigate = (next: Page, query?: string) => void
 
@@ -40,7 +41,7 @@ function Paragraph({ text, navigate }: { text: string; navigate: Navigate }) {
   return <p>{inline(text, navigate)}</p>
 }
 
-function Contents({ initial, navigate }: { initial?: string; navigate: Navigate }) {
+function Contents({ initial, navigate, chapters }: { chapters: typeof common; initial?: string; navigate: Navigate }) {
   const [query, setQuery] = useState(initial ?? '')
   const terms = searchTerms(query)
   const results = chapters.flatMap(chapter => {
@@ -75,9 +76,12 @@ function Contents({ initial, navigate }: { initial?: string; navigate: Navigate 
   </>
 }
 
-export function GuidePage({ page, navigate }: { page: Page; navigate: Navigate }) {
-  if (page.id === 'index') return <Contents initial={page.query} navigate={navigate} />
+export function GuidePage({ page, navigate, historyText }: { page: Page; navigate: Navigate; historyText: string }) {
+  const chapters = historyText ? [...common, chapter('history', historyText)] : common
+  const order = chapters.map(item => item.id)
+  if (page.id === 'index') return <Contents initial={page.query} navigate={navigate} chapters={chapters} />
   const index = order.indexOf(page.id)
+  if (index < 0) return null
   const { intro, sections } = chapters[index]
   return <>
     <p className="admin-muted">{intro}</p>

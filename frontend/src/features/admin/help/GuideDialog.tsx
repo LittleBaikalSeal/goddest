@@ -1,25 +1,33 @@
+import { adminRequest } from '../api'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { topics, type Destination, type Page } from './topics'
 import type { GuidePage } from './GuidePage'
 import './guide.css'
 
-export function GuideDialog({ initial, close }: { initial: Destination; close: () => void }) {
+export function GuideDialog({ initial, close, owner }: { initial: Destination; owner: boolean; close: () => void }) {
   const dialog = useRef<HTMLDialogElement>(null)
   const body = useRef<HTMLDivElement>(null)
   const [history, setHistory] = useState<Page[]>([])
   const [page, setPage] = useState<Page>({ id: initial })
   const [Content, setContent] = useState<typeof GuidePage>()
+  const [historyText, setHistoryText] = useState('')
   const [failed, setFailed] = useState(false)
 
   useEffect(() => {
     if (failed) return
     let disposed = false
-    import('./GuidePage').then(
-      module => { if (!disposed) setContent(() => module.GuidePage) },
+    const controller = new AbortController()
+    const privateText = owner ? adminRequest('/v1/history/help', { signal: controller.signal }).then(r => r.text()) : ''
+    Promise.all([import('./GuidePage'), privateText]).then(
+      ([module, text]) => {
+        if (disposed) return
+        setHistoryText(text)
+        setContent(() => module.GuidePage)
+      },
       () => { if (!disposed) setFailed(true) },
     )
-    return () => { disposed = true }
-  }, [failed])
+    return () => { disposed = true; controller.abort() }
+  }, [failed, owner])
 
   useLayoutEffect(() => {
     const element = dialog.current!
@@ -66,7 +74,7 @@ export function GuideDialog({ initial, close }: { initial: Destination; close: (
     </div>
     <div ref={body} className="admin-guide-body">
       <h1 className="text-2xl font-medium" tabIndex={-1}>{page.id === 'index' ? 'Инструкция' : topics[page.id]}</h1>
-      {Content ? <Content key={history.length} page={page} navigate={navigate} />
+      {Content ? <Content key={history.length} page={page} navigate={navigate} historyText={owner ? historyText : ''} />
         : failed ? <div role="alert">Не удалось загрузить инструкцию. Проверьте соединение.
           <button type="button" className="work-button" onClick={() => setFailed(false)}>Повторить</button>
         </div> : <p role="status">Загружаем инструкцию…</p>}

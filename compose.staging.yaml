@@ -7,7 +7,7 @@ services:
   postgres:
     mem_limit: 640m
     logging: *logs
-    command: ["postgres", "-c", "log_parameter_max_length_on_error=0", "-c", "log_min_error_statement=panic"]
+    command: ["postgres", "-c", "log_min_messages=fatal", "-c", "log_error_verbosity=terse", "-c", "log_parameter_max_length_on_error=0", "-c", "log_min_error_statement=panic"]
   minio-volume:
     logging: *logs
   minio:
@@ -38,6 +38,11 @@ services:
     environment:
       DEPLOYMENT: staging
       NODE_ENV: production
+      APP_VERSION: ${APP_IMAGE:?Missing release}
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+      SLOW_OPERATION_MS: ${SLOW_OPERATION_MS:-1000}
+      DEBUG: ""
+      NODE_DEBUG: ""
       OWNER_TELEGRAM_IDS: ${OWNER_TELEGRAM_IDS:?Missing owners}
       MINI_APP_URL: https://${STAGING_HOST:?Missing host}/admin/
       REVIEWS_IMPORT_HOURS: "0"
@@ -60,6 +65,11 @@ services:
     networks: [private, outbound]
     environment:
       NODE_ENV: production
+      APP_VERSION: ${APP_IMAGE:?Missing release}
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+      SLOW_OPERATION_MS: ${SLOW_OPERATION_MS:-1000}
+      DEBUG: ""
+      NODE_DEBUG: ""
       PGHOST: postgres
       PGDATABASE: goddess
       PGUSER: goddess_app
@@ -71,7 +81,7 @@ services:
     secrets: [app_password, bot_token]
     tmpfs: ["/tmp:size=4m,mode=1777"]
     healthcheck:
-      test: ["CMD", "node", "-e", "process.exit(Date.now()-Number(require('fs').readFileSync('/tmp/polling'))<90000?0:1)"]
+      test: ["CMD", "node", "-e", "try{process.exit(Date.now()-Number(require('fs').readFileSync('/tmp/polling'))<90000?0:1)}catch{process.exit(1)}"]
       interval: 15s
       timeout: 5s
       start_period: 45s

@@ -18,6 +18,7 @@ export const topics = {
   products: 'Космецевтика',
   contacts: 'Контакты',
   access: 'Управление администраторами',
+  history: 'История действий',
 } as const
 
 export type Topic = keyof typeof topics

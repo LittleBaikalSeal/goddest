@@ -1,3 +1,4 @@
+import { historyRouter } from './history.js'
 import { productsRouter } from '../products/router.js'
 import { equipmentRouter } from '../equipment/router.js'
 import { articlesRouter } from '../articles/router.js'
@@ -7,10 +8,12 @@ import { catalogueRouter } from '../catalogue/router.js'
 import { specialistRouter } from '../specialists/router.js'
 import type { Media } from '../media/files.js'
 import { adminMediaRouter } from '../media/router.js'
-import { randomUUID, randomBytes } from 'node:crypto'
+import { createHash, randomBytes } from 'node:crypto'
 import { reviewsRouter } from '../reviews/router.js'
 import { branchRouter } from '../contacts/branch-router.js'
 import { Router } from 'express'
+import { employeeName } from '../../db/history.js'
+import { log } from '../../logger.js'
 import { roleFor } from './access.js'
 import { createAdminAuthorizer } from './auth.js'
 import type { AdminConfig } from './config.js'
@@ -28,6 +31,7 @@ export function createAdminRouter(config: AdminConfig, media?: Media) {
     if (config.mode !== 'telegram' || !media) return null
     return roleFor(media.pool, config.ownerIds, id, issued)
   })
+  const started = new Map<string,number>()
   const requests = new Map<string, { until: number; count: number }>()
   // Scoped grants let native video controls authenticate Range requests, including embedded Mini Apps.
   const mediaSessions = new Map<string, { authorization: string; path: string; expires: number }>()
@@ -40,7 +44,6 @@ export function createAdminRouter(config: AdminConfig, media?: Media) {
 
   router.use(async (req, res, next) => {
     res.set('Cache-Control', 'no-store')
-    if (req.path.startsWith('/v1/')) res.locals.requestId = randomUUID()
     const header = req.get('Authorization') ?? mediaAuthorization(req)
     const now = Date.now()
     const ip = req.ip ?? 'unknown'
@@ -52,16 +55,28 @@ export function createAdminRouter(config: AdminConfig, media?: Media) {
       res.set('Retry-After','60').status(429).json({ error: { code: 'BUSY', message: 'Повторите через минуту.' } })
       return
     }
-    const authorization = await authorize(header).catch(() => null)
+    let name = ''
+    const authorization = await authorize(header,undefined,value=>{ name=value }).catch(() => null)
     if (!authorization) {
+      log('error','auth.failed',{code:'DEPENDENCY_UNAVAILABLE'})
       res.status(503).json({ error: { code: 'DEPENDENCY_UNAVAILABLE', message: 'Не удалось проверить доступ.' } })
       return
     }
     if (!authorization.ok) {
       const { code } = authorization
+      log('warn',code === 'EXPIRED' ? 'auth.expired' : 'auth.denied',{code})
       const { status, message } = errors[code]
       res.status(status).json({ error: { code, message, requestId: res.locals.requestId } })
       return
+    }
+    if (req.path === '/session' && req.method === 'GET') {
+      const key = createHash('sha256').update(header!).digest('hex')
+      for (const [key,until] of started) if (until <= now) started.delete(key)
+      if (!started.has(key)) {
+        if (started.size >= 2000) started.delete(started.keys().next().value!)
+        started.set(key,now+(authorization.expiresIn ?? 3600)*1000)
+        log('info','auth.started',{mode:authorization.mode})
+      }
     }
     res.locals.adminSession = authorization
     res.locals.previewGrant = (path: string) => {
@@ -72,7 +87,7 @@ export function createAdminRouter(config: AdminConfig, media?: Media) {
       mediaSessions.set(token, { authorization: header!, path, expires })
       return { url: '/api/admin' + path + '?previewAccess=' + token, expiresAt: new Date(expires).toISOString() }
     }
-    next()
+    employeeName.run(name,next)
   })
 
   router.get('/session', (_req, res) => {
@@ -80,6 +95,7 @@ export function createAdminRouter(config: AdminConfig, media?: Media) {
     res.json({ mode, expiresIn, role })
   })
 
+  router.use('/v1/history', historyRouter(media?.pool))
   router.use('/v1/branches', branchRouter(media?.pool, true))
   router.use('/v1/equipment', equipmentRouter(media?.pool, true))
   router.use('/v1/products', productsRouter(media?.pool, true))

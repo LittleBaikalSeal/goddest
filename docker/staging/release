@@ -6,8 +6,13 @@ cd "$(dirname "$0")/../.."
 test -f .staging
 image=${1:?goddess:tag}
 [[ $image =~ ^goddess:[a-z0-9][a-z0-9._-]+$ ]]
-docker image inspect "$image" >/dev/null
-docker/staging/compose config --quiet
+source docker/staging/operation.sh
+operation_start release "$image"
+phase=image
+docker image inspect "$image" >/dev/null 2>&1
+phase=configuration
+docker/staging/compose config --quiet 2>/dev/null
+phase=schema
 APP_IMAGE="$image" docker/staging/compose run --rm --no-deps -T migrate node --input-type=module -e '
   import pg from "pg"
   import { schemaReady } from "./dist/db/schema.js"
@@ -16,14 +21,19 @@ APP_IMAGE="$image" docker/staging/compose run --rm --no-deps -T migrate node --i
   await db.connect()
   if (!await schemaReady(db)) throw new Error("Check schema and run migrations separately")
   await db.end()
-' </dev/null
+' </dev/null >/dev/null 2>&1
 if [[ ${2:-} == --check ]]; then exit 0; fi
 [[ $# == 1 ]] || exit 2
+phase=backup
 docker/staging/backup
+phase=configuration
 exec 8>/run/lock/goddess-backup
 flock -n 8
+exec 7>/run/lock/goddess-release
+flock -n 7
 mkdir -p recovery
 cp -p .env "recovery/env-$(date -u +%Y%m%d-%H%M%S)"
 sed -i "s/^APP_IMAGE=.*/APP_IMAGE=$image/" .env
 grep -qxF "APP_IMAGE=$image" .env
-docker/staging/compose up -d --wait --wait-timeout 120 --no-build --no-deps app bot
+phase=activation
+docker/staging/compose up -d --wait --wait-timeout 120 --no-build --no-deps app bot >/dev/null 2>&1

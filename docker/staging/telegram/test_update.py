@@ -21,6 +21,18 @@ class UpdateTests(unittest.TestCase):
         manager.LIVE.write_bytes(self.old)
         manager.SOURCE.write_text('old\n')
 
+    def test_status_is_read_only(self):
+        root = manager.LIVE.parent
+        (root/'.staging').touch()
+        with patch.multiple(manager, ROOT=root, STATE=root/'absent'), \
+                patch.object(manager.os,'geteuid',return_value=0), patch.object(manager.os,'chdir'), \
+                patch.object(manager.os,'umask'), patch.object(manager,'running',return_value='fixture'), \
+                patch.object(manager,'probe') as probe, patch.object(Path,'chmod') as chmod:
+            manager.main(['--status'])
+            probe.assert_called_once_with('fixture')
+            chmod.assert_not_called()
+            self.assertFalse(manager.STATE.exists())
+
     def test_scoped_listener_and_urltest(self):
         config = json.loads(self.old)
         self.assertNotIn('experimental', config)

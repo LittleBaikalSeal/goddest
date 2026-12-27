@@ -3,7 +3,8 @@ import assert from 'node:assert/strict'
 import { readdir, readFile } from 'node:fs/promises'
 import { chromium } from 'playwright'
 
-const baseURL = 'http://127.0.0.1:5173'
+const baseURL = process.env.GUIDE_URL || 'http://127.0.0.1:5173'
+assert.match(baseURL, /^http:\/\/127\.0\.0\.1:\d+$/)
 const pages = new URL('../src/features/admin/help/pages/', import.meta.url)
 const files = (await readdir(pages)).filter(name => name.endsWith('.md'))
 for (const file of files) {
@@ -95,7 +96,9 @@ async function check(width) {
   await search.waitFor()
   assert(loaded)
   const topics = guide.locator('nav button')
-  assert.equal(await topics.count(),files.length)
+  const visible = files.filter(name => name !== 'history.md')
+  assert.equal(await guide.getByText('История действий', { exact: true }).count(),0)
+  assert.equal(await topics.count(),visible.length)
   await shot('contents')
   await search.fill('ПОДТВЕРДИТЬ заявку')
   await topics.first().waitFor()
@@ -128,7 +131,7 @@ async function check(width) {
     await back()
   }
   await search.clear()
-  for (let i=0; i<files.length; i++) {
+  for (let i=0; i<visible.length; i++) {
     await topics.nth(i).click()
     const name = await heading.innerText()
     await guide.locator('details').evaluateAll(nodes => nodes.forEach(node => { node.open = true }))

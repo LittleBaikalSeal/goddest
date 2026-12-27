@@ -1,5 +1,5 @@
 import type { Pool, PoolClient } from 'pg'
-import { recordChange } from '../../db/audit.js'
+import { auditState, recordChange } from '../../db/audit.js'
 import { transaction } from '../../db/pool.js'
 import type { BranchInput } from './branch-input.js'
 import { ContentError as BranchError } from '../../content-errors.js'
@@ -86,6 +86,7 @@ type Actor = { actor: 'telegram' | 'development'; telegramId?: string; requestId
 export function writeBranch(pool: Pool, id: string, user: Actor, match: string | undefined, change: BranchChange) {
   return transaction(pool, async client => {
     const { action, data } = change
+    let before
     let oldRevision: string | undefined
     if (action === 'create') {
       await insertBranch(client, id, data)
@@ -97,6 +98,7 @@ export function writeBranch(pool: Pool, id: string, user: Actor, match: string |
       if (match !== '"' + oldRevision + '"') {
         throw new BranchError(412, 'STALE_REVISION', 'Филиал уже изменён.', { currentRevision: oldRevision })
       }
+      before = await auditState(client,'branch',id)
       switch (action) {
         case 'update': {
           if (row.slug_locked && row.slug !== data.slug) {
@@ -124,7 +126,7 @@ export function writeBranch(pool: Pool, id: string, user: Actor, match: string |
     }
     const result = action === 'delete' ? null : (await readBranches(client, true, { key: id }))[0]
     if (!result || result.revision !== oldRevision) {
-      await recordChange(client, { ...user, action: 'branch.' + action, entity: 'branch', entityId: id,
+      await recordChange(client, { before, ...user, action: 'branch.' + action, entity: 'branch', entityId: id,
         oldRevision, newRevision: result?.revision, fields: Object.keys(data ?? {}).filter(key => key !== 'id') })
     }
     return result

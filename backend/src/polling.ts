@@ -1,3 +1,4 @@
+import './process-errors.js'
 import { setTimeout as delay } from 'node:timers/promises'
 import { HttpError } from 'grammy'
 import { writeFile } from 'node:fs/promises'
@@ -6,7 +7,7 @@ import { createPool } from './db/pool.js'
 import { schemaReady } from './db/schema.js'
 import { readAdminConfig } from './features/admin/config.js'
 import { createBot } from './features/telegram/bot.js'
-import { logger } from './logger.js'
+import { log, version } from './logger.js'
 
 async function run() {
   const config = readAdminConfig({ ...process.env, BOT_TOKEN: secret(process.env, 'BOT_TOKEN') })
@@ -15,7 +16,7 @@ async function run() {
   }
   const pool = createPool(databaseConfig(process.env))
   const lock = await pool.connect()
-  lock.on('error', () => process.exit(1))
+  lock.on('error', () => { log('fatal','telegram.failed'); process.exit(1) })
   const { rows: [row] } = await lock.query('SELECT pg_try_advisory_lock(81020,12) AS acquired')
   if (!row.acquired || !await schemaReady(pool)) throw new Error('Unavailable')
   const bot = createBot(config, pool)
@@ -23,7 +24,7 @@ async function run() {
   const stop = () => {
     shutdown.abort()
     if (bot.isRunning()) void bot.stop().catch(() => process.exit(1))
-    else process.exit(0)
+    else { log('info','telegram.stopped'); process.exit(0) }
   }
   process.once('SIGINT', stop)
   process.once('SIGTERM', stop)
@@ -44,14 +45,15 @@ async function run() {
   if ((await bot.api.getWebhookInfo()).url) throw new Error('Webhook already active')
   await bot.start({
     timeout: 25, allowed_updates: ['message','callback_query'],
-    onStart: () => { logger.info('Telegram polling запущен') },
+    onStart: () => { log('info','telegram.started',{version}) },
   })
+  log('info','telegram.stopped')
   lock.release(true)
   await pool.end()
 }
 
 // Grammy errors may include a URL, update or payload.
 run().catch(() => {
-  logger.error('Не удалось запустить или продолжить polling')
+  log('error','telegram.failed')
   process.exit(1)
 })

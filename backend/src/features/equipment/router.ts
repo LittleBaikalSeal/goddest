@@ -5,7 +5,7 @@ import { Router, json } from 'express'
 import type { Pool, PoolClient } from 'pg'
 import { z } from 'zod'
 import { ContentError, contentErrors } from '../../content-errors.js'
-import { recordChange } from '../../db/audit.js'
+import { auditState, recordChange } from '../../db/audit.js'
 import { transaction } from '../../db/pool.js'
 
 const text = z.string().trim().regex(/^[^\0\p{Cs}]*$/u)
@@ -78,6 +78,7 @@ export function equipmentRouter(pool: Pool | undefined, admin: boolean) {
       if (!current) throw new ContentError(404, 'NOT_FOUND', 'Аппарат не найден.')
       if (version !== '"' + current.revision + '"')
         throw new ContentError(412, 'STALE_REVISION', 'Запись уже изменена. Откройте её заново.')
+      const before = await auditState(db,'equipment',id)
       await db.query('UPDATE equipment SET tags=$2,effect=$3 WHERE id=$1', [id, tags, effect])
       if (clips) {
         if (videoIds) throw new ContentError(422,'VALIDATION_FAILED','Передайте один список видео.')
@@ -109,7 +110,7 @@ export function equipmentRouter(pool: Pool | undefined, admin: boolean) {
           ON CONFLICT DO NOTHING`, [id, ids])
       }
       const [row] = await read(db, true, id)
-      await recordChange(db, {
+      await recordChange(db, { before,
         actor: mode, telegramId: telegramId?.toString(), requestId: res.locals.requestId,
         action: 'equipment.update', entity: 'equipment', entityId: id,
         oldRevision: current.revision, newRevision: row.revision, fields: Object.keys(req.body),

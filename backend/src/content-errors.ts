@@ -1,6 +1,5 @@
 import type { ErrorRequestHandler } from 'express'
 import { z } from 'zod'
-import { logger } from './logger.js'
 
 export class ContentError extends Error {
   constructor(public status: number, public code: string, message: string,
@@ -29,7 +28,6 @@ export const contentErrors: ErrorRequestHandler = (error, req, res, next) => {
   } else if (error.code === '23503') failure = new ContentError(409, 'IN_USE', 'Проверьте связи. Для удаления сначала отвяжите связанные записи.')
   else if (error.code === '55P03') failure = new ContentError(409, 'BUSY', 'Повторите запрос позже.')
   else {
-    logger.error({ requestId, code: error.code }, 'Ошибка изменения контента')
     failure = /^(08|53|57|E[A-Z])/.test(error.code) || error.message?.includes('connection timeout')
       ? new ContentError(503, 'DEPENDENCY_UNAVAILABLE', 'База данных недоступна.')
       : new ContentError(500, 'INTERNAL', 'Не удалось выполнить операцию.')

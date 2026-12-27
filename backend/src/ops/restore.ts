@@ -1,9 +1,13 @@
+import '../process-errors.js'
+import { log, elapsed } from '../logger.js'
 import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { Client } from 'pg'
 import { databaseConfig } from '../config.js'
 import { bucket, checksum, checkPostgresVersion, inventory, directory, dump, manifest, postgres, storage, verify } from './archive.js'
 
+const start = performance.now()
+log('info','restore.started')
 const data = manifest.parse(JSON.parse(await readFile(join(directory, 'manifest.json'), 'utf8')))
 await verify(dump, data.dump)
 for (const { sha } of data.objects) await verify(join(directory, sha), sha)
@@ -33,7 +37,7 @@ try {
       restored.unfinished.join() !== [...data.unfinished].sort().join()) {
     throw new Error('Manifest differs from restored database')
   }
-  console.log('Restore verified:', restored.objects.length, 'objects, unfinished:', data.unfinished.length)
+  log('info','restore.verified',{objects:restored.objects.length,unfinished:data.unfinished.length,durationMs:elapsed(start)})
 } finally {
   await client.end()
 }

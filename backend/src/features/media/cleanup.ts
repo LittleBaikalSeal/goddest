@@ -2,7 +2,7 @@ import type { Media } from './files.js'
 import { z } from 'zod'
 import type { Client } from 'minio'
 import type { Pool, PoolClient } from 'pg'
-import { logger } from '../../logger.js'
+import { log } from '../../logger.js'
 import { schemaReady } from '../../db/schema.js'
 
 // Shared with both deletion paths. Backup owns the exclusive side of this lock.
@@ -47,7 +47,7 @@ export async function collectMedia(pool: Pool, storage: Pick<Client, 'removeObje
         for (const row of [...variants.rows, ...result.rows]) await storage.removeObject(bucket, row.object_key)
         await client.query("DELETE FROM media_assets WHERE id=$1 AND state='deleting'", [id])
       } catch {
-        logger.error({ id }, 'Удаление медиа не завершено')
+        log('error','media.cleanup_failed',{assetId:id})
         await client.query(`UPDATE media_assets SET next_attempt_at=now()+interval '1 hour', attempts=attempts+1
           WHERE id=$1 AND state='deleting'`, [id])
       }

@@ -1,3 +1,4 @@
+import { warnOnce } from '../../logger.js'
 import { telegramClient } from '../telegram/proxy.js'
 import { createHash } from 'node:crypto'
 import { Router, json } from 'express'
@@ -9,6 +10,7 @@ export function createBookingSender(config: AdminConfig, transport?: Pick<Api, '
   return async (message: string) => {
     if (config.mode !== 'telegram' || !api) throw new Error('Booking delivery unavailable')
     const results = await Promise.allSettled([...config.ownerIds].map(id => api.sendMessage(id, message)))
+    if (results.some(result => result.status === 'rejected')) warnOnce('telegram.delivery_failed')
     if (!results.some(result => result.status === 'fulfilled')) throw new Error('Booking delivery unavailable')
   }
 }

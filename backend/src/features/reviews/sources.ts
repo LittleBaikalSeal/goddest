@@ -1,3 +1,5 @@
+import type { Actor } from '../media/uploads.js'
+import { recordChange } from '../../db/audit.js'
 import { createHash } from 'node:crypto'
 import type { Pool } from 'pg'
 import type { ParsedReview, ReviewSource } from '../../../../shared/reviews.js'
@@ -14,15 +16,20 @@ export async function listSources(pool: Pool) {
   return rows
 }
 
-export async function saveSource(pool: Pool, branchId: string, input: string) {
+export async function saveSource(pool: Pool, branchId: string, input: string, actor: Actor) {
   let location
   try { location = sourceLocation(input) }
   catch { throw new ContentError(422,'VALIDATION_FAILED','Проверьте ссылку на организацию.') }
   const { provider, externalId, url } = location
-  const { rows: [source] } = await pool.query(`INSERT INTO review_sources(provider,organization_key,city_slug,branch_id)
-    SELECT $1,$2,$3,id FROM branches WHERE id=$4 AND status='published' RETURNING id`,
-  [provider, externalId, provider === '2gis' ? new URL(url).pathname.split('/')[1] : null, branchId])
-  if (!source) throw new ContentError(422,'VALIDATION_FAILED','Проверьте филиал.')
+  const source = await transaction(pool,async db=>{
+    const { rows: [row] } = await db.query(`INSERT INTO review_sources(provider,organization_key,city_slug,branch_id)
+      SELECT $1,$2,$3,id FROM branches WHERE id=$4 AND status='published' RETURNING id,revision`,
+    [provider, externalId, provider === '2gis' ? new URL(url).pathname.split('/')[1] : null, branchId])
+    if (!row) throw new ContentError(422,'VALIDATION_FAILED','Проверьте филиал.')
+    await recordChange(db,{...actor,action:'review_sources.create',entity:'review_sources',entityId:row.id,
+      newRevision:row.revision,fields:['provider','branchId']})
+    return row
+  })
   return (await listSources(pool)).find(s => s.id === source.id)
 }
 
@@ -33,7 +40,7 @@ export async function sourceResult(pool: Pool, id: string, fields: Partial<Revie
 }
 
 const hash = (value: string) => createHash('sha256').update(value).digest()
-export function importReviews(pool: Pool, source: ReviewSource, rows: ParsedReview[]) {
+export function importReviews(pool: Pool, source: ReviewSource, rows: ParsedReview[], actor?:Actor) {
   const key = source.provider + '-' + sourceLocation(source.url).externalId
   return transaction(pool, async db => {
     const active = await db.query('SELECT FROM review_sources WHERE id=$1 AND enabled FOR UPDATE', [source.id])
@@ -49,6 +56,8 @@ export function importReviews(pool: Pool, source: ReviewSource, rows: ParsedRevi
         AND content_hash<>$3 AND deleted_at IS NULL`, args)
       if (updated.rowCount) changed++
     }
+    if (actor && (added || changed)) await recordChange(db,{...actor,action:'review_sources.import',
+      entity:'review_sources',entityId:source.id,fields:['reviews']})
     return { added, changed, received: rows.length }
   })
 }

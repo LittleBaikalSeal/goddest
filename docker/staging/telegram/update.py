@@ -30,6 +30,10 @@ PROXY = 'telegram-proxy'
 PHASE = 'setup'
 
 
+def event(name, **counts):
+    print(json.dumps(dict(event='subscription.'+name, **counts)), flush=True)
+
+
 def stage(name):
     global PHASE
     PHASE = name
@@ -164,7 +168,7 @@ def validated(nodes):
             # Give the parallel URL tests a chance to finish before counting.
             time.sleep(12)
             count=wait_ready(cid,True)
-            print(f'compatible={len(nodes)} available={count}',flush=True)
+            event('validated',compatible=len(nodes),available=count)
         finally:
             command('docker','stop','-t','3',cid)
     return configuration(nodes)
@@ -190,7 +194,7 @@ def update(url, data):
     if not changed:
         wait_ready(running())
     if not changed and old_source==url:
-        print('unchanged; no restart')
+        event('unchanged')
         return
     if old and old_source:
         atomic(PREVIOUS,json.dumps(dict(url=old_source,config=json.loads(old))).encode())
@@ -200,31 +204,33 @@ def update(url, data):
         atomic(SOURCE,(url+'\n').encode())
     except BaseException:
         stage('rollback')
+        event('rollback_started')
         if changed and old:
             apply_config(old)
         elif changed:
             command(*COMPOSE,'stop',PROXY)
             LIVE.unlink(missing_ok=True)
-        stage('activation; previous settings retained')
+        event('rolled_back')
+        stage('activation')
         raise
-    print('Telegram TLS verified; applied' if changed else 'source replaced; no restart')
+    event('applied' if changed else 'source_replaced')
 
 
 def main(args):
     os.umask(0o077)
     os.chdir(ROOT)
     require(os.geteuid()==0 and (ROOT/'.staging').is_file())
+    if args == ['--status']:
+        stage('live Telegram TLS')
+        probe(running())
+        event('telegram_available')
+        return
     STATE.mkdir(mode=0o700,exist_ok=True)
     require(STATE.stat().st_uid==0 and STATE.stat().st_mode & 0o077 == 0)
     LIVE.parent.mkdir(exist_ok=True)
     LIVE.parent.chmod(0o755)
     with (STATE/'lock').open('w') as lock:
         fcntl.flock(lock,fcntl.LOCK_EX | fcntl.LOCK_NB)
-        if args == ['--status']:
-            stage('live Telegram TLS')
-            probe(running())
-            print('Telegram TLS verified')
-            return
         if args == ['--rollback']:
             stage('previous settings')
             old=json.loads(PREVIOUS.read_bytes())
@@ -240,8 +246,10 @@ def main(args):
 
 
 if __name__=='__main__':
+    started = time.monotonic()
     try:
         main(sys.argv[1:])
+        event('completed',durationMs=round((time.monotonic()-started)*1000))
     except Exception:
-        print('Telegram update failed at '+PHASE, file=sys.stderr)
+        event('failed',phase=PHASE,durationMs=round((time.monotonic()-started)*1000))
         sys.exit(1)

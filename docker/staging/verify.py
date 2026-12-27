@@ -26,6 +26,9 @@ def verify(name, expected):
 verify('database.dump', data['dump'])
 for sha in {item['sha'] for item in objects}:
     verify(sha, sha)
+if sys.argv[2:] == ['--count']:
+    print(len(objects))
+    sys.exit(0)
 if data['unfinished']:
     print(f"Unfinished objects excluded by the archive format: {len(data['unfinished'])}")
 print(f"Verified database and {len(objects)} object keys")

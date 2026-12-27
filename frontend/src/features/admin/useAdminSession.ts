@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { adminAuthorization, telegram } from './telegram'
 
 type Session =
-  | { mode: 'telegram'; expiresIn: number }
+  | { mode: 'telegram'; expiresIn: number; role: 'owner' | 'admin' }
   | { mode: 'development'; expiresIn: null }
 
 type Access =

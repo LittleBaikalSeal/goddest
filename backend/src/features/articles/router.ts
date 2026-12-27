@@ -5,7 +5,7 @@ import { json, Router, type Request, type Response } from 'express'
 import type { Pool } from 'pg'
 import { z } from 'zod'
 import { ContentError, contentErrors } from '../../content-errors.js'
-import { recordChange } from '../../db/audit.js'
+import { auditState, recordChange } from '../../db/audit.js'
 import { transaction } from '../../db/pool.js'
 import { filter, listArticles, readArticle, requireImage, saveArticle } from './store.js'
 
@@ -47,13 +47,15 @@ export function articlesRouter(pool: Pool | undefined, admin: boolean) {
         if (req.get('If-Match') !== '"' + current.revision + '"')
           throw new ContentError(412, 'STALE_REVISION', 'Публикация уже изменена. Откройте её заново.')
       }
+      const before = create ? undefined : await auditState(db,'articles',id)
       const status = req.method === 'PATCH' ? publication.parse(req.body).status : current?.status
       const pinned = req.method === 'PATCH' ? current.pinned : req.body?.pinned
       if (!remove && pinned && status === 'published') {
         const { rows } = await db.query("SELECT id,revision FROM articles WHERE pinned AND status='published' AND id<>$1 FOR UPDATE",[id])
         for (const old of rows) {
+          const unpinned = await auditState(db,'articles',old.id)
           const updated = await db.query('UPDATE articles SET pinned=false WHERE id=$1 RETURNING revision',[old.id])
-          await recordChange(db, { ...actor, action:'articles.unpin', entity:'articles', entityId:old.id,
+          await recordChange(db, { before:unpinned, ...actor, action:'articles.unpin', entity:'articles', entityId:old.id,
             oldRevision:old.revision,newRevision:updated.rows[0].revision,fields:['pinned'] })
         }
       }
@@ -70,7 +72,7 @@ export function articlesRouter(pool: Pool | undefined, admin: boolean) {
       }
       await syncClips(db,id,previous)
       const row = remove ? null : await readArticle(db, true, id)
-      if (current?.revision !== row?.revision) await recordChange(db, {
+      if (current?.revision !== row?.revision) await recordChange(db, { before,
         ...actor, action: 'articles.' + (create ? 'create' : remove ? 'delete' : req.method === 'PATCH' ? 'status' : 'update'),
         entity: 'articles', entityId: id, oldRevision: current?.revision, newRevision: row?.revision,
         fields: remove ? [] : Object.keys(req.body),

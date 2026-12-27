@@ -5,7 +5,7 @@ import type { Pool, PoolClient } from 'pg'
 import { z } from 'zod'
 import { ContentError, contentErrors } from '../../content-errors.js'
 import { transaction } from '../../db/pool.js'
-import { recordChange } from '../../db/audit.js'
+import { auditState, recordChange } from '../../db/audit.js'
 import { readPrices } from '../prices/read.js'
 import { servicePrice } from '../prices/selection.js'
 import { checkPriceDeletion, priceTables, savePrice, selectionFields } from '../prices/write.js'
@@ -150,6 +150,7 @@ function writeResource(pool: Pool, key: Key) {
         if (req.get('If-Match') !== '"' + current.revision + '"')
           throw new ContentError(412, 'STALE_REVISION', 'Запись уже изменена. Откройте её заново.')
       }
+      const before = create ? undefined : await auditState(db,table,id)
       if (remove) {
         if (key === 'price-items') await checkPriceDeletion(db, id)
         await db.query(`DELETE FROM ${table} WHERE id=$1`, [id])
@@ -166,7 +167,7 @@ function writeResource(pool: Pool, key: Key) {
       }
       const row = remove ? null : (await adminRows(db, key)).find(r => r.id === id)
       if (current?.revision !== row?.revision)
-        await recordChange(db, {
+        await recordChange(db, { before,
           ...user,
           action: table + '.' + (create ? 'create' : remove ? 'delete' : publish ? 'status' : 'update'),
           entity: table,

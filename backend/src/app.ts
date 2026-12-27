@@ -1,3 +1,4 @@
+import { httpLog, lastError } from './http-log.js'
 import { productsRouter } from './features/products/router.js'
 import { equipmentRouter } from './features/equipment/router.js'
 import { articlesRouter } from './features/articles/router.js'
@@ -23,6 +24,7 @@ const defaultFrontendDist = fileURLToPath(new URL('../../frontend/dist/', import
 
 export function createApp(adminConfig: AdminConfig | { mode: 'public' }, frontendDist = defaultFrontendDist, ready: () => Promise<boolean> = async () => false, media?: Media) {
   const app = express()
+  app.use(httpLog())
   const staging = process.env.DEPLOYMENT === 'staging'
   if (staging) app.set('trust proxy', 1)
 
@@ -69,5 +71,6 @@ export function createApp(adminConfig: AdminConfig | { mode: 'public' }, fronten
       res.sendFile(join(frontendDist, 'index.html'))
     })
   }
+  app.use(lastError)
   return app
 }

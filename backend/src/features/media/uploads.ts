@@ -1,3 +1,5 @@
+import { log, elapsed } from '../../logger.js'
+import { failureCode } from './failure.js'
 import type { Readable } from 'node:stream'
 import { createHash, randomUUID } from 'node:crypto'
 import { join } from 'node:path'
@@ -33,46 +35,63 @@ export async function uploadStream(media: Media, stream: Readable, actor: Actor,
     throw new MediaError(422,'VALIDATION_FAILED','Проверьте назначение видео.')
   }
   const video = purpose === 'video' || purpose === 'review-video'
-  if (video) await requireVideoSpace(media.tmpDir)
   const id = randomUUID()
   const key = 'originals/' + id + '/source'
   const { pool, storage, bucket } = media
-  return withTemp(media.tmpDir, async dir => {
-    const path = join(dir, 'source')
-    const limit = purpose === 'review-video' ? reviewLimits.videoBytes : video ? maxVideoBytes : maxImageBytes
-    const { bytes, sha } = await receive(stream, path, limit, length)
-    const image = video ? null : await renderImage(path, purpose)
-    const info = image ?? await inspectVideo(path)
-    const variants = (image?.variants ?? []).map(({ data, profile, info }) => ({
-      data, profile, info, key: 'variants/' + id + '/' + profile + '/1.webp',
-      sha: createHash('sha256').update(data).digest(),
-    }))
-    // Even a lost COMMIT acknowledgement can mean success. Only the delayed GC
-    // may remove unregistered objects, after looking them up in PostgreSQL.
-    await storage.fPutObject(bucket, key, path, { 'Content-Type': info.mime })
-    for (const variant of variants) {
-      await storage.putObject(bucket, variant.key, variant.data, variant.data.length, { 'Content-Type': 'image/webp' })
-    }
-    const state = video ? 'processing' : 'ready'
-    const revision = await transaction(pool, async client => {
-      const result = await client.query(`INSERT INTO media_assets
-        (id,kind,state,requested_profiles,object_key,original_name,mime,bytes,sha256,width,height,duration_ms,uploader_id,video_editor,next_attempt_at)
-        VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,CASE WHEN $3='processing' THEN now() END)
-        RETURNING revision`, [id, video ? 'video' : 'image', state, video ? ['playback'] : variants.map(v => v.profile),
-        key, fileName, info.mime, bytes, sha, info.width, info.height, 'duration' in info ? info.duration : null, actor.telegramId, video ? editor : null])
-      for (const v of variants) {
-        await client.query(`INSERT INTO media_variants(asset_id,profile,recipe,object_key,mime,bytes,sha256,width,height)
-          VALUES ($1,$2,1,$3,'image/webp',$4,$5,$6,$7)`, [id, v.profile, v.key, v.data.length, v.sha, v.info.width, v.info.height])
+  const start = performance.now()
+  const fields = { requestId:actor.requestId, assetId:id, kind:video ? 'video' : 'image' }
+  let stage: Parameters<typeof failureCode>[1] = 'UNKNOWN'
+  let size: number | undefined
+  log('info','media.upload_started',{...fields,bytes:length ? Number(length) : undefined})
+  try {
+    if (video) await requireVideoSpace(media.tmpDir)
+    return await withTemp(media.tmpDir, async dir => {
+      const path = join(dir, 'source')
+      const limit = purpose === 'review-video' ? reviewLimits.videoBytes : video ? maxVideoBytes : maxImageBytes
+      const { bytes, sha } = await receive(stream, path, limit, length)
+      size = bytes
+      stage = 'FORMAT'
+      const image = video ? null : await renderImage(path, purpose)
+      const info = image ?? await inspectVideo(path)
+      const variants = (image?.variants ?? []).map(({ data, profile, info }) => ({
+        data, profile, info, key: 'variants/' + id + '/' + profile + '/1.webp',
+        sha: createHash('sha256').update(data).digest(),
+      }))
+      // Even a lost COMMIT acknowledgement can mean success. Only the delayed GC
+      // may remove unregistered objects, after looking them up in PostgreSQL.
+      stage = 'STORAGE'
+      await storage.fPutObject(bucket, key, path, { 'Content-Type': info.mime })
+      for (const variant of variants) {
+        await storage.putObject(bucket, variant.key, variant.data, variant.data.length, { 'Content-Type': 'image/webp' })
       }
-      const revision = result.rows[0].revision
-      await recordChange(client, { ...actor, action: 'media.upload', entity: 'media', entityId: id,
-        newRevision: revision, fields: ['kind', 'state', 'bytes'] })
-      return revision
+      const state = video ? 'processing' : 'ready'
+      stage = 'DATABASE'
+      const revision = await transaction(pool, async client => {
+        const result = await client.query(`INSERT INTO media_assets
+          (id,kind,state,requested_profiles,object_key,original_name,mime,bytes,sha256,width,height,duration_ms,uploader_id,video_editor,next_attempt_at)
+          VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,CASE WHEN $3='processing' THEN now() END)
+          RETURNING revision`, [id, video ? 'video' : 'image', state, video ? ['playback'] : variants.map(v => v.profile),
+          key, fileName, info.mime, bytes, sha, info.width, info.height, 'duration' in info ? info.duration : null, actor.telegramId, video ? editor : null])
+        for (const v of variants) {
+          await client.query(`INSERT INTO media_variants(asset_id,profile,recipe,object_key,mime,bytes,sha256,width,height)
+            VALUES ($1,$2,1,$3,'image/webp',$4,$5,$6,$7)`, [id, v.profile, v.key, v.data.length, v.sha, v.info.width, v.info.height])
+        }
+        const revision = result.rows[0].revision
+        await recordChange(client, { ...actor, action: 'media.upload', entity: 'media', entityId: id,
+          newRevision: revision, fields: ['kind', 'state', 'bytes'] })
+        return revision
+      })
+      log('info','media.uploaded',{...fields,mime:info.mime,bytes,durationMs:elapsed(start)})
+      if (video) log('info','video.queued',fields)
+      const preview = variants.find(v => v.profile === 'work-preview')
+      return { assetId: id, state, revision, bytes, width: info.width, height: info.height,
+        ...(purpose === 'work' && preview && { preview: { width: preview.info.width, height: preview.info.height } }) }
     })
-    const preview = variants.find(v => v.profile === 'work-preview')
-    return { assetId: id, state, revision, bytes, width: info.width, height: info.height,
-      ...(purpose === 'work' && preview && { preview: { width: preview.info.width, height: preview.info.height } }) }
-  })
+  } catch (error) {
+    log(error instanceof MediaError && error.status < 500 ? 'warn' : 'error','media.upload_failed',
+      {...fields,bytes:size,code:failureCode(error,stage),durationMs:elapsed(start)})
+    throw error
+  }
 }
 
 export const missing = () => new MediaError(404, 'NOT_FOUND', 'Файл не найден.')

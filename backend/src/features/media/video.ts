@@ -8,7 +8,8 @@ import { promisify } from 'node:util'
 import { transaction } from '../../db/pool.js'
 import { schemaReady } from '../../db/schema.js'
 import { recordChange } from '../../db/audit.js'
-import { logger } from '../../logger.js'
+import { failureCode } from './failure.js'
+import { log, elapsed, requestContext } from '../../logger.js'
 import { maxVideoBytes, MediaError, receive, withTemp, type Media } from './files.js'
 
 const exec = promisify(execFile)
@@ -38,7 +39,9 @@ export async function inspectVideo(file: string, signal?: AbortSignal) {
       mime: brand === 'qt' ? 'video/quicktime' : 'video/mp4' }
   } catch (error) {
     if ((error as NodeJS.ErrnoException).code === 'ENOENT' || signal?.aborted) throw error
-    throw new MediaError(415, 'INVALID_MEDIA', 'Нужно видео MP4/MOV до 10 минут и 3840×2160.')
+    const invalid = new MediaError(415, 'INVALID_MEDIA', 'Нужно видео MP4/MOV до 10 минут и 3840×2160.')
+    invalid.failure = failureCode(error,'FORMAT')
+    throw invalid
   }
 }
 
@@ -50,15 +53,17 @@ export async function requireVideoSpace(path: string) {
   }
 }
 
-async function convert(media: Media, id: string, source: string, sha: Buffer, signal: AbortSignal) {
+async function convert(media: Media, id: string, source: string, sha: Buffer, signal: AbortSignal, stage:(value:'STORAGE'|'FFMPEG')=>void) {
   await requireVideoSpace(media.tmpDir)
   const { storage, bucket } = media
   return withTemp(media.tmpDir, async dir => {
     const file = join(dir, 'source')
     const output = join(dir, 'playback.mp4')
+    stage('STORAGE')
     const stream = await storage.getObject(bucket, source)
     const received = await receive(stream, file, maxVideoBytes).finally(() => stream.destroy())
     if (!received.sha.equals(sha)) throw new Error('Source checksum mismatch')
+    stage('FFMPEG')
     const scale = "scale=w='min(iw,if(gt(iw,ih),1920,1080))':h='min(ih,if(gt(iw,ih),1080,1920))':force_original_aspect_ratio=decrease:force_divisible_by=2"
     signal.throwIfAborted()
     await exec('ffmpeg', ['-nostdin', '-xerror', ...input, '-threads', '2', '-i', file,
@@ -74,6 +79,7 @@ async function convert(media: Media, id: string, source: string, sha: Buffer, si
     for await (const chunk of createReadStream(output)) hash.update(chunk)
     const key = 'variants/' + id + '/playback/1.mp4'
     signal.throwIfAborted()
+    stage('STORAGE')
     await storage.fPutObject(bucket, key, output, { 'Content-Type': 'video/mp4' })
     return { ...info, bytes, key, sha: hash.digest() }
   })
@@ -96,9 +102,10 @@ export async function processVideo(media: Media, signal: AbortSignal) {
       WHERE id=(SELECT id FROM media_assets
         WHERE state='processing' AND kind='video' AND requested_profiles=ARRAY['playback']
           AND upload_expires_at IS NULL AND next_attempt_at<=now() ORDER BY next_attempt_at,id LIMIT 1 FOR UPDATE)
-      RETURNING id,revision,object_key,sha256`)
+      RETURNING id,revision,object_key,sha256,attempts,bytes,mime`)
     if (!job) return
-    return await processJob(worker, media, job, AbortSignal.any([signal,controller.signal]))
+    return await requestContext.run(randomUUID(), () =>
+      processJob(worker, media, job, AbortSignal.any([signal,controller.signal])))
   } finally {
     worker.off('error', cancel)
     try { if (acquired) await worker.query('SELECT pg_advisory_unlock(81020,13)') }
@@ -107,13 +114,18 @@ export async function processVideo(media: Media, signal: AbortSignal) {
   }
 }
 
-async function processJob(worker: PoolClient, media: Media, job: { id: string; revision: string; object_key: string; sha256: Buffer }, signal: AbortSignal) {
+async function processJob(worker: PoolClient, media: Media, job: { id: string; revision: string; object_key: string; sha256: Buffer; attempts:number; bytes:string; mime:string }, signal: AbortSignal) {
   const { id, revision } = job
-  const audit = { actor: 'system' as const, requestId: randomUUID(), entity: 'media', entityId: id,
+  const audit = { actor: 'system' as const, requestId: requestContext.getStore()!, entity: 'media', entityId: id,
     oldRevision: revision, fields: ['state'] }
+  const start = performance.now()
+  const fields = {assetId:id,attempt:job.attempts+1}
+  let stage: Parameters<typeof failureCode>[1] = 'UNKNOWN'
+  log('info','video.started',{...fields,bytes:Number(job.bytes),mime:job.mime})
   try {
-    const video = await convert(media, id, job.object_key, job.sha256, signal)
-    await transaction(worker, async client => {
+    const video = await convert(media,id,job.object_key,job.sha256,signal,value=>{ stage=value })
+    stage = 'DATABASE'
+    const completed = await transaction(worker, async client => {
       const row = await client.query("SELECT FROM media_assets WHERE id=$1 AND revision=$2 AND state='processing' FOR UPDATE", [id, revision])
       if (!row.rowCount) return
       await client.query(`INSERT INTO media_variants(asset_id,profile,recipe,object_key,mime,bytes,sha256,width,height,duration_ms)
@@ -121,11 +133,13 @@ async function processJob(worker: PoolClient, media: Media, job: { id: string; r
       [id, video.key, video.bytes, video.sha, video.width, video.height, video.duration])
       const result = await client.query(`UPDATE media_assets SET state='ready',worker_pid=NULL,error_code=NULL WHERE id=$1 RETURNING revision`, [id])
       await recordChange(client, { ...audit, action: 'media.ready', newRevision: result.rows[0].revision })
+      return true
     })
+    log('info',completed ? 'video.completed' : 'video.interrupted',{...fields,bytes:video.bytes,durationMs:elapsed(start)})
   } catch (error) {
-    if (signal.aborted) return
-    logger.error({ id }, 'Ошибка обработки видео')
-    await transaction(worker, async client => {
+    const details = {...fields,code:failureCode(error,stage),durationMs:elapsed(start)}
+    if (signal.aborted) { log('warn','video.interrupted',details); return }
+    const state = await transaction(worker, async client => {
       const result = await client.query(`UPDATE media_assets SET attempts=attempts+1,worker_pid=NULL,
         state=CASE WHEN attempts>=2 THEN 'failed' ELSE state END,
         next_attempt_at=now()+interval '5 minutes',error_code=$3
@@ -133,7 +147,11 @@ async function processJob(worker: PoolClient, media: Media, job: { id: string; r
       if (result.rows[0]?.state === 'failed') {
         await recordChange(client, { ...audit, action: 'media.failed', newRevision: result.rows[0].revision })
       }
+      return result.rows[0]?.state
     })
+    if (state === 'failed') log('error','video.failed',details)
+    else if (state === 'processing') log('warn','video.retry',{...details,retryMs:300000})
+    else log('warn','video.interrupted',details)
   }
   return true
 }

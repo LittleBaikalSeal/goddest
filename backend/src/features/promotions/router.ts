@@ -3,7 +3,7 @@ import { json, Router, type Request, type Response } from 'express'
 import type { Pool } from 'pg'
 import { z } from 'zod'
 import { ContentError, contentErrors } from '../../content-errors.js'
-import { recordChange } from '../../db/audit.js'
+import { auditState, recordChange } from '../../db/audit.js'
 import { saveOrder } from '../../db/order.js'
 import { transaction } from '../../db/pool.js'
 import { checkPublication, readPromotions, savePromotion } from './store.js'
@@ -46,6 +46,7 @@ export function promotionsRouter(pool: Pool | undefined, admin: boolean) {
         if (req.get('If-Match') !== '"' + current.revision + '"')
           throw new ContentError(412, 'STALE_REVISION', 'Акция уже изменена. Откройте её заново.')
       }
+      const before = create ? undefined : await auditState(db,'promotions',id)
       if (remove) await db.query('DELETE FROM promotions WHERE id=$1', [id])
       else if (req.method === 'PATCH') {
         const { status } = publication.parse(req.body)
@@ -56,7 +57,7 @@ export function promotionsRouter(pool: Pool | undefined, admin: boolean) {
         await savePromotion(db, id, req.body, current, actor.telegramId)
       }
       const row = remove ? null : (await readPromotions(db, true, id))[0]
-      if (current?.revision !== row?.revision) await recordChange(db, {
+      if (current?.revision !== row?.revision) await recordChange(db, { before,
         ...actor, action: 'promotions.' + (create ? 'create' : remove ? 'delete' : req.method === 'PATCH' ? 'status' : 'update'),
         entity: 'promotions', entityId: id, oldRevision: current?.revision, newRevision: row?.revision,
         fields: remove ? [] : Object.keys(req.body),

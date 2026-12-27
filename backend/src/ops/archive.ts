@@ -3,6 +3,7 @@ import { createHash } from 'node:crypto'
 import { createReadStream } from 'node:fs'
 import { join } from 'node:path'
 import { promisify } from 'node:util'
+import { observedStorage } from '../dependencies.js'
 import { Client } from 'minio'
 import type { Client as PgClient } from 'pg'
 import { z } from 'zod'
@@ -33,7 +34,7 @@ export async function inventory(client: PgClient) {
 }
 const { bucket: name, ...options } = storageConfig(process.env)
 export const bucket = name
-export const storage = new Client(options)
+export const storage = observedStorage(new Client(options))
 export const dump = join(directory, 'database.dump')
 
 export async function checkPostgresVersion(client: PgClient) {

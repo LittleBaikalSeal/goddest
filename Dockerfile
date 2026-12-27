@@ -23,6 +23,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends chromium ffmpeg
 RUN install -d -m 0700 -o node -g node /srv/media-tmp
 COPY --from=backend /srv/backend/node_modules ./node_modules
 COPY --from=backend /srv/backend/dist ./dist
+COPY --from=frontend /srv/frontend/src/features/admin/help/pages/history.md ./dist/history.md
 COPY --from=backend /srv/backend/package.json ./
 COPY --from=backend /srv/backend/migrations ./migrations
 COPY --from=backend /srv/shared /srv/shared

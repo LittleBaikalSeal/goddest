@@ -1,3 +1,4 @@
+import { staffName } from '../../db/history.js'
 import { createHmac, timingSafeEqual } from 'node:crypto'
 import type { AdminConfig } from './config.js'
 
@@ -19,7 +20,7 @@ function createVerifier(config: AdminConfig) {
 
   const secret = createHmac('sha256', 'WebAppData').update(config.botToken).digest()
 
-  return (header?: string, now = Math.floor(Date.now() / 1000)): Authorization => {
+  return (header?: string, now = Math.floor(Date.now() / 1000), onName?:(name:string)=>void): Authorization => {
     if (!header?.startsWith('tma ') || header.length > 8192) return unauthorized
 
     const fields = new Map<string, string>()
@@ -45,15 +46,17 @@ function createVerifier(config: AdminConfig) {
     const expiresIn = timestamp + maxAgeSeconds - now
     if (expiresIn <= 0) return { ok: false, code: 'EXPIRED' }
 
-    let user: { id?: unknown } | null
+    let user: { id?: unknown; first_name?:unknown; last_name?:unknown } | null
     try {
       user = JSON.parse(fields.get('user') ?? 'null')
     } catch {
       return unauthorized
     }
-    const id = user?.id
+    if (!user) return unauthorized
+    const id = user.id
     if (typeof id !== 'number' || !Number.isSafeInteger(id) || id <= 0) return unauthorized
 
+    onName?.(staffName(user))
     return { ok: true, mode: 'telegram', expiresIn, telegramId: id }
   }
 }
@@ -62,8 +65,8 @@ type Lookup = (id: number, issued: number) => Promise<'owner' | 'admin' | null>
 
 export function createAdminAuthorizer(config: AdminConfig, lookup: Lookup) {
   const verify = createVerifier(config)
-  return async (header?: string, now = Math.floor(Date.now() / 1000)) => {
-    const identity = verify(header, now)
+  return async (header?: string, now = Math.floor(Date.now() / 1000), onName?:(name:string)=>void) => {
+    const identity = verify(header, now, onName)
     if (!identity.ok || identity.mode === 'development') return identity
     const role = await lookup(identity.telegramId, now + identity.expiresIn - maxAgeSeconds)
     if (!role) return { ok: false, code: 'FORBIDDEN' } as const

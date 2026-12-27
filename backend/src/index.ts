@@ -1,7 +1,9 @@
 import 'dotenv/config'
+import './process-errors.js'
 import { config as loadEnv } from 'dotenv'
 import { prepareTemp } from './features/media/files.js'
 import { processVideo } from './features/media/video.js'
+import { observedStorage } from './dependencies.js'
 import { Client } from 'minio'
 import { once } from 'node:events'
 import { createApp } from './app.js'
@@ -11,7 +13,7 @@ import { readAdminConfig } from './features/admin/config.js'
 import { collectMedia, collectOrphans } from './features/media/cleanup.js'
 import { startReviewImports } from './features/reviews/importer.js'
 import { createBot } from './features/telegram/bot.js'
-import { logger } from './logger.js'
+import { log, version } from './logger.js'
 import { createReadiness } from './readiness.js'
 
 const { NODE_ENV, PGHOST, DATABASE_URL, DATABASE_URL_FILE, MINIO_ENDPOINT } = process.env
@@ -25,7 +27,7 @@ if (staging && (NODE_ENV !== 'production' || config.mode !== 'telegram' || !conf
   throw new Error('Staging requires production, Telegram, HTTPS and storage')
 }
 const pool = infrastructure ? createPool(infrastructure.database) : null
-const storage = infrastructure ? new Client(infrastructure.storage) : null
+const storage = infrastructure ? observedStorage(new Client(infrastructure.storage)) : null
 const readiness = pool && infrastructure ? createReadiness(pool, infrastructure.storage) : null
 const media = pool && storage && infrastructure
   ? { pool, storage, bucket: infrastructure.storage.bucket, tmpDir: infrastructure.media.tmpDir, onVideoQueued: nextVideo } : undefined
@@ -40,12 +42,12 @@ function cleanup() {
   cleaning ??= Promise.allSettled([
     media && collectMedia(media.pool, media.storage, media.bucket).then(() => collectOrphans(media)),
   ]).then(results => {
-    if (results.some(result => result.status === 'rejected')) logger.error('Ошибка очистки временных медиа')
+    if (results.some(result => result.status === 'rejected')) log('error','media.cleanup_failed')
   }).finally(() => { cleaning = undefined })
 }
 let interval: NodeJS.Timeout | undefined
 if (staging || infrastructure?.media.pauseCleanup) {
-  logger.warn('Автоочистка медиа приостановлена')
+  log('warn','media.cleanup_paused')
 } else if (media) {
   cleanup()
   interval = setInterval(cleanup, 3_600_000).unref()
@@ -64,7 +66,7 @@ function nextVideo() {
       const processed = await processVideo(media, controller.signal)
       if (!processed && !videoRequested) break
     } while (!stopping)
-  })().catch(() => logger.error('Не удалось проверить очередь видео'))
+  })().catch(() => log('error','video.queue_failed'))
     .finally(() => { processing = undefined })
 }
 nextVideo()
@@ -72,9 +74,9 @@ const videos = setInterval(nextVideo, 15_000).unref()
 const server = app.listen(port, config.mode === 'telegram' ? host : '127.0.0.1')
 server.requestTimeout = 15 * 60 * 1000
 await once(server, 'listening')
-logger.info({ port, mode: config.mode }, 'Express запущен')
-if (!pool) logger.warn('Инфраструктура не настроена, /ready вернёт 503')
-if (config.mode === 'telegram' && !config.miniAppUrl) logger.warn('Не задан MINI_APP_URL')
+log('info','app.started',{port,mode:config.mode,version})
+if (!pool) log('warn','app.unconfigured')
+if (config.mode === 'telegram' && !config.miniAppUrl) log('warn','telegram.unconfigured')
 
 const stopImports = pool && !staging ? startReviewImports(pool) : () => {}
 
@@ -85,17 +87,18 @@ async function shutdown() {
   clearInterval(videos)
   controller.abort()
   const deadline = setTimeout(() => {
-    logger.error('Истекло время завершения процесса')
+    log('error','app.shutdown_timeout')
     process.exit(1)
   }, 30_000).unref()
   try {
     const drained = new Promise<void>(resolve => server.close(() => resolve()))
     await Promise.all([drained, bot?.isRunning() ? bot.stop() : undefined, cleaning, processing, stopImports()])
+    if (bot) log('info','telegram.stopped')
     readiness?.close()
     await pool?.end()
-    logger.info('Процесс остановлен')
+    log('info','app.stopped')
   } catch {
-    logger.error('Ошибка завершения процесса')
+    log('error','app.shutdown_failed')
     process.exitCode = 1
   } finally {
     clearTimeout(deadline)
@@ -103,9 +106,9 @@ async function shutdown() {
 }
 process.once('SIGTERM', shutdown)
 process.once('SIGINT', shutdown)
-void bot?.start({ onStart: () => { logger.info('Telegram polling запущен') } }).catch(() => {
+void bot?.start({ onStart: () => { log('info','telegram.started') } }).catch(() => {
   if (!stopping) {
-    logger.error('Ошибка запуска Telegram-бота')
+    log('error','telegram.failed')
     process.exitCode = 1
     void shutdown()
   }

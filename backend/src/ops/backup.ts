@@ -1,11 +1,15 @@
+import '../process-errors.js'
+import { log, elapsed } from '../logger.js'
 import { createReadStream } from 'node:fs'
-import { mkdir, rename, writeFile } from 'node:fs/promises'
+import { mkdir, rename, writeFile, stat, readdir } from 'node:fs/promises'
 import { join } from 'node:path'
 import { Client } from 'pg'
 import { databaseConfig } from '../config.js'
 import { bucket, checksum, checkPostgresVersion, inventory, directory, dump, manifest, postgres, storage, verify } from './archive.js'
 
 process.umask(0o077)
+const start = performance.now()
+log('info','backup.started')
 const db = databaseConfig(process.env, 'backup')
 const client = new Client(db)
 await client.connect()
@@ -30,7 +34,9 @@ try {
   const temp = join(directory, 'manifest.tmp')
   await writeFile(temp, JSON.stringify(data))
   await rename(temp, join(directory, 'manifest.json'))
-  console.log('Backup verified:', data.objects.length, 'objects, unfinished:', data.unfinished.length)
+  let bytes = 0
+  for (const file of await readdir(directory)) bytes += (await stat(join(directory,file))).size
+  log('info','backup.verified',{objects:data.objects.length,unfinished:data.unfinished.length,bytes,durationMs:elapsed(start)})
 } finally {
   await client.end()
 }

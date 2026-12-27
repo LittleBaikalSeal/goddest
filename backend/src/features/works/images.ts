@@ -1,3 +1,4 @@
+import { log } from '../../logger.js'
 import { randomUUID } from 'node:crypto'
 import { link, mkdir, rename, rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
@@ -47,6 +48,6 @@ export async function prepareImage(directory: string, buffer: Buffer, original?:
   return asset
 }
 
-export function logCleanupError(error: unknown) {
-  console.error('Ошибка очистки файлов работ:', (error as NodeJS.ErrnoException)?.code ?? 'UNKNOWN')
+export function logCleanupError() {
+  log('error','media.cleanup_failed')
 }

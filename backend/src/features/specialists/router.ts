@@ -5,7 +5,7 @@ import type { Pool } from 'pg'
 import { z } from 'zod'
 import { ContentError, contentErrors } from '../../content-errors.js'
 import { transaction } from '../../db/pool.js'
-import { recordChange } from '../../db/audit.js'
+import { auditState, recordChange } from '../../db/audit.js'
 import { filters, person, readPeople, readTags, requirePortrait, savePerson, status, tag } from './store.js'
 
 const missing = () => new ContentError(404,'NOT_FOUND','Запись не найдена.')
@@ -57,6 +57,7 @@ export function specialistRouter(pool: Pool | undefined, admin: boolean) {
           if (match !== '"'+current.revision+'"') throw new ContentError(412,'STALE_REVISION',
             'Запись уже изменена. Откройте её заново.',{ currentRevision:current.revision })
         }
+        const before = create ? undefined : await auditState(db,entity,id)
         if (remove) {
           await db.query(`DELETE FROM ${table} WHERE id=$1`,[id])
           if (current.video_id === id) await releaseVideo(db,id)
@@ -74,7 +75,7 @@ export function specialistRouter(pool: Pool | undefined, admin: boolean) {
             : 'UPDATE specializations SET title=$2,position=$3 WHERE id=$1',[id,data.title,data.position])
         }
         const row = remove ? null : (await read(db,true,id))[0]
-        if (current?.revision !== row?.revision) await recordChange(db,{
+        if (current?.revision !== row?.revision) await recordChange(db,{ before,
           actor:mode,telegramId:telegramId?.toString(),requestId:res.locals.requestId,
           action:entity+'.'+(create?'create':remove?'delete':publish?'status':'update'),entity,entityId:id,
           oldRevision:current?.revision,newRevision:row?.revision,fields:remove ? [] : Object.keys(req.body),

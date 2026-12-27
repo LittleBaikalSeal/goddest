@@ -1,3 +1,5 @@
+import type { Actor } from '../media/uploads.js'
+import { log } from '../../logger.js'
 import { chromium } from 'playwright'
 import type { ReviewSource } from '../../../../shared/reviews.js'
 import { importReviews, listSources, sourceResult } from './sources.js'
@@ -5,7 +7,7 @@ import type { Pool } from 'pg'
 import { ContentError } from '../../content-errors.js'
 import { parseReviews, sourceLocation } from './parser.js'
 let busy = false
-export async function importSource(pool: Pool, id: string) {
+export async function importSource(pool: Pool, id: string, actor?:Actor) {
   if (busy) throw new ContentError(409,'BUSY','Импорт уже идёт. Дождитесь его завершения.')
   busy = true
   try {
@@ -13,7 +15,7 @@ export async function importSource(pool: Pool, id: string) {
     if (!source || !source.enabled) throw new ContentError(404,'NOT_FOUND','Источник не найден или выключен.')
     if (source.lastAttempt && Date.now() - Date.parse(source.lastAttempt) < 60_000) throw new ContentError(429,'BUSY','Повторный импорт доступен через минуту.')
     await sourceResult(pool, id, { lastAttempt: new Date().toISOString(), error: '' })
-    const result = await importReviews(pool, source, await fetchReviews(source))
+    const result = await importReviews(pool, source, await fetchReviews(source), actor)
     await sourceResult(pool, id, { lastSuccess: new Date().toISOString(), error: '', imported: result.received })
     return result
   } catch (error) {
@@ -57,11 +59,11 @@ export function startReviewImports(pool: Pool, hours = Number(process.env.REVIEW
     for (const source of await listSources(pool)) {
       if (stopped) return
       if (!source.enabled) continue
-      await importSource(pool, source.id).catch(error => console.warn(`Reviews ${source.id}:`, error instanceof Error ? error.message : 'import failed'))
+      await importSource(pool, source.id).catch(() => log('warn','reviews.import_failed'))
     }
   }
   const timer = setInterval(() => {
-    active ??= run().catch(() => console.error('Ошибка импорта отзывов')).finally(() => { active = undefined })
+    active ??= run().catch(() => log('error','reviews.import_failed')).finally(() => { active = undefined })
   }, Math.max(1, hours) * 3_600_000)
   timer.unref()
   return () => { stopped = true; clearInterval(timer); return active }

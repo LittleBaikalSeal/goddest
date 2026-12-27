@@ -1,3 +1,5 @@
+import './process-errors.js'
+import { observedStorage } from './dependencies.js'
 import { Client } from 'minio'
 import { createApp } from './app.js'
 import { runtimeConfig } from './config.js'
@@ -12,7 +14,7 @@ if (!infrastructure || process.env.NODE_ENV !== 'production' || process.env.ADMI
 const pool = createPool({ ...infrastructure.database, options: '-c default_transaction_read_only=on' })
 const readiness = createReadiness(pool, infrastructure.storage)
 const media = {
-  pool, storage: new Client(infrastructure.storage),
+  pool, storage: observedStorage(new Client(infrastructure.storage)),
   bucket: infrastructure.storage.bucket, tmpDir: infrastructure.media.tmpDir,
 }
 const server = createApp({ mode: 'public' }, undefined, readiness.check, media).listen(port, host)
