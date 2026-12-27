@@ -1,9 +1,11 @@
 """One bounded sample. Docker metadata excludes environment, mounts, commands and health logs."""
+from datetime import datetime
 import fcntl
 import json
 import os
 from pathlib import Path
 import re
+import signal
 import socket
 import ssl
 import subprocess
@@ -20,10 +22,10 @@ import update as telegram
 QUEUE = (HERE/'queue.sql').read_text()
 PROJECT = 'goddess-staging'
 FORMAT = ('{{.Id}} {{index .Config.Labels "com.docker.compose.service"}} {{.RestartCount}} '
-          '{{.State.Running}} {{with index .State "Health"}}{{.Status}}{{else}}none{{end}} {{.State.Pid}}')
+          '{{.State.Running}} {{with index .State "Health"}}{{.Status}}{{else}}none{{end}} {{.State.Pid}} {{.Created}}')
 
 
-def call(*args,timeout=5):
+def call(*args,timeout=2):
     return telegram.command(*args,timeout=timeout).decode()
 
 
@@ -34,22 +36,29 @@ def attempt(fn, fallback=None):
         return fallback
 
 
+def created_at(value):
+    # Docker uses RFC3339 with nanoseconds. Python 3.10 needs an explicit UTC
+    # offset and only accepts a subset of fractional second lengths.
+    stamp = datetime.fromisoformat(re.sub(r'\.\d+(?=Z|[+-])','',value).replace('Z','+00:00'))
+    return int(stamp.timestamp()) if stamp.tzinfo else None
+
+
 def containers():
     ids = call('docker','ps','-aq','--filter','label=com.docker.compose.project='+PROJECT).split()
     if not ids:
         return {}
     result = {}
     for line in call('docker','inspect','--format',FORMAT,*ids).splitlines():
-        cid,name,count,running,health,pid = line.split()
+        cid,name,count,running,health,pid,created = line.split()
         if name in SERVICES and (name not in result or running=='true'):
             result[name] = dict(id=cid,restarts=int(count),running=running=='true',
-                                healthy=health=='healthy',pid=int(pid))
+                                healthy=health=='healthy',pid=int(pid),created=attempt(lambda:created_at(created)))
     return result
 
 
 def postgres(cid, query):
     return call('docker','exec','-e','PGOPTIONS=-c default_transaction_read_only=on -c statement_timeout=3000',
-                cid,'psql','-XAt','-v','ON_ERROR_STOP=1','-U','postgres','-d','goddess','-c',query)
+                cid,'psql','-XAt','-v','ON_ERROR_STOP=1','-U','postgres','-d','goddess','-c',query,timeout=5)
 
 
 def http(pid, url):
@@ -58,9 +67,24 @@ def http(pid, url):
 
 
 def certificate(host, now):
-    with socket.create_connection((host,443),timeout=4) as raw:
-        with ssl.create_default_context().wrap_socket(raw,server_hostname=host) as sock:
-            return (ssl.cert_time_to_seconds(sock.getpeercert()['notAfter'])-now)/3600
+    # The socket timeout alone does not bound DNS or multiple address attempts.
+    # create_connection catches OSError (including TimeoutError) and retries.
+    class DeadlineReached(Exception):
+        pass
+
+    def expired(_signum,_frame):
+        raise DeadlineReached()
+    previous = signal.signal(signal.SIGALRM,expired)
+    try:
+        signal.alarm(8)
+        with socket.create_connection((host,443),timeout=4) as raw:
+            with ssl.create_default_context().wrap_socket(raw,server_hostname=host) as sock:
+                return (ssl.cert_time_to_seconds(sock.getpeercert()['notAfter'])-now)/3600
+    except DeadlineReached:
+        raise TimeoutError() from None
+    finally:
+        signal.alarm(0)
+        signal.signal(signal.SIGALRM,previous)
 
 
 def maintenance():
@@ -139,7 +163,7 @@ def send(uid, text, proxy_id):
         config = 'url = "https://api.telegram.org/bot'+token+'/sendMessage"\ndata = '+json.dumps(body,ensure_ascii=False)+'\n'
         result = subprocess.run([*telegram.namespace(proxy_id),'--noproxy','','--socks5-hostname',
                                  telegram.BRIDGE+':1080','-H','Content-Type: application/json','--config','-'],
-                                input=config.encode(),stdout=subprocess.PIPE,stderr=subprocess.DEVNULL,timeout=13,check=True)
+                                input=config.encode(),stdout=subprocess.PIPE,stderr=subprocess.DEVNULL,timeout=11,check=True)
         return json.loads(result.stdout).get('ok') is True
     except (OSError,StopIteration,ValueError,AttributeError,subprocess.SubprocessError):
         return False

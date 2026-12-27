@@ -117,7 +117,7 @@
 @media (width < 960px) {
   .hero {
     min-height: 750px;
-    padding: var(--spacing-figma-x0) calc((100% - var(--home-width)) / 2) var(--spacing-figma-xl);
+    padding: calc(var(--spacing-figma-x0) + var(--mobile-header-height)) calc((100% - var(--home-width)) / 2) var(--spacing-figma-xl);
     border-radius: 0 0 var(--radius-figma-2xl) var(--radius-figma-2xl);
   }
 

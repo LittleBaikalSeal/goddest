@@ -105,7 +105,8 @@ def sandbox(path, check=False):
 
 
 def namespace(cid):
-    pid = command('docker','inspect','--format','{{.State.Pid}}',cid).decode()
+    # The monitor revalidates the namespace for the probe and each recipient.
+    pid = command('docker','inspect','--format','{{.State.Pid}}',cid,timeout=2).decode()
     require(pid.isdecimal() and int(pid)>1)
     return ['nsenter','-t',pid,'-n','curl','-q','--silent','--max-time','10']
 

@@ -3,7 +3,8 @@ BEGIN;
 DO $$
 BEGIN
   IF current_database() <> 'demo_export' OR
-     (SELECT coalesce(max(name),'') FROM pgmigrations) NOT IN ('1797465625000-article-clips','1797465626000-telegram-access','1797465627000-video-editors') THEN
+     (SELECT coalesce(max(name),'') FROM pgmigrations) NOT IN ('1797465625000-article-clips','1797465626000-telegram-access','1797465627000-video-editors',
+      '1797465628000-employee-history') THEN
     RAISE EXCEPTION 'Unexpected export database or schema';
   END IF;
   IF to_regclass('public.admin_invitations') IS NOT NULL THEN

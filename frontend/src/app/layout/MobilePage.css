@@ -2,6 +2,7 @@
   .home-page { --home-width: var(--mobile-content-width); }
 
   :is(.home-page, .interior-page[data-catalogue]) {
+    --mobile-header-height: 60px;
     overflow: clip;
   }
 

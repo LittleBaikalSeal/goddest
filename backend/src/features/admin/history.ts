@@ -60,8 +60,10 @@ const filters = z.strictObject({
   section:z.enum(sectionsKeys()).optional(), action:z.enum(Object.keys(actions) as Action[]).optional(),
   from:z.iso.date().refine(v=>!v.startsWith('0000')).optional(), to:z.iso.date().refine(v=>!v.startsWith('0000')).optional(),
   q:z.string().trim().max(250).regex(/^[^\0]*$/).optional(),
-  cursor:z.string().max(150).regex(/^[a-zA-Z0-9_-]+$/).transform(s=>Buffer.from(s,'base64url').toString().split('|'))
-    .pipe(z.tuple([z.iso.datetime(),z.uuid()])).optional(),
+  cursor:z.string().max(150).regex(/^[a-zA-Z0-9_-]+$/)
+    .refine(s=>Buffer.from(s,'base64url').toString('base64url')===s)
+    .transform(s=>Buffer.from(s,'base64url').toString().split('|'))
+    .pipe(z.tuple([z.iso.datetime({precision:6}).refine(v=>!v.startsWith('0000')),z.uuid()])).optional(),
 }).refine(f=>!f.from || !f.to || f.from<=f.to)
 function sectionsKeys() { return Object.keys(sections) as Entity[] }
 type Filter = z.infer<typeof filters>
@@ -136,7 +138,10 @@ export function historyRouter(pool?:Pool) {
   })
   router.get('/',async (req,res)=>{
     if (!pool) throw new ContentError(503,'DEPENDENCY_UNAVAILABLE','История временно недоступна.')
-    res.json(await readHistory(pool,filters.parse(req.query)))
+    const query=filters.safeParse(req.query)
+    // Zod's unrecognized_keys diagnostic includes verbatim user input.
+    if (!query.success) throw new ContentError(422,'VALIDATION_FAILED','Проверьте фильтры истории.')
+    res.json(await readHistory(pool,query.data))
   })
   return router.use(contentErrors)
 }

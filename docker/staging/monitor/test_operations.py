@@ -50,6 +50,17 @@ cp manifest "backups/${!#}/manifest.json"
         self.assertGreaterEqual(end['durationMs'],0)
         return end
 
+    def test_public_export_recognizes_current_migration_only_after_review(self):
+        root = Path(__file__).resolve().parents[3]
+        current = max(p.stem for p in (root/'backend/migrations').iterdir() if p.suffix in ('.sql','.mjs'))
+        sql = (root/'docker/demo/public.sql').read_text()
+        guard, _, cleanup = sql.partition("RAISE EXCEPTION 'Unexpected export database or schema'")
+        self.assertIn("current_database() <> 'demo_export'",guard)
+        self.assertIn("NOT IN (",guard)
+        self.assertIn("'"+current+"'",guard)
+        self.assertIn("TRUNCATE admin_audit",cleanup)
+        self.assertIn("TRUNCATE admin_notifications, admin_invitations",cleanup)
+
     def test_release_failure(self):
         self.assertEqual(self.invoke('release','goddess:fixture','image')['version'],'goddess:fixture')
 

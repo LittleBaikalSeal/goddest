@@ -88,7 +88,7 @@ export function Header({ interior = false, active, bookingHref = bookingLink() }
   const [mobileOpen, setMobileOpen] = useState(false)
   const [servicesOpen, setServicesOpen] = useState(false)
   const [keyboardFocus, setKeyboardFocus] = useState(false)
-  const { desktop, position } = useHeaderScroll()
+  const position = useHeaderScroll(mobileOpen)
   const services = showcase(useServices(), 'menuPosition')
   const menuOpen = mobileOpen || servicesOpen
   const floating = position !== 'top' && (position !== 'leaving' || menuOpen || keyboardFocus)
@@ -166,7 +166,7 @@ export function Header({ interior = false, active, bookingHref = bookingLink() }
         </a>
         <AccountLink />
       </div>
-      {desktop && <div className="hero-header-fade" aria-hidden="true"><BlurLayers /></div>}
+      <div className="hero-header-fade" aria-hidden="true"><BlurLayers /></div>
     </header>
   )
 }

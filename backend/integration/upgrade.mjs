@@ -10,6 +10,15 @@ import { checksums, migrationsDir, schemaReady } from '../dist/db/schema.js'
 assert.equal(process.env.TEST_ISOLATED, 'yes')
 const db = new Client(databaseConfig(process.env,'migrator'))
 const migrate = () => promisify(execFile)(process.execPath, ['dist/ops/migrate.js'])
+const failedWith = code => error => {
+  assert.equal(error.code,1)
+  assert.equal(error.stderr,'')
+  const rows = error.stdout.trim().split('\n').map(line=>JSON.parse(line))
+  const failures = rows.filter(row=>row.event==='migration.failed')
+  assert.deepEqual(failures.map(row=>[row.level,row.code]),[[60,code]])
+  assert.doesNotMatch(error.stdout,/SELECT |UPDATE |[0-9a-f]{8}-[0-9a-f-]{27}/i)
+  return true
+}
 const legacy = count => runner({
   dbClient: db, dir: migrationsDir, migrationsTable: 'pgmigrations', direction: 'up', count, singleTransaction: true,
 })
@@ -22,7 +31,7 @@ try {
     INSERT INTO services(category_id,kind,title,slug,status,published_at,price_mode)
     SELECT id,'consultation','Old','old','published',now(),'primary' FROM category RETURNING id`)
   await legacy(1)
-  await assert.rejects(migrate, error => error.stderr.includes('Missing primary price for published service '+service.id))
+  await assert.rejects(migrate, failedWith('MISSING_PRIMARY_PRICE'))
   assert.equal((await db.query('SELECT FROM pgmigrations')).rowCount,4)
   await db.query(`WITH price AS (INSERT INTO price_items(title,price_kind,amount) VALUES ('Old','fixed',123) RETURNING id)
     INSERT INTO service_price_items(service_id,price_item_id,is_primary) SELECT $1,id,true FROM price`,[service.id])
@@ -41,7 +50,7 @@ try {
   assert.equal((await db.query('SELECT FROM services WHERE id=$1 AND amount=123',[service.id])).rowCount,1)
   await db.query("UPDATE pgmigrations SET checksum=repeat('0',64) WHERE id=1")
   assert.equal(await schemaReady(db),false)
-  await assert.rejects(migrate,/checksum mismatch/)
+  await assert.rejects(migrate,failedWith('MIGRATION_CHECKSUM'))
   console.log('Legacy rejection, repair, repeated migration and checksum rejection OK')
 } finally {
   await db.end()

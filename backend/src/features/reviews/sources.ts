@@ -7,13 +7,30 @@ import { transaction } from '../../db/pool.js'
 import { ContentError } from '../../content-errors.js'
 import { sourceLocation } from './parser.js'
 
+// A browser/network exception can contain URLs, headers and page fragments.
+// Historical rows also pass through this allowlist before reaching the panel.
+const importMessages = new Set([
+  'Слишком большая страница отзывов.',
+  'Сервис запросил капчу. Импорт остановлен; попробуйте позже.',
+  'Отзывы не найдены в разметке. Возможно, страница ещё не загрузилась или сервис изменил формат.',
+  'Источник не найден или выключен.',
+  'Повторный импорт доступен через минуту.',
+  'Источник выключен.',
+  'Для импорта установите Chromium: в папке backend выполните npm run reviews:browser.',
+])
+function importMessage(message?:string) {
+  if (!message || importMessages.has(message) ||
+      /^Источник вернул HTTP [45]\d{2}\. Сохранённые отзывы не изменены\.$/.test(message)) return message
+  return 'Не удалось загрузить отзывы. Проверьте источник и повторите попытку.'
+}
+
 export async function listSources(pool: Pool) {
   const { rows } = await pool.query<ReviewSource>(`SELECT s.id,s.provider,b.id AS "branchId",b.address AS branch,
     CASE WHEN provider='yandex' THEN 'https://yandex.ru/maps/org/'||organization_key||'/reviews/'
     ELSE 'https://2gis.ru/'||city_slug||'/firm/'||organization_key||'/tab/reviews' END AS url,
     s.enabled,s.last_attempt_at AS "lastAttempt",s.last_success_at AS "lastSuccess",s.last_error AS error,
     s.imported_count AS imported FROM review_sources s JOIN branches b ON b.id=s.branch_id ORDER BY s.created_at,s.id`)
-  return rows
+  return rows.map(source=>({...source,error:importMessage(source.error)}))
 }
 
 export async function saveSource(pool: Pool, branchId: string, input: string, actor: Actor) {
@@ -36,7 +53,7 @@ export async function saveSource(pool: Pool, branchId: string, input: string, ac
 export async function sourceResult(pool: Pool, id: string, fields: Partial<ReviewSource>) {
   await pool.query(`UPDATE review_sources SET last_attempt_at=coalesce($2,last_attempt_at),
     last_success_at=coalesce($3,last_success_at),last_error=nullif($4,''),imported_count=coalesce($5,imported_count)
-    WHERE id=$1`, [id, fields.lastAttempt, fields.lastSuccess, fields.error, fields.imported])
+    WHERE id=$1`, [id, fields.lastAttempt, fields.lastSuccess, importMessage(fields.error), fields.imported])
 }
 
 const hash = (value: string) => createHash('sha256').update(value).digest()

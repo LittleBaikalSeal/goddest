@@ -38,6 +38,11 @@ test('real Express, dependency failures and Telegram reconnection do not leak pe
   assert.deepEqual(filter('http.request').map(row=>row.status),[200,200,401,401,400,404,404,503,500])
   assert.deepEqual(filter('http.rate_limited').map(row=>[row.status,row.code,row.route]),[[429,'BUSY','/api/v1/limit']])
   assert.equal(filter('http.request').at(-1).code,'INTERNAL')
+  assert.deepEqual(filter('http.request').map(row=>[row.method,row.route]),[
+    ...Array(4).fill(['GET','/api/admin/session']),
+    ['POST','/api/admin/v1/reviews'],['GET','/api/admin/v1/branches/:key'],['GET','/api'],
+    ['GET','/api/admin/session'],['GET','/api/v1/broken'],
+  ])
   assert(filter('http.request').some(row=>row.route==='/api/admin/v1/branches/:key'))
   assert(filter('http.request').every(row=>row.durationMs>=0 && row.requestId))
 })

@@ -63,7 +63,7 @@ try {
     assert(!requests.has(id))
     requests.add(id)
     const result = await response.json()
-    if (result.error?.requestId) assert.equal(result.error.requestId,id)
+    if (result.error?.requestId || status===503 && path.startsWith('/api/admin/')) assert.equal(result.error.requestId,id)
     return id
   }
   await send('/health',200)

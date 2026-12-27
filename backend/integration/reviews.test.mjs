@@ -5,7 +5,7 @@ import { readFile } from 'node:fs/promises'
 import sharp from 'sharp'
 import { auth, media, origin } from './admin-http.mjs'
 import { processVideo } from '../dist/features/media/video.js'
-import { importReviews } from '../dist/features/reviews/sources.js'
+import { importReviews, sourceResult } from '../dist/features/reviews/sources.js'
 
 const api = origin + '/api/admin/v1/reviews'
 const files = origin + '/api/admin/v1/media'
@@ -103,8 +103,25 @@ test('existing importer keeps approved content, edits and deletion decisions wit
     await pool.query('DELETE FROM branches WHERE id=$1',[id])
   })
   const source = await request('/sources','POST',{branchId:id,url:'https://yandex.ru/maps/org/'+Date.now()+'/'},null,201)
+  const raw='https://example.invalid/?access=privateMarker'
+  await sourceResult(pool,source.id,{error:raw})
+  assert(!JSON.stringify((await pool.query('SELECT last_error FROM review_sources WHERE id=$1',[source.id])).rows).includes('privateMarker'))
+  await pool.query('UPDATE review_sources SET last_error=$2 WHERE id=$1',[source.id,raw])
+  assert(!JSON.stringify(await request('/sources','GET')).includes('privateMarker'))
+  const sourcePath = '/sources/'+source.id
+  await request(sourcePath,'PATCH',{enabled:false})
+  await request(sourcePath,'PATCH',{enabled:true})
   const row = { externalId:'1',author:'Автор',rating:4,text:'Текст',date:'12 марта' }
-  assert.equal((await importReviews(pool,source,[row])).added,1)
+  const actor={actor:'telegram',telegramId:'1',requestId:randomUUID()}
+  assert.equal((await importReviews(pool,source,[row],actor)).added,1)
+  await importReviews(pool,source,[row],actor)
+  const audit = async () => (await pool.query(
+    'SELECT action,changes FROM admin_audit WHERE entity_id=$1 ORDER BY occurred_at',[source.id])).rows
+  const logged = await audit()
+  assert.deepEqual(logged.map(item=>item.action),['review_sources.create','review_sources.update',
+    'review_sources.update','review_sources.import'])
+  assert.deepEqual(logged[1].changes.history.details,[{label:'Получать отзывы',before:'Да',after:'Нет'}])
+  assert(!/Автор|Текст|https:/.test(JSON.stringify(logged)))
   const find = async () => (await request('','GET')).items.find(r=>r.sourceId===source.id)
   const draft = await find()
   const path = '/'+draft.id
@@ -118,6 +135,7 @@ test('existing importer keeps approved content, edits and deletion decisions wit
   await request(path,'DELETE',undefined,await find(),204)
   await importReviews(pool,source,[row])
   assert.equal(await find(),undefined)
+  assert.deepEqual(await audit(),logged)
 })
 
 test('review pins: three exclusive positions, revision checks and release on unpublish', async t => {

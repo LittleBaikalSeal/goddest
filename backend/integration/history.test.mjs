@@ -1,8 +1,11 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { randomInt,randomUUID } from 'node:crypto'
+import sharp from 'sharp'
 import { media, auth, origin } from './admin-http.mjs'
 import { accessStore } from '../dist/features/admin/access.js'
+import { auditState } from '../dist/db/history-fields.js'
+import { describeChange } from '../dist/db/history.js'
 import { readHistory } from '../dist/features/admin/history.js'
 
 const {pool}=media
@@ -37,7 +40,13 @@ test('only owners can read the feed and the private chapter, with no mutation ro
   const filter=page.filters.employee.find(e=>e.label==='София '+suffix)
   assert.ok(filter)
   assert.equal((await history({employee:filter.value,section:'service_categories'})).items[0].employee,'София '+suffix)
+  const renamed=auth(id,'Вера '+suffix)
+  await api('service-categories','POST',{title:'Смена имени '+suffix,parentId:null,position:1},null,201,renamed)
   await store.revoke(1,invite.id)
+  await api('history','GET',undefined,null,403,renamed)
+  await api('history/help','GET',undefined,null,403,member)
+  const sameEmployee=await history({employee:filter.value,section:'service_categories'})
+  assert.deepEqual(sameEmployee.items.map(item=>item.employee),['Вера '+suffix,'София '+suffix])
   const access=await history({section:'adminAccess'})
   assert(access.items.some(x=>x.title==='София' && x.description==='Доступ администратора отозван'))
   assert(!JSON.stringify(access).includes(invite.token))
@@ -99,6 +108,12 @@ test('equal timestamps, Moscow date boundaries, legacy rows, keyset and literal 
   assert.equal((await history({q,to:'2020-03-01'})).items.length,0)
   assert.equal((await history({q:'%'+suffix})).items.length,0)
   await api('history?cursor=invalid','GET',undefined,null,422)
+  for (const date of ['0000-01-01T00:00:00.000000Z','2020-03-01T21:00:00.1234567Z']) {
+    const cursor=Buffer.from(date+'|'+randomUUID()).toString('base64url')
+    await api('history?cursor='+cursor,'GET',undefined,null,422)
+  }
+  const error=await api('history?privateMarker=1','GET',undefined,null,422)
+  assert(!JSON.stringify(error).includes('privateMarker'))
   await api('history?from=2020-01-02&to=2020-01-01','GET',undefined,null,422)
   await pool.query(`INSERT INTO admin_audit(actor,telegram_id,request_id,entity,entity_id,action,occurred_at,changes)
     VALUES('telegram',1,$1,'articles',$2,'articles.update','2019-10-10 10:00+00','{"fields":["title"],"extra":"privateMarker"}')`,[randomUUID(),randomUUID()])
@@ -137,6 +152,10 @@ test('named relationships, batch ordering and concurrent changes are revision-sa
   const after=await api('services/'+page.id,'PUT',{...fields,priceCategoryIds:[rates.id],specialistIds:[person.id]},page)
   const change=(await history({q:fields.title,action:'update'})).items[0]
   assert.deepEqual(change.details.map(x=>x.after).sort(),[rates.title,'Петрова Кира'].sort())
+  const snapshot = await auditState(pool,'services',page.id)
+  await api('price-categories/'+rates.id,'PUT',{title:'Другое название '+suffix,position:0,parentId:null},rates)
+  const sameLinks = await describeChange(pool,'services',page.id,'services.update',snapshot)
+  assert.deepEqual(sameLinks.details,[])
   const move=position=>fetch(origin+'/api/admin/v1/services/order',{method:'PATCH',
     headers:{authorization:owner,'content-type':'application/json'},
     body:JSON.stringify({rows:[{id:after.id,revision:after.revision,position}]})})
@@ -167,5 +186,81 @@ test('only changed price alternatives and safe media facts are retained',async()
     const result=await pool.query('SELECT changes FROM admin_audit WHERE entity_id=$1 AND new_revision=$2',[row.id,row.revision])
     assert.deepEqual(result.rows[0].changes.history.details,[{label:'Видео',note}])
     assert(!/privateMarker|vkvideo\.ru/.test(JSON.stringify(result.rows)))
+  }
+})
+
+test('references distinguish namesakes and branches without a name',async()=>{
+  const category = {title:'Уход '+suffix,parentId:null,position:0}
+  const first = await api('service-categories','POST',category,null,201)
+  const second = await api('service-categories','POST',category,null,201)
+  const child = {...category,title:'Подкатегория '+suffix,parentId:first.id}
+  const row = await api('service-categories','POST',child,null,201)
+  await api('service-categories/'+row.id,'PUT',{...child,parentId:second.id},row)
+  const change = (await history({q:child.title,action:'update'})).items[0]
+  assert.deepEqual(change.details,[{label:'Основная категория',note:'Изменено'}])
+
+  const branch = await api('branches','POST',{slug:randomUUID(),address:'privateMarker',
+    phone:'+7 999 123 45 67',mapUrl:'https://example.invalid/'},null,201)
+  const branchPublished = await api('branches/'+branch.id+'/status','PATCH',{status:'published'},branch)
+  const data = {author:'privateMarker',date:'2026-02-01',text:'privateMarker',rating:5,source:'manual',
+    branchId:null,photos:[],video:null,status:'pending',serviceIds:[],specialistIds:[]}
+  const review = await api('reviews','POST',data,null,201)
+  const saved = await api('reviews/'+review.id,'PUT',{...data,branchId:branch.id},review)
+  const {rows:[event]} = await pool.query('SELECT changes FROM admin_audit WHERE new_revision=$1',[saved.revision])
+  assert.deepEqual(event.changes.history.details,[{label:'Филиал',before:'Не указано',after:'Филиал без названия'}])
+  assert(!JSON.stringify(event).includes('privateMarker'))
+  await api('reviews/'+review.id,'DELETE',undefined,saved,204)
+  await api('branches/'+branch.id,'DELETE',undefined,branchPublished,204)
+})
+
+test('moving an existing video cover changes the article and equipment history',async()=>{
+  const body = await sharp({create:{width:80,height:80,channels:3,background:'#124578'}}).webp().toBuffer()
+  const upload = await fetch(origin+'/api/admin/v1/media?purpose=article',{method:'POST',body,
+    headers:{authorization:owner,'content-type':'application/octet-stream'}})
+  assert.equal(upload.status,201)
+  const {assetId:coverId} = await upload.json()
+  const article = {title:'Обложки '+suffix,description:'Анонс',published:'2025-01-01',pinned:false,
+    imageId:null,coverId:null,authorId:null,videoAssetId:null,previewId:null}
+  const sections = blocks=>[{title:'Видеозаписи',blocks}]
+  const initial = [{kind:'video',vk:'https://vkvideo.ru/video-12_34',coverId},
+    {kind:'video',vk:'https://vkvideo.ru/video-12_35'}]
+  const row = await api('articles','POST',{...article,sections:sections(initial)},null,201)
+  const [a,b] = row.sections[0].blocks
+  const moved = [{...a,coverId:null},{...b,coverId}]
+  const updated = await api('articles/'+row.id,'PUT',{...article,sections:sections(moved)},row)
+  const event = (await history({section:'articles',action:'update',q:article.title})).items[0]
+  assert.deepEqual(event.details,[{label:'Обложки видео в статье',note:'Заменено'}])
+
+  const machine = (await api('equipment')).items.find(item=>item.slug==='xingcet')
+  const data = {tags:machine.tags,effect:machine.effect,serviceIds:machine.services.map(s=>s.id)}
+  const path = 'equipment/'+machine.id
+  let saved = await api(path,'PUT',{...data,clips:[a,b]},machine)
+  try {
+    saved = await api(path,'PUT',{...data,clips:moved},saved)
+    const change = (await history({section:'equipment',action:'update',q:machine.title})).items[0]
+    assert.deepEqual(change.details,[{label:'Обложки видео',note:'Заменено'}])
+  } finally {
+    await api(path,'PUT',{...data,clips:machine.clips},saved)
+    await api('articles/'+row.id,'DELETE',undefined,updated,204)
+  }
+})
+
+test('valid long titles, exact kopecks and sensitive title values',async()=>{
+  const end = 'окончание '+suffix
+  const title = ('я'.repeat(249)+'😀').padEnd(2000-end.length,'я')+end
+  const fields = amount=>({title,description:'',medicalCode:'',durationMin:null,imageId:null,priceKind:'fixed',
+    options:[{amount,oldAmount:null,amountMax:null,label:''}],placements:[],isNew:false,position:0})
+  const item = await api('price-items','POST',fields(9007199254740987),null,201)
+  await api('price-items/'+item.id,'PUT',fields(9007199254740988),item)
+  const change = (await history({section:'price_items',q:end,action:'update'})).items[0]
+  assert.equal(change.title,'я'.repeat(200)+'…'+title.slice(-49))
+  assert.equal(change.details[0].before.replace(/\s/g,''),'90071992547409,87₽')
+  assert.equal(change.details[0].after.replace(/\s/g,''),'90071992547409,88₽')
+
+  for (const prefix of ['password=', 'Bearer ', 'example.invalid/file?X-Amz-Signature=']) {
+    const category = await api('service-categories','POST',{title:prefix+'privateMarker',position:0,parentId:null},null,201)
+    const {rows:[event]} = await pool.query('SELECT changes FROM admin_audit WHERE entity_id=$1',[category.id])
+    assert.equal(event.changes.history.title,null)
+    assert(!JSON.stringify(event).includes('privateMarker'))
   }
 })

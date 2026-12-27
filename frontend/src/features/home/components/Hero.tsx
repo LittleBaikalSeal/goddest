@@ -13,7 +13,7 @@ import mobileWordmark from '../assets/wordmark-mobile.svg'
 import wordmark from '../assets/wordmark.svg'
 import './Hero.css'
 
-export function Hero({ header }: { header: ReactNode }) {
+export function Hero() {
   const desktop = useDesktop()
   const services = useServices()
   const rehabilitation = services.find(service =>
@@ -53,7 +53,6 @@ export function Hero({ header }: { header: ReactNode }) {
         <div className="hero-bottom-shade absolute inset-x-0 bottom-0"><BlurLayers smooth /></div>
       </div>
 
-      {header}
       {!desktop && (
         <div className="hero-ticker uppercase">
           {[false, true].map(copy => (

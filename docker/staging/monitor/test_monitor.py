@@ -1,5 +1,6 @@
 import io
 import json
+import signal
 from contextlib import redirect_stdout
 from pathlib import Path
 import tempfile
@@ -7,7 +8,7 @@ import unittest
 from unittest.mock import patch, Mock
 
 from incidents import SERVICES, settings, rules, transitions, dispatch, moscow, message
-from probes import backup_phase, send, ROOT
+from probes import backup_phase, certificate, collect, containers, send, ROOT
 from run import recipients
 
 NOW = 1_800_000_000
@@ -64,6 +65,38 @@ class Incidents(unittest.TestCase):
         self.assertEqual(self.step(621)[0]['level'],0)
         item.update(id='replacement',restarts=0)
         self.assertFalse(self.step(630))
+
+    @patch('probes.call')
+    def test_initial_restarts_only_for_known_recent_creation(self,call):
+        created = '2027-01-15T08:00:00.123456789Z'
+        call.side_effect = ['fresh',f'fresh app 5 true healthy 123 {created}']
+        app = containers()['app']
+        self.assertEqual(app['created'],NOW)
+        self.snap['containers']['app'] = app
+        self.assertEqual(self.step(20)[0]['key'],'restart.app')
+        self.assertFalse(self.step(50))
+        self.assertEqual(self.step(600)[0]['level'],0)
+        for i,stamp in enumerate([NOW,NOW+900,None]):
+            app.update(id=str(i),created=stamp)
+            self.assertFalse(self.step(610+i))
+
+    def test_caddy_broken_upstream_with_valid_tls(self):
+        caddy = self.snap['containers']['caddy']
+        caddy['healthy'] = False
+        self.assertFalse(self.step(1,maintenance=True))
+        self.assertFalse(self.step(70,maintenance=False,ready=False))
+        self.assertFalse(self.step(80,ready=True))
+        self.assertEqual([x['key'] for x in self.step(140)],['caddy'])
+        self.assertFalse(self.step(150,ready=False))
+        self.assertFalse(self.step(160,ready=True))
+        caddy['healthy'] = True
+        self.assertEqual(self.step(170)[0]['level'],0)
+
+    def test_subscription_is_independent_of_docker_and_release(self):
+        for start,skip in [(10,dict(maintenance=True)),(30,dict(containers=None))]:
+            events = self.step(start,subscription_failed=True,**skip)
+            self.assertEqual([x['key'] for x in events],['subscription'])
+            self.assertEqual(self.step(start+10,subscription_failed=False,maintenance=False)[0]['level'],0)
 
     def test_no_cascade_or_false_recovery(self):
         self.assertFalse(self.step(1,postgres=False,ready=False))
@@ -221,3 +254,44 @@ class Incidents(unittest.TestCase):
             Path(d,'.env').write_text('BOT_TOKEN=1234:fixture\n')
             self.assertFalse(send(1,'тест','fixture'))
             self.assertEqual(out.getvalue(),'')
+
+    @patch('probes.socket.create_connection')
+    def test_certificate_deadline_restores_handler(self,connect):
+        previous = signal.getsignal(signal.SIGALRM)
+        connect.side_effect = lambda *a,**kw: signal.raise_signal(signal.SIGALRM)
+        with self.assertRaises(TimeoutError):
+            certificate('example.invalid',NOW)
+        self.assertEqual(signal.getsignal(signal.SIGALRM),previous)
+
+    @patch('probes.maintenance',return_value=False)
+    @patch('probes.resources',return_value={})
+    @patch('probes.signal.alarm')
+    @patch('probes.socket.create_connection',side_effect=TimeoutError)
+    @patch('probes.subprocess.run')
+    def test_time_budget_including_three_recipients(self,execute,_connect,alarm,_resources,_maintenance):
+        # Exercise every sequential wait, including journal diagnostics on backup failure.
+        def respond(args,**kwargs):
+            if args[0]=='systemctl': data = b'failed'
+            elif args[0]=='journalctl': data = b''
+            elif args[0]=='docker' and args[1]=='ps': data = b'fixture'
+            elif args[0]=='docker' and args[1]=='inspect':
+                if args[3]=='{{.State.Pid}}': data = b'123'
+                else:
+                    data = '\n'.join(f'id-{name} {name} 0 true healthy 123 2027-01-15T08:00:00Z'
+                                     for name in SERVICES).encode()
+            elif args[-1]=='/tmp/polling': data = str(NOW*1000).encode()
+            elif 'psql' in args: data = b'1' if args[-1]=='SELECT 1' else b'0|0|0|0|0'
+            elif '--head' in args: data = b'HTTP/1.1 302 Found\r\nLocation: https://core.telegram.org/bots'
+            elif '--config' in args: data = b'{"ok":true}'
+            else: data = b'200'
+            return Mock(stdout=data)
+        execute.side_effect = respond
+        with tempfile.TemporaryDirectory() as d,patch('probes.ROOT',Path(d)):
+            Path(d,'.env').write_text('BOT_TOKEN=1234:fixture\n')
+            sample = collect(NOW,'example.invalid')
+            self.assertTrue(sample['proxy'] and sample['backup_failed'])
+            self.assertEqual(sample['queue'],[0]*5)
+            for uid in (1,2,3):
+                self.assertTrue(send(uid,'тест','id-telegram-proxy'))
+        seconds = sum(c.kwargs['timeout'] for c in execute.call_args_list) + alarm.call_args_list[0].args[0]
+        self.assertLessEqual(seconds,110)  # TimeoutStartSec=120s, leave time for startup and state writes.

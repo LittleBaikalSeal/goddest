@@ -41,6 +41,8 @@ test('promotion publication, clinic dates, prices, optional hero, order and visi
   const noStart = await request(path,'PUT',{...data,imageId,startsOn:null},draft)
   await request(path+'/status','PATCH',publish,noStart,422)
   const updated = await request(path,'PUT',{...data,imageId},noStart)
+  const {rows:[change]}=await media.pool.query('SELECT changes FROM admin_audit WHERE new_revision=$1',[updated.revision])
+  assert.deepEqual(change.changes.history.details,[{label:'Начало акции',before:'Не указано',after:today.split('-').reverse().join('.')}])
   await request(path,'PUT',data,noStart,412)
   const detail = api+'/'+updated.slug
   const listed = async () => (await (await fetch(api)).json()).items.find(p=>p.id===draft.id)

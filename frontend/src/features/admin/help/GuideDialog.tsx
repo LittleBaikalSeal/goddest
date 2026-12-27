@@ -12,22 +12,31 @@ export function GuideDialog({ initial, close, owner }: { initial: Destination; o
   const [Content, setContent] = useState<typeof GuidePage>()
   const [historyText, setHistoryText] = useState('')
   const [failed, setFailed] = useState(false)
+  const [historyFailed, setHistoryFailed] = useState(false)
 
   useEffect(() => {
     if (failed) return
     let disposed = false
-    const controller = new AbortController()
-    const privateText = owner ? adminRequest('/v1/history/help', { signal: controller.signal }).then(r => r.text()) : ''
-    Promise.all([import('./GuidePage'), privateText]).then(
-      ([module, text]) => {
-        if (disposed) return
-        setHistoryText(text)
-        setContent(() => module.GuidePage)
-      },
+    import('./GuidePage').then(
+      module => { if (!disposed) setContent(() => module.GuidePage) },
       () => { if (!disposed) setFailed(true) },
     )
-    return () => { disposed = true; controller.abort() }
-  }, [failed, owner])
+    return () => { disposed = true }
+  }, [failed])
+
+  // Common chapters stay available even when the owner-only request fails.
+  useEffect(() => {
+    if (!owner || historyFailed) return
+    const controller = new AbortController()
+    adminRequest('/v1/history/help', { signal: controller.signal }).then(r => r.text()).then(
+      text => { if (!controller.signal.aborted) setHistoryText(text) },
+      () => { if (!controller.signal.aborted) setHistoryFailed(true) },
+    )
+    return () => controller.abort()
+  }, [owner, historyFailed])
+
+  const privatePage = page.id === 'history'
+  const ready = Boolean(Content && (!privatePage || (owner && historyText)))
 
   useLayoutEffect(() => {
     const element = dialog.current!
@@ -48,11 +57,11 @@ export function GuideDialog({ initial, close, owner }: { initial: Destination; o
       match.focus({ preventScroll: true })
       panel.scrollTop += match.getBoundingClientRect().top - panel.getBoundingClientRect().top - 12
     } else panel.querySelector('h1')?.focus({ preventScroll: true })
-  }, [page, Content])
+  }, [page, ready])
 
   function navigate(next: Page, query?: string) {
     const panel = body.current!
-    const expanded = Array.from(panel.querySelectorAll('details')).flatMap((item, i) => item.open ? [i] : [])
+    const expanded = !ready ? page.expanded : Array.from(panel.querySelectorAll('details')).flatMap((item, i) => item.open ? [i] : [])
     setHistory([...history, { ...page, query, expanded, scroll: panel.scrollTop }])
     setPage(next)
   }
@@ -74,9 +83,9 @@ export function GuideDialog({ initial, close, owner }: { initial: Destination; o
     </div>
     <div ref={body} className="admin-guide-body">
       <h1 className="text-2xl font-medium" tabIndex={-1}>{page.id === 'index' ? 'Инструкция' : topics[page.id]}</h1>
-      {Content ? <Content key={history.length} page={page} navigate={navigate} historyText={owner ? historyText : ''} />
-        : failed ? <div role="alert">Не удалось загрузить инструкцию. Проверьте соединение.
-          <button type="button" className="work-button" onClick={() => setFailed(false)}>Повторить</button>
+      {Content && ready ? <Content key={history.length} page={page} navigate={navigate} historyText={owner ? historyText : ''} />
+        : failed || (privatePage && historyFailed) ? <div role="alert">Не удалось загрузить инструкцию. Проверьте соединение.
+          <button type="button" className="work-button ms-2" onClick={() => { setFailed(false); setHistoryFailed(false) }}>Повторить</button>
         </div> : <p role="status">Загружаем инструкцию…</p>}
     </div>
   </dialog>

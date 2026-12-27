@@ -123,80 +123,78 @@
 .hero-nav-link:focus-visible { opacity: 1; outline: 2px solid currentColor; outline-offset: 3px; }
 .hero-nav-link:is(:active, [data-touch-pressed]) { opacity: .8; }
 
-@media (min-width: 960px) {
-  /* Keep the home header over the hero without limiting it to the hero bounds. */
-  .home-header {
-    height: 0;
-    margin-inline: var(--header-inset);
-    color: var(--color-primary-white);
-  }
+/* Keep the home header over the hero without limiting it to the hero bounds. */
+.home-header {
+  height: 0;
+  margin-inline: var(--header-inset);
+  color: var(--color-primary-white);
+}
 
-  .home-header, .hero-header--interior {
-    position: sticky;
-    --header-inset: min(2.083333vw, 40px);
-    top: var(--header-inset);
-    z-index: 210;
-  }
+.home-header, .hero-header--interior {
+  position: sticky;
+  --header-inset: min(2.083333vw, 40px);
+  top: var(--header-inset);
+  z-index: 210;
+}
 
-  .hero-header[data-floating="true"] {
-    color: var(--color-primary-dark);
-    background: transparent;
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
-  }
+.hero-header[data-floating="true"] {
+  color: var(--color-primary-dark);
+  background: transparent;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
 
-  .hero-header-fade {
-    --blur-direction: to top;
-    position: absolute;
-    top: 0;
-    inset-inline: calc(-1 * var(--header-inset));
-    height: 172px;
-    z-index: -1;
-    pointer-events: none;
-  }
+.hero-header-fade {
+  --blur-direction: to top;
+  position: absolute;
+  top: 0;
+  inset-inline: calc(-1 * var(--header-edge, var(--header-inset)));
+  height: 172px;
+  z-index: -1;
+  pointer-events: none;
+}
 
-  .hero-header[data-floating="false"] .hero-header-fade {
-    opacity: 0;
-    visibility: hidden;
-  }
+.hero-header[data-floating="false"] .hero-header-fade {
+  opacity: 0;
+  visibility: hidden;
+}
 
-  /* Fill the sticky inset without moving the fade relative to the navigation. */
-  .hero-header-fade::before {
-    content: '';
-    position: absolute;
-    inset: auto 0 100%;
-    height: var(--header-inset);
-    background: var(--color-secondary-background);
-  }
+/* Fill the sticky inset without moving the fade relative to the navigation. */
+.hero-header-fade::before {
+  content: '';
+  position: absolute;
+  inset: auto 0 100%;
+  height: var(--header-inset);
+  background: var(--color-secondary-background);
+}
 
-  .hero-header-fade::after {
-    content: '';
-    position: absolute;
-    inset: 0;
-    background: linear-gradient(
-      var(--color-secondary-background) 7.632%,
-      color-mix(in srgb, var(--color-secondary-background) 85%, transparent) 30%,
-      color-mix(in srgb, var(--color-secondary-background) 15%, transparent) 74%,
-      transparent 96.512%
-    );
-  }
+.hero-header-fade::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    var(--color-secondary-background) 7.632%,
+    color-mix(in srgb, var(--color-secondary-background) 85%, transparent) 30%,
+    color-mix(in srgb, var(--color-secondary-background) 15%, transparent) 74%,
+    transparent 96.512%
+  );
+}
 
-  .hero-header[data-scroll="hidden"]:not(:has(:focus-visible, [aria-expanded="true"])) {
-    transform: translateY(calc(-100% - var(--header-inset)));
-    opacity: 0;
-    pointer-events: none;
-  }
+.hero-header[data-scroll="hidden"]:not(:has(:focus-visible, [aria-expanded="true"])) {
+  transform: translateY(calc(-100% - var(--header-inset)));
+  opacity: 0;
+  pointer-events: none;
+}
 
-  @media (prefers-reduced-motion: no-preference) {
-    .hero-header {
-      transition: transform 560ms cubic-bezier(.25, .65, .25, 1), opacity 380ms ease-out,
-        color 320ms ease, background-color 320ms ease;
-    }
-    .hero-header[data-scroll="hidden"] {
-      transition: transform 420ms cubic-bezier(.4, 0, .3, 1), opacity 360ms ease-in-out;
-    }
-    .hero-header-fade { transition: opacity 320ms ease, visibility 320ms; }
+@media (prefers-reduced-motion: no-preference) {
+  .hero-header {
+    transition: transform 560ms cubic-bezier(.25, .65, .25, 1), opacity 380ms ease-out,
+      color 320ms ease, background-color 320ms ease;
   }
+  .hero-header[data-scroll="hidden"] {
+    transition: transform 420ms cubic-bezier(.4, 0, .3, 1), opacity 360ms ease-in-out;
+  }
+  .hero-header-fade { transition: opacity 320ms ease, visibility 320ms; }
 }
 
 @media (min-width: 1200px) {
@@ -213,7 +211,24 @@
 }
 
 @media (width < 960px) {
-  :is(.home-page, .interior-page[data-catalogue]) .hero-header { padding-inline: 0; min-height: 60px; }
+  .home-header {
+    --header-inset: var(--spacing-figma-x0);
+    margin-inline: auto;
+    width: var(--home-width);
+  }
+
+  .hero-header--interior { --header-inset: var(--page-gutter); }
+  .hero-header:not(.hero-header--interior)[data-floating="false"] .hero-header-actions .hero-account img {
+    /* The SVG circle is #1f1f1f. Bring the inverted grey up to white. */
+    filter: invert(1) brightness(1.14);
+  }
+  .interior-page[data-catalogue] > .hero-header { --header-inset: 0px; }
+  :is(.home-page, .interior-page[data-catalogue]) .hero-header {
+    --header-edge: calc((100vw - var(--mobile-content-width)) / 2);
+    padding-inline: 0;
+    min-height: var(--mobile-header-height);
+  }
+  .hero-header[data-floating="true"] .hero-menu-toggle { filter: brightness(.12); }
   :is(.home-page, .interior-page[data-catalogue]) .hero-header > a:first-child img { width: 194px; }
   :is(.home-page, .interior-page[data-catalogue]) .hero-header-booking { display: none; }
   :is(.home-page, .interior-page[data-catalogue]) .hero-menu-toggle {

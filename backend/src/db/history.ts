@@ -4,13 +4,19 @@ import type { ChangeDetail } from '../../../shared/history.js'
 import { auditState, fieldsFor, type Comparison } from './history-fields.js'
 
 export const employeeName = new AsyncLocalStorage<string>()
-// Reject URLs, identifiers and contact details even if pasted into a title.
+// The longest title in the catalogue is 2000 characters. Never retain arbitrary
+// text or truncate a sensitive value into a seemingly harmless prefix.
+const sensitive = /:\/\/|www\.|t\.me\/|[?&#][^\s?&#=]*=|token|initData|previewAccess|authorization|bearer\b|(?:password|passwd|secret|signature|api[_-]?key)\s*[:=]|[a-f0-9]{8}-[a-f0-9-]{27}|@|(?:\d[ ()+-]*){10}|[\w-]{36,}/i
 export function displayText(input:unknown) {
-  if (typeof input !== 'string' || /(?:[a-z]+:\/\/|www\.|t\.me\/|[?&#]\S+=|token|initData|previewAccess|authorization|[a-f0-9]{8}-[a-f0-9-]{27}|@|(?:\d[ ()+-]*){10}|[\w-]{36,})/i.test(input)) return ''
-  return input.replace(/[\p{Cc}\p{Cf}]/gu,' ').trim().slice(0,250)
+  if (typeof input !== 'string' || input.length>2000 || sensitive.test(input)) return ''
+  const text = input.replace(/[\p{Cc}\p{Cf}]/gu,' ').trim()
+  if (text.length <= 250) return text
+  const chars = Array.from(text)
+  return chars.length <= 250 ? text : [...chars.slice(0,200),'…',...chars.slice(-49)].join('')
 }
 export function staffName(user:{first_name?:unknown;last_name?:unknown}) {
-  return displayText([user.first_name,user.last_name].filter(x=>typeof x==='string').join(' '))
+  const name = displayText([user.first_name,user.last_name].filter(x=>typeof x==='string').join(' '))
+  return name.length<=250 ? name : ''
 }
 
 const names:Record<string,string> = {
@@ -20,7 +26,11 @@ const names:Record<string,string> = {
 function value(key:string, raw:unknown):string {
   if (raw == null || raw==='') return 'Не указано'
   if (typeof raw==='boolean') return raw?'Да':'Нет'
-  if (key==='amount' || key==='oldAmount') return (Number(raw)/100).toLocaleString('ru-RU')+' ₽'
+  if (key==='amount' || key==='oldAmount') {
+    const kopecks = BigInt(String(raw))
+    const fraction = String(kopecks % 100n).padStart(2,'0').replace(/0+$/,'')
+    return (kopecks / 100n).toLocaleString('ru-RU') + (fraction ? ','+fraction : '') + ' ₽'
+  }
   if (key==='duration') return raw+' мин'
   if (key==='status' || key==='kind') return names[String(raw)] ?? 'Не указано'
   return displayText(String(raw)) || 'Значение скрыто'
@@ -54,13 +64,18 @@ function mediaChange(a:unknown,b:unknown) {
 }
 
 type Link = [string,string]
-function selection(label:string, old:Link[], next:Link[]):ChangeDetail {
+function selection(label:string, old:Link[], next:Link[]):ChangeDetail | undefined {
+  // A concurrent edit can rename a linked object between the two SELECTs.
+  // Compare membership and order by stable keys, never by display names.
+  if (old.length===next.length && old.every(([id],i)=>next[i][0]===id)) return
   const titles = (list:Link[]) => list.map(([,title])=>displayText(title)||'Название скрыто').join(', ') || 'Нет'
   const previous = new Map(old), current = new Map(next)
-  const removed = old.filter(([id,text])=>current.get(id)!==text)
-  const added = next.filter(([id,text])=>previous.get(id)!==text)
-  if (!added.length && !removed.length) return {label:label+' · порядок',before:titles(old),after:titles(next)}
-  return {label:label+' · изменения',before:titles(removed),after:titles(added)}
+  const removed = old.filter(([id])=>!current.has(id))
+  const added = next.filter(([id])=>!previous.has(id))
+  const reordered = !removed.length && !added.length
+  const before = titles(reordered ? old : removed), after = titles(reordered ? next : added)
+  if (before===after) return {label,note:'Изменено'}
+  return {label:label+(reordered ? ' · порядок' : ' · изменения'),before,after}
 }
 
 export type History = {title:string|null; previousTitle?:string; details:ChangeDetail[]; unchanged?:boolean; status?:string}
@@ -86,12 +101,23 @@ export async function describeChange(db:PoolClient, entity:string, id:string, ac
       if (note) details.push({label,note})
     }
     if (mode==='prices') prices(details,Array.isArray(a)?a:[],Array.isArray(b)?b:[])
-    if (mode==='links') details.push(selection(label,Array.isArray(a)?a:[],Array.isArray(b)?b:[]))
+    if (mode==='reference') {
+      const previous = Array.isArray(a) ? a : []
+      const current = Array.isArray(b) ? b : []
+      if (previous[0]===current[0]) continue
+      const before = value(key,previous[1]), after = value(key,current[1])
+      details.push(before===after ? {label,note:'Изменено'} : {label,before,after})
+    }
+    if (mode==='links') {
+      const detail=selection(label,Array.isArray(a)?a:[],Array.isArray(b)?b:[])
+      if (detail) details.push(detail)
+    }
     if (mode==='value') {
       if (key==='title') result.previousTitle = displayText(a) || undefined
       if (key==='status' && typeof b==='string') result.status=b
-      if (old) details.push({label,before:value(key,a),after:value(key,b)})
-      else details.push({label,note:value(key,b)})
+      const before = value(key,a), after = value(key,b)
+      if (!old) details.push({label,note:after})
+      else details.push(before===after ? {label,note:'Изменено'} : {label,before,after})
     }
   }
   if (old && !details.length) result.unchanged=true

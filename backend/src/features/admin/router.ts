@@ -52,14 +52,14 @@ export function createAdminRouter(config: AdminConfig, media?: Media) {
     requests.set(ip, budget)
     // Browsers may request hundreds of thumbnails from the same clinic IP.
     if (++budget.count > 1200) {
-      res.set('Retry-After','60').status(429).json({ error: { code: 'BUSY', message: 'Повторите через минуту.' } })
+      res.set('Retry-After','60').status(429).json({ error: { code: 'BUSY', requestId: res.locals.requestId, message: 'Повторите через минуту.' } })
       return
     }
     let name = ''
     const authorization = await authorize(header,undefined,value=>{ name=value }).catch(() => null)
     if (!authorization) {
       log('error','auth.failed',{code:'DEPENDENCY_UNAVAILABLE'})
-      res.status(503).json({ error: { code: 'DEPENDENCY_UNAVAILABLE', message: 'Не удалось проверить доступ.' } })
+      res.status(503).json({ error: { code: 'DEPENDENCY_UNAVAILABLE', requestId: res.locals.requestId, message: 'Не удалось проверить доступ.' } })
       return
     }
     if (!authorization.ok) {
@@ -109,7 +109,7 @@ export function createAdminRouter(config: AdminConfig, media?: Media) {
   router.use('/v1/works', worksRouter(media?.pool, true))
 
   router.use((_req, res) => {
-    res.status(404).json({ error: { code: 'NOT_FOUND', message: 'Маршрут не найден.' } })
+    res.status(404).json({ error: { code: 'NOT_FOUND', requestId: res.locals.requestId, message: 'Маршрут не найден.' } })
   })
 
   return router

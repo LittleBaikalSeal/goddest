@@ -2,12 +2,21 @@ import { randomUUID } from 'node:crypto'
 import type { Request, RequestHandler, ErrorRequestHandler } from 'express'
 import { elapsed, log, requestContext } from './logger.js'
 
-// Express route.path comes from the registered handler. Never fall back to the requested URL.
-function template(req: Request, fallback:string) {
-  const base = req.baseUrl.toLowerCase()
+// Only literal mounts. Express can unwind baseUrl before the final error
+// handler, and JSON parsing or authorization can reject before route matching.
+const mounts = ['/api/admin/v1','/api/v1'].flatMap(root => [
+  ...['history','branches','equipment','products','articles','promotions','loyalty','media','reviews','works']
+    .map(section => root + '/' + section),
+  root,
+]).concat('/api/booking','/api/admin','/api')
+
+function template(req: Request, mount:string) {
   const path = req.route?.path
-  if (typeof path === 'string' && /^\/api(?:\/|$)/.test(base)) return base + (path === '/' ? '' : path)
-  return fallback
+  const base = req.baseUrl.toLowerCase()
+  if (typeof path === 'string') {
+    return (mounts.includes(base) ? base : mount) + (path === '/' ? '' : path)
+  }
+  return mount
 }
 
 export function httpLog(emit = log): RequestHandler {
@@ -18,8 +27,9 @@ export function httpLog(emit = log): RequestHandler {
     if (!/^\/api(?:\/|$)/i.test(req.path)) return next()
     const start = performance.now()
     const method = req.method
-    const fallback = /^\/api\/admin\/session\/?$/i.test(req.path) ? '/api/admin/session'
-      : /^\/api\/admin\//i.test(req.path) ? '/api/admin' : '/api'
+    const path = req.path.toLowerCase().replace(/\/$/,'')
+    const fallback = ['/api/admin/session','/api/admin/v1/history/help'].find(route => route === path)
+      ?? mounts.find(base => path === base || path.startsWith(base+'/')) ?? '/api'
     const quiet = /^(GET|HEAD)$/.test(method) && /^\/api\/(admin\/)?v1\/media\//i.test(req.path)
     let code: unknown
     const json = res.json

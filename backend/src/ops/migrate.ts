@@ -20,7 +20,7 @@ try {
     logger: {
       info: () => {},
       warn: () => log('warn','migration.warning'),
-      error: () => log('error','migration.failed'),
+      error: () => {}, // The thrown error is classified once by process-errors.
     },
   })
   if (!await schemaReady(client)) throw new Error('Migration history or checksum mismatch')

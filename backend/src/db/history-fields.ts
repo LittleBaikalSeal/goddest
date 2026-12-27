@@ -1,17 +1,20 @@
 import type { PoolClient } from 'pg'
 
 // Only these projections may be compared. Text fingerprints and media references never leave the transaction.
-type Mode = 'value' | 'fact' | 'media' | 'links' | 'prices'
+type Mode = 'value' | 'fact' | 'media' | 'reference' | 'links' | 'prices'
 type Field = { sql: string; label: string; mode: Mode }
 const field = (sql:string, label:string, mode:Mode='value'):Field => ({sql,label,mode})
 const fact = (sql:string,label:string) => field('md5(('+sql+')::text)',label,'fact')
 const media = (sql:string,label='Фотография') => field(sql,label,'media')
-const links = (label:string, from:string, name='n.title', order='n.id') =>
-  field(`(SELECT jsonb_agg(jsonb_build_array(n.id,${name}) ORDER BY ${order}, n.id) FROM ${from})`,label,'links')
+const reference = (label:string, table:string, key:string, name='n.title') =>
+  field(`(SELECT jsonb_build_array(n.id,${name}) FROM ${table} n WHERE n.id=t.${key})`,label,'reference')
+const links = (label:string, from:string, name='n.title', order='n.id', key='n.id') =>
+  field(`(SELECT jsonb_agg(jsonb_build_array(${key},${name}) ORDER BY ${order}, n.id) FROM ${from})`,label,'links')
 const services = (key:string, ordered=false) => links('Услуги',
   `${key}_services l JOIN services n ON n.id=l.service_id WHERE l.${key}_id=t.id`,'n.title',ordered?'l.position':'n.id')
 const specialistName = "concat_ws(' ',n.surname,n.given)"
-const category = field('(SELECT title FROM service_categories WHERE id=t.category_id)','Категория услуг')
+const branchName = "coalesce(n.name,'Филиал без названия')"
+const category = reference('Категория услуг','service_categories','category_id')
 const position = field('t.position','Порядок показа')
 const status = field('t.status','Статус')
 const title = field('t.title','Название')
@@ -41,16 +44,16 @@ const servicesFields = {
 const sources:Record<string,{table:string; fields:Record<string,Field>}> = {
   services:{table:'services',fields:servicesFields},
   service_categories:{table:'service_categories',fields:{...common,
-    parent:field('(SELECT title FROM service_categories WHERE id=t.parent_id)','Основная категория')}},
+    parent:reference('Основная категория','service_categories','parent_id')}},
   price_categories:{table:'price_categories',fields:{...common,image,
-    parent:field('(SELECT title FROM price_categories WHERE id=t.parent_id)','Основная категория')}},
+    parent:reference('Основная категория','price_categories','parent_id')}},
   price_items:{table:'price_items',fields:{...common,image,description,medical,
     duration:field('t.duration_min','Длительность'), fresh:field('t.is_new','Новинка'),
     kind:field('t.price_kind','Тип стоимости'),
     options:field(`(SELECT jsonb_agg(jsonb_build_object('amount',amount,'max',amount_max,'old',old_amount,'label',label)
       ORDER BY position) FROM price_item_options WHERE price_item_id=t.id)`,'Варианты цен','prices'),
     categories:links('Категории прайса','price_item_categories l JOIN price_categories n ON n.id=l.category_id WHERE l.price_item_id=t.id',
-      "n.title || ' (порядок показа — ' || l.position || ')'",'l.position')}},
+      "n.title || ' (порядок показа — ' || l.position || ')'",'l.position',"n.id::text || ':' || l.position")}},
   specialist:{table:'specialists',fields:{status,position,description,
     title:field("concat_ws(' ',t.surname,t.given)",'Имя и фамилия'),
     practice:field('t.practice_start_year','Год начала практики'), doctor:field('t.is_doctor','Врач'),
@@ -58,19 +61,20 @@ const sources:Record<string,{table:string; fields:Record<string,Field>}> = {
     video:media(`coalesce(md5(t.vk_video::text),${clip})`,'Видеовизитка'),poster,
     diplomas:media('(SELECT array_agg(asset_id ORDER BY position) FROM specialist_diplomas WHERE specialist_id=t.id)','Дипломы'),
     tags:links('Специализации','specialist_specializations l JOIN specializations n ON n.id=l.specialization_id WHERE l.specialist_id=t.id','n.title','l.position'),
-    branches:links('Филиалы','specialist_branches l JOIN branches n ON n.id=l.branch_id WHERE l.specialist_id=t.id','n.name','l.position')}},
+    branches:links('Филиалы','specialist_branches l JOIN branches n ON n.id=l.branch_id WHERE l.specialist_id=t.id',branchName,'l.position')}},
   specialization:{table:'specializations',fields:{title,position}},
   equipment:{table:'equipment',fields:{title,services:services('equipment'),
     tags:fact('t.tags','Характеристики'),effect:fact('t.effect','Эффект'),
     articles:links('Статьи','equipment_articles l JOIN articles n ON n.id=l.article_id WHERE l.equipment_id=t.id'),
     videos:media(`(SELECT array_agg(${video} ORDER BY ${video}) FROM equipment_videos l JOIN videos v ON v.id=l.video_id WHERE l.equipment_id=t.id)`,'Видео'),
-    covers:media('(SELECT array_agg(video_cover_id ORDER BY video_cover_id) FROM equipment_videos WHERE equipment_id=t.id AND video_cover_id IS NOT NULL)','Обложки видео')}},
+    covers:media(`(SELECT array_agg(video_id::text || ':' || video_cover_id::text ORDER BY video_id)
+      FROM equipment_videos WHERE equipment_id=t.id AND video_cover_id IS NOT NULL)`,'Обложки видео')}},
   works:{table:'works',fields:{...common,description,category,services:services('work',true),
     before:media("(SELECT asset_id FROM work_photos WHERE work_id=t.id AND side='before')",'Фото до'),
     after:media("(SELECT asset_id FROM work_photos WHERE work_id=t.id AND side='after')",'Фото после'),
     alignment:fact('(SELECT jsonb_agg(transform ORDER BY side) FROM work_photos WHERE work_id=t.id)','Совмещение фотографий')}},
   reviews:{table:'reviews',fields:{status,services:services('review'),poster,
-    branch:field('(SELECT name FROM branches WHERE id=t.branch_id)','Филиал'),
+    branch:reference('Филиал','branches','branch_id',branchName),
     review:fact('t.body','Текст отзыва'),author:fact('t.author','Подпись автора'),rating:fact('t.rating','Оценка'),
     pin:field('t.pin_position','Место закрепления'),provider:fact('t.manual_provider','Источник'),
     date:fact('ROW(t.date_label,t.reviewed_at)','Дата отзыва'),
@@ -78,7 +82,7 @@ const sources:Record<string,{table:string; fields:Record<string,Field>}> = {
     photos:media("(SELECT array_agg(asset_id ORDER BY position) FROM review_media WHERE review_id=t.id AND kind='photo')",'Фотографии'),
     video:media("coalesce(md5(t.vk_video::text),(SELECT asset_id::text FROM review_media WHERE review_id=t.id AND kind='video'))",'Видео')}},
   review_sources:{table:'review_sources',fields:{
-    title:field("(CASE t.provider WHEN 'yandex' THEN 'Яндекс Карты' ELSE '2ГИС' END) || ' · ' || (SELECT name FROM branches WHERE id=t.branch_id)",'Источник'),
+    title:field(`(CASE t.provider WHEN 'yandex' THEN 'Яндекс Карты' ELSE '2ГИС' END) || ' · ' || (SELECT ${branchName} FROM branches n WHERE n.id=t.branch_id)`,'Источник'),
     enabled:field('t.enabled','Получать отзывы')}},
   promotions:{table:'promotions',fields:{...common,description,amount,cardTitle,image,hero,
     oldAmount:field('t.old_amount','Старая цена'),
@@ -86,14 +90,15 @@ const sources:Record<string,{table:string; fields:Record<string,Field>}> = {
     end:field("to_char((t.ends_at AT TIME ZONE 'Europe/Ulyanovsk')::date-1,'DD.MM.YYYY')",'Последний день акции')}},
   articles:{table:'articles',fields:{...common,image,services:services('article'),
     summary:fact('t.summary','Краткое описание'),cover:media('t.cover_id','Обложка статьи'),
-    author:field(`(SELECT ${specialistName} FROM specialists n WHERE n.id=t.author_id)`,'Автор'),
+    author:reference('Автор','specialists','author_id',specialistName),
     date:field("to_char(t.published_at AT TIME ZONE 'Europe/Ulyanovsk','DD.MM.YYYY')",'Дата публикации'),
     pinned:field('t.pinned','Закрепление'),video:media(clip,'Главное видео'),
     poster:media('(SELECT cover_id FROM videos WHERE id=t.video_id)','Обложка видео'),
     blocks:fact('(SELECT jsonb_agg(ROW(kind,payload) ORDER BY position) FROM article_blocks WHERE article_id=t.id)','Содержание статьи'),
     photos:media('(SELECT array_agg(image_id ORDER BY position) FROM article_blocks WHERE article_id=t.id AND image_id IS NOT NULL)','Фотографии в статье'),
     videos:media(`(SELECT array_agg(${video} ORDER BY l.position) FROM article_blocks l JOIN videos v ON v.id=l.video_id WHERE l.article_id=t.id)`,'Видео в статье'),
-    covers:media('(SELECT array_agg(video_cover_id ORDER BY position) FROM article_blocks WHERE article_id=t.id AND video_cover_id IS NOT NULL)','Обложки видео в статье')}},
+    covers:media(`(SELECT array_agg(video_id::text || ':' || video_cover_id::text ORDER BY position)
+      FROM article_blocks WHERE article_id=t.id AND video_cover_id IS NOT NULL)`,'Обложки видео в статье')}},
   loyalty_program:{table:'loyalty_program',fields:{title,status,image,description,
     cards:fact('t.cards','Карты'),referral:fact('t.referral','Приглашение друзей и подарок за регистрацию'),
     details:fact('t.details','Условия программы')}},

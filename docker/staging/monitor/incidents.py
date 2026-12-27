@@ -51,12 +51,15 @@ def measure_cpu(state, counters):
 def restarts(state, name, container, now, window):
     previous = state.setdefault('restarts',{}).get(name,{})
     history = []
-    # A recreated container has its own counter, unrelated to the previous release.
+    # A new container may have already restarted several times between samples.
+    # Its initial count is attributable to this window only if creation was recent.
     if previous.get('id') == container['id']:
         history = [pair for pair in previous['history'] if now-window < pair[0] <= now]
         delta = container['restarts']-previous['count']
         if delta > 0:
             history.append([now,delta])
+    elif container.get('created') is not None and now-window < container['created'] <= now and container['restarts']:
+        history.append([container['created'],container['restarts']])
     state['restarts'][name] = dict(id=container['id'],count=container['restarts'],history=history)
     return sum(pair[1] for pair in history)
 
@@ -97,6 +100,7 @@ def rules(state, s, now, c):
         detail += ' '+reason+'.'
     checks['backup'] = Check('Ошибка резервного копирования',2*failed,
                              detail=detail+f" Свободно {s['free']:.1f} ГБ.")
+    checks['subscription'] = Check('Ошибка обновления подписки',int(s['subscription_failed']))
     delay = c['SERVICE_SECONDS']
     checks['docker'] = Check('Docker недоступен',2*(s['containers'] is None),delay)
     if s['containers'] is None:
@@ -112,7 +116,6 @@ def rules(state, s, now, c):
         if name in ('bot','telegram-proxy'):
             continue
         # The Docker checks for Caddy and app both depend on /ready.
-        # Probe each service separately to avoid cascading dependency alarms.
         ok = item and item['running']
         if name in ('postgres','minio'):
             ok = ok and item['healthy'] and s[name]
@@ -123,6 +126,12 @@ def rules(state, s, now, c):
             ok = ok and s['ready']
         if name == 'caddy':
             ok = ok and s['cert'] is not None
+            # A working TLS listener may still return 502. Only attribute a failed
+            # reverse proxy check to Caddy if the upstream is independently ready.
+            if ok and not item['healthy']:
+                if s['maintenance'] or not s['ready']:
+                    continue
+                ok = False
         checks[name] = Check(title+' недоступен',0 if ok else 2,delay)
     hours = s['cert']
     if hours is not None:
@@ -135,7 +144,6 @@ def rules(state, s, now, c):
         checks['telegram'] = Check('Telegram недоступен',0 if polling and proxy else 2,c['TELEGRAM_SECONDS'],
                                    'Нет связи через прокси.' if not proxy else 'Бот не получает обновления.',
                                    elapsed=age if proxy and age and age>0 else 0)
-        checks['subscription'] = Check('Ошибка обновления подписки',int(s['subscription_failed']))
     if s['postgres'] and not s['maintenance']:
         queue = s['queue']
         checks['video.probe'] = Check('Недоступна проверка очереди видео',int(queue is None),delay)
