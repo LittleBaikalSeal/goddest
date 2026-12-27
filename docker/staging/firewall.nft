@@ -1,0 +1,16 @@
+table inet goddess_staging {
+  chain input {
+    type filter hook input priority -5; policy accept;
+    iifname "eth0" ct state established,related accept
+    iifname "eth0" tcp dport { 22, 80, 443 } accept
+    iifname "eth0" meta l4proto tcp drop
+    iifname "eth0" udp dport { 68, 546 } accept
+    iifname "eth0" meta l4proto udp drop
+  }
+  chain forward {
+    type filter hook forward priority -5; policy accept;
+    iifname "eth0" ct state established,related accept
+    iifname "eth0" ct status dnat tcp dport { 80, 443 } accept
+    iifname "eth0" ct status dnat drop
+  }
+}

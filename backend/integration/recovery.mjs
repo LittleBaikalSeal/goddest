@@ -35,6 +35,7 @@ try {
   assert.ok(pairs.rowCount && pairs.rows.every(row => Number(row.sides)===2))
   const { rows:[video] } = await db.query("SELECT id,object_key FROM media_assets WHERE original_name='drill.mp4' AND state='processing'")
   assert.ok(video)
+  await db.query('UPDATE media_assets SET next_attempt_at=now() WHERE id=$1',[video.id])
   await s3.statObject(bucket,video.object_key)
   const tmpDir = '/tmp/recovery-media'
   await prepareTemp(tmpDir)

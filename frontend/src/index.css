@@ -3,7 +3,7 @@
 @import "./shared/ui/ButtonFeedback.css";
 
 @media (width < 960px) {
-  :is(.home-page, .interior-page[data-catalogue]) {
+  :is(.home-page, .interior-page[data-catalogue], .booking, .promotions) {
     --mobile-content-width: min(calc(100vw - 2 * var(--spacing-figma-xl)), 520px);
   }
 }

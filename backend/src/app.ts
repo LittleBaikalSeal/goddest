@@ -23,11 +23,13 @@ const defaultFrontendDist = fileURLToPath(new URL('../../frontend/dist/', import
 
 export function createApp(adminConfig: AdminConfig | { mode: 'public' }, frontendDist = defaultFrontendDist, ready: () => Promise<boolean> = async () => false, media?: Media) {
   const app = express()
+  const staging = process.env.DEPLOYMENT === 'staging'
+  if (staging) app.set('trust proxy', 1)
 
   if (adminConfig.mode !== 'public') {
     const bookingOrigins = adminConfig.mode === 'telegram' && adminConfig.miniAppUrl ? [new URL(adminConfig.miniAppUrl).origin] : []
     if (process.env.NODE_ENV !== 'production') bookingOrigins.push('http://localhost:5173', 'http://127.0.0.1:5173')
-    app.use('/api/booking', createBookingRouter(createBookingSender(adminConfig), bookingOrigins))
+    if (!staging) app.use('/api/booking', createBookingRouter(createBookingSender(adminConfig), bookingOrigins))
     app.use('/api/admin', createAdminRouter(adminConfig, media))
   }
   app.use('/api/v1/branches', branchRouter(media?.pool, false))

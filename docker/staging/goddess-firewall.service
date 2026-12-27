@@ -1,0 +1,13 @@
+[Unit]
+Description=Staging ingress filter
+Before=docker.service
+After=nftables.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/sbin/nft -f /opt/goddess-staging/docker/staging/firewall.nft
+ExecStop=/usr/sbin/nft delete table inet goddess_staging
+
+[Install]
+WantedBy=multi-user.target

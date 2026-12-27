@@ -24,7 +24,7 @@ export function DiplomaEditor({ ids, onChange }: { ids: string[]; onChange: (ids
       <div className="flex flex-wrap gap-2">
         <Arrows label={`Диплом ${index + 1}`} index={index} count={ids.length} move={target => move(index, target)} />
         <button type="button" className="work-button" onClick={() => onChange(ids.filter(value => value !== id))}>
-          Отвязать диплом
+          Убрать диплом
         </button>
       </div>
     </li>)}

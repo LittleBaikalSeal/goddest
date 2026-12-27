@@ -7,11 +7,14 @@ import { recordChange } from '../../db/audit.js'
 import { transaction } from '../../db/pool.js'
 import { maxVideoBytes, MediaError, receive, withTemp, type Media } from './files.js'
 import { maxImageBytes, renderImage } from './images.js'
-import { inspectVideo } from './video.js'
+import { reviewLimits } from '../reviews/media.js'
+import { inspectVideo, requireVideoSpace } from './video.js'
 
 export type Actor = { actor: 'telegram' | 'development' | 'bot'; telegramId?: string; requestId: string }
+export const editorKey = z.string().max(120).regex(/^(doctor|article|block|equipment|review):(new|[0-9a-f-]{36})(:[0-9]+){0,2}$/)
 const params = z.strictObject({
   purpose: z.enum(['work', 'review', 'portrait', 'card', 'price', 'article', 'interior', 'video', 'review-video']),
+  editor: editorKey.optional(),
   fileName: z.string().trim().min(1).max(255).regex(/^[^\p{Cc}\\/]+$/u).optional(),
 })
 
@@ -25,14 +28,19 @@ export async function upload(media: Media, req: Request, actor: Actor) {
 }
 
 export async function uploadStream(media: Media, stream: Readable, actor: Actor,
-  { purpose, fileName }: z.infer<typeof params>, length?: string) {
+  { purpose, fileName, editor }: z.infer<typeof params>, length?: string) {
+  if (editor && ((editor.startsWith('review:') ? 'review-video' : 'video') !== purpose)) {
+    throw new MediaError(422,'VALIDATION_FAILED','Проверьте назначение видео.')
+  }
   const video = purpose === 'video' || purpose === 'review-video'
+  if (video) await requireVideoSpace(media.tmpDir)
   const id = randomUUID()
   const key = 'originals/' + id + '/source'
   const { pool, storage, bucket } = media
   return withTemp(media.tmpDir, async dir => {
     const path = join(dir, 'source')
-    const { bytes, sha } = await receive(stream, path, video ? maxVideoBytes : maxImageBytes, length)
+    const limit = purpose === 'review-video' ? reviewLimits.videoBytes : video ? maxVideoBytes : maxImageBytes
+    const { bytes, sha } = await receive(stream, path, limit, length)
     const image = video ? null : await renderImage(path, purpose)
     const info = image ?? await inspectVideo(path)
     const variants = (image?.variants ?? []).map(({ data, profile, info }) => ({
@@ -48,10 +56,10 @@ export async function uploadStream(media: Media, stream: Readable, actor: Actor,
     const state = video ? 'processing' : 'ready'
     const revision = await transaction(pool, async client => {
       const result = await client.query(`INSERT INTO media_assets
-        (id,kind,state,requested_profiles,object_key,original_name,mime,bytes,sha256,width,height,duration_ms,uploader_id,next_attempt_at)
-        VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,CASE WHEN $3='processing' THEN now() END)
+        (id,kind,state,requested_profiles,object_key,original_name,mime,bytes,sha256,width,height,duration_ms,uploader_id,video_editor,next_attempt_at)
+        VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,CASE WHEN $3='processing' THEN now() END)
         RETURNING revision`, [id, video ? 'video' : 'image', state, video ? ['playback'] : variants.map(v => v.profile),
-        key, fileName, info.mime, bytes, sha, info.width, info.height, 'duration' in info ? info.duration : null, actor.telegramId])
+        key, fileName, info.mime, bytes, sha, info.width, info.height, 'duration' in info ? info.duration : null, actor.telegramId, video ? editor : null])
       for (const v of variants) {
         await client.query(`INSERT INTO media_variants(asset_id,profile,recipe,object_key,mime,bytes,sha256,width,height)
           VALUES ($1,$2,1,$3,'image/webp',$4,$5,$6,$7)`, [id, v.profile, v.key, v.data.length, v.sha, v.info.width, v.info.height])

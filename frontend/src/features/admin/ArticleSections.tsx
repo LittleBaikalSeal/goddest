@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
 import { list } from './content'
 import { ArticleImage } from './ArticleImage'
-import { ArticleClip, type ClipOption } from './ArticleClip'
+import { ArticleClip } from './ArticleClip'
+import { RecoveredVideos, type ClipOption } from './VideoEditor'
 import { useConfirmation } from './useConfirmation'
 import type { Section } from '../articles'
 
@@ -43,7 +44,7 @@ function TableFields({ table, change }: { table: Table; change: (value: Table) =
   </>
 }
 
-export function ArticleSections({ value, change, setBusy, revision }: { revision?: string; setBusy: (busy: boolean) => void; value: Section[]; change: (sections: Section[]) => void }) {
+export function ArticleSections({ value, change, setBusy, revision, owner }: { owner: string; revision?: string; setBusy: (busy: boolean) => void; value: Section[]; change: (sections: Section[]) => void }) {
   const confirm = useConfirmation()
   const enabled = value.some(section => section.blocks.some(b => b.kind === 'video'))
   const [library,setLibrary] = useState<{ videos: ClipOption[]; error?: string }>({ videos: [] })
@@ -59,6 +60,14 @@ export function ArticleSections({ value, change, setBusy, revision }: { revision
   return <>
     {enabled && library.error && <p role="alert">{library.error}</p>}
     <h2 className="text-lg font-medium">Содержание</h2>
+    <RecoveredVideos editor={'block:'+owner} setBusy={setBusy}
+      occupied={([i,j],id) => value[i]?.blocks[j]?.kind === 'video' ||
+        value.some(s => s.blocks.some(b => b.kind === 'video' && b.assetId === id))}
+      append={([i],source) => {
+        const index = Math.min(i,value.length-1)
+        const section = value[index]
+        change(value.with(index,{...section,blocks:[...section.blocks,{kind:'video',...source}]}))
+      }} />
     <p className="admin-muted text-sm">Ссылки на разделы появятся автоматически по их заголовкам.</p>
     {value.map(({title,blocks}, i) => {
       const update = (items: Block[]) => change(value.with(i,{title,blocks:items}))
@@ -68,8 +77,10 @@ export function ArticleSections({ value, change, setBusy, revision }: { revision
         </label>
         {blocks.map((b,j) => {
           const replace = (next: Block) => update(blocks.with(j,next))
+          const remove = () => confirm({ title: 'Удалить этот фрагмент?', accept: () =>
+            update(blocks.length === 1 ? [{kind:'text',text:''}] : blocks.filter((_,n) => n !== j)) })
           return <div className="grid min-w-0 gap-2" key={j}>
-            {b.kind === 'video' ? <ArticleClip videos={library.videos} value={b} change={replace} setBusy={setBusy} />
+            {b.kind === 'video' ? <ArticleClip remove={remove} editor={'block:'+owner+':'+i+':'+j} videos={library.videos} value={b} change={replace} setBusy={setBusy} />
               : b.kind === 'image' ? <ArticleImage value={b} change={replace} setBusy={setBusy} />
               : b.kind === 'table' ? <TableFields table={b} change={replace} /> : <>
               {b.kind === 'note' && <label className="work-field">Заголовок заметки
@@ -84,10 +95,9 @@ export function ArticleSections({ value, change, setBusy, revision }: { revision
                 disabled={!blocks[j+step]} onClick={() => update(blocks.with(j,blocks[j+step]).with(j+step,b))}>
                 {step < 0 ? 'Выше' : 'Ниже'}
               </button>)}
-            <button type="button" className="work-button work-danger justify-self-end"
-              onClick={() => { confirm({ title: 'Удалить этот фрагмент?', accept: () => update(blocks.length === 1 ? [{kind:'text',text:''}] : blocks.filter((_,n) => n !== j)) }) }}>
-              Удалить {b.kind === 'image' ? 'изображение' : b.kind === 'video' ? 'видео' : b.kind === 'note' ? 'заметку' : b.kind === 'table' ? 'таблицу' : 'текст'}
-            </button></div>}
+            {b.kind !== 'video' && <button type="button" className="work-button work-danger justify-self-end" onClick={remove}>
+              Удалить {b.kind === 'image' ? 'изображение' : b.kind === 'note' ? 'заметку' : b.kind === 'table' ? 'таблицу' : 'текст'}
+            </button>}</div>}
           </div>
         })}
         <div className="flex flex-wrap gap-2">

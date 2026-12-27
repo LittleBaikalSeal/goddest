@@ -1,3 +1,4 @@
+import { vkVideo } from '../../../../../shared/vk-video.mjs'
 import { VideoDialog } from '../../../shared/ui/VideoDialog'
 import { useState, type ReactNode } from 'react'
 import pin from '../assets/pin.svg'
@@ -41,10 +42,11 @@ function ReviewPlay() {
   return <span className="review-play glass-arrow"><img src={play} alt="" /></span>
 }
 
-export function ReviewVideoPlayer({ src, onError }: { src: string; onError: () => void }) {
+export function ReviewVideoPlayer({ src, onError, cover }: { cover?: string | null; src: string; onError: () => void }) {
   const [started, setStarted] = useState(false)
   return <div className="review-player">
-    <video src={src + '#t=0.001'} muted playsInline preload="metadata" tabIndex={-1} onError={onError} />
+    {cover ? <img src={cover} alt="" className="review-poster" /> : vkVideo(src)
+      ? <div className="aspect-video" /> : <video src={src + '#t=0.001'} muted playsInline preload="metadata" tabIndex={-1} onError={onError} />}
     <button type="button" aria-label="Воспроизвести видеоотзыв" onClick={() => setStarted(true)}>
       <ReviewPlay />
     </button>
@@ -75,7 +77,7 @@ export function ReviewCard({ review, pinned = false, full = false, ribbon = fals
   const photos = full ? review.photos : review.photos.slice(0, photoLimit)
   const remaining = review.photos.length - photos.length
   const previewVideo = video && <span className="review-video" aria-label="Видеоотзыв">
-    {ribbon ? <canvas key={video.url} data-preview={video.url} /> :
+    {video.cover ? <img src={video.cover} alt="" loading="lazy" className="review-poster" /> : vkVideo(video.url) ? null : ribbon ? <canvas key={video.url} data-preview={video.url} /> :
       <video src={`${video.url}#t=0.1`} muted playsInline preload="metadata" tabIndex={-1} />}
     <ReviewPlay />
   </span>
@@ -106,7 +108,7 @@ export function ReviewCard({ review, pinned = false, full = false, ribbon = fals
           </button>)}
         </div> : previewVideo}
         {full && failed && <span role="status">Видео недоступно</span>}
-        {full && !failed && review.video && (renderMedia ? renderMedia(review.video) : <ReviewVideoPlayer src={review.video.url} onError={() => setFailed(true)} />)}
+        {full && !failed && review.video && (renderMedia ? renderMedia(review.video) : <ReviewVideoPlayer cover={review.video.cover} src={review.video.url} onError={() => setFailed(true)} />)}
       </div>
     </div>
   </article>

@@ -1,4 +1,5 @@
 import { HelpHeading } from './help/HelpHeading'
+import { VideoEditor } from './VideoEditor'
 import type { Placement } from './photoPreview'
 import { EditImageButton } from './ImageEditor'
 import { useEffect, useState } from 'react'
@@ -15,7 +16,7 @@ import { ArticleSections } from './ArticleSections'
 import type { Specialist } from './specialists/api'
 
 type Row = Omit<Version,'position'> & { published: string; pinned: boolean; upcoming: boolean }
-type Images = { imageId: string | null; coverId: string | null; previewId: string | null; videoAssetId: string | null }
+type Images = { imageId: string | null; coverId: string | null; vkVideo: string | null; previewId: string | null; videoAssetId: string | null }
 type Publication = Row & Images & { serviceIds: string[]; authorId: string | null; description: string; sections: Section[] }
 
 
@@ -84,9 +85,8 @@ function Editor({initial,authors,services,...props}: Props & {initial?: Publicat
   const [sections,setSections] = useState(() => initial?.sections ?? [emptySection])
   const [files,setFiles] = useState<Images>({
     imageId:initial?.imageId ?? null,coverId:initial?.coverId ?? null,
-    videoAssetId:initial?.videoAssetId ?? null,previewId:initial?.previewId ?? null,
+    vkVideo:initial?.vkVideo ?? null,videoAssetId:initial?.videoAssetId ?? null,previewId:initial?.previewId ?? null,
   })
-  const [preview,setPreview] = useState('')
   const media = useMediaUpload()
   const [upload, setUpload] = useState<keyof Images>()
   const [fileError,setFileError] = useState<{ field: keyof Images; message: string }>()
@@ -102,7 +102,6 @@ function Editor({initial,authors,services,...props}: Props & {initial?: Publicat
   }
   async function attach(field: keyof Images, file?: File) {
     if (busy) return
-    const video = field === 'videoAssetId'
     setFileError(undefined)
     setError('')
     let id: string | null = null
@@ -110,7 +109,7 @@ function Editor({initial,authors,services,...props}: Props & {initial?: Publicat
       setBusy(true)
       setUpload(field)
       try {
-        id = (await media.upload(file, video ? 'video' : 'article')).assetId
+        id = (await media.upload(file, 'article')).assetId
       } catch (error) {
         setFileError({ field, message: message(error) })
         return
@@ -119,31 +118,24 @@ function Editor({initial,authors,services,...props}: Props & {initial?: Publicat
         setBusy(false)
       }
     }
-    if (video) setPreview('')
-    setFiles({...files, [field]: id, ...(video && !id ? {previewId:null} : {})})
+    setFiles({...files, [field]: id})
     setDirty(true)
   }
 
   function mediaField(field: keyof Images, label: string) {
     const placement: Placement = field === 'imageId' ? {
-      kind: 'article', fallback: !files.coverId, videoFallback: !!files.videoAssetId && !files.previewId,
+      kind: 'article', fallback: !files.coverId, videoFallback: !!(files.videoAssetId || files.vkVideo) && !files.previewId,
     } : { kind: field === 'coverId' ? 'cover' : 'still' }
-    const video = field === 'videoAssetId'
     const id = files[field]
     return <fieldset disabled={busy} className="grid min-w-0 gap-2">
-      <MediaField placement={placement} label={label} video={video} disabled={busy}
+      <MediaField placement={placement} label={label} disabled={busy}
         onFiles={([file]) => void attach(field,file)} />
       {upload === field && media.progress && <UploadProgress {...media.progress} cancel={media.cancel} />}
       {fileError?.field === field && <p role="alert">{fileError.message}</p>}
       {id && <>
-        {!video ? <ImagePreview placement={placement} id={id} label={label} change={file => void attach(field, file)} /> : preview
-          ? <video className="review-admin-video" controls playsInline preload="metadata" src={preview} onError={() => setPreview('')} />
-          : <button type="button" className="work-button" disabled={busy} onClick={() => void run(async () => {
-            const response = await adminRequest('/v1/media/'+id+'/access',{method:'POST'})
-            setPreview((await response.json()).url)
-          })}>Открыть видео для предпросмотра</button>}
+        <ImagePreview placement={placement} id={id} label={label} change={file => void attach(field, file)} />
         <button type="button" className="work-button work-danger justify-self-start" disabled={busy}
-          onClick={() => void attach(field)}>Удалить {video ? 'видео' : 'фото'}</button>
+          onClick={() => void attach(field)}>Удалить фото</button>
       </>}
     </fieldset>
   }
@@ -188,14 +180,16 @@ function Editor({initial,authors,services,...props}: Props & {initial?: Publicat
       {mediaField('coverId', 'Обложка (необязательно)')}
       <p className="admin-muted text-sm">Без обложки используется изображение карточки.</p>
       <details className="admin-fold">
-        <summary>Видео публикации{files.videoAssetId && ' ✓'}</summary>
-        <div>
-          {mediaField('videoAssetId', files.videoAssetId ? 'Заменить видео' : 'Выбрать видео')}
-          {files.videoAssetId && mediaField('previewId', 'Превью видео (необязательно)')}
-        </div>
+        <summary>Видео публикации{(files.videoAssetId || files.vkVideo) && ' ✓'}</summary>
+        <fieldset disabled={busy} className="min-w-0"><VideoEditor editor={'article:'+(saved?.id ?? 'new')} setBusy={setBusy}
+          value={{assetId:files.videoAssetId ?? undefined,vk:files.vkVideo ?? undefined,coverId:files.previewId}}
+          change={({assetId,vk,coverId}) => {
+            setFiles({...files,videoAssetId:assetId ?? null,vkVideo:vk || null,previewId:assetId || vk ? coverId ?? null : null})
+            setDirty(true)
+          }} /></fieldset>
       </details>
       <fieldset disabled={busy} className="grid min-w-0 gap-3">
-        <ArticleSections revision={saved?.revision} setBusy={setBusy} value={sections} change={items => {setSections(items);setDirty(true)}} />
+        <ArticleSections owner={saved?.id ?? 'new'} revision={saved?.revision} setBusy={setBusy} value={sections} change={items => {setSections(items);setDirty(true)}} />
         <button className="work-button" type="button" onClick={() => {
           setSections([...sections,emptySection])
           setDirty(true)

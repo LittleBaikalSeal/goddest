@@ -18,6 +18,12 @@ function phoneHref(phone: string) {
   return 'tel:' + phone.replace(/[^+\d]/g, '').replace(/^8(?=\d{10}$)/, '+7')
 }
 
+function ClinicAddress({ address }: { address: string }) {
+  const prefix = address.match(/^(Клиника|Косметология) (?=\S)/)?.[0]
+  if (!prefix) return address
+  return <><span className="booking-address-prefix">{prefix}</span>{address.slice(prefix.length)}</>
+}
+
 export function Booking({ decorated = false }: { decorated?: boolean }) {
   const clinics = useContacts()
   const links = channels.flatMap(([key, name, icon]) => {
@@ -36,7 +42,9 @@ export function Booking({ decorated = false }: { decorated?: boolean }) {
       <div className="booking-panel" data-decorated={decorated}>
         {decorated && (
           <div className="booking-art" aria-hidden="true">
-            <img src={bookingWoman} alt="" className="booking-woman" loading="lazy" />
+            <img src={bookingWoman} width="1674" height="940" alt="" className="booking-woman" loading="lazy" />
+            <span className="booking-pattern" />
+            <span className="booking-shade" />
           </div>
         )}
         <div className="booking-intro">
@@ -52,12 +60,14 @@ export function Booking({ decorated = false }: { decorated?: boolean }) {
               </a>)}
             </div>}
             {clinics.map(clinic => <div key={clinic.id} className="booking-clinic">
-              <span className="booking-clinic-images" aria-hidden="true"><span className="booking-clinic-photo"><img src={clinicPhoto} alt="" loading="lazy" /></span><picture className="booking-map-badge">
-                <source media="(min-width: 960px)" srcSet={lightBadge} />
-                <img src={mapBadge} alt="" />
-              </picture></span>
+              <span className="booking-clinic-images" aria-hidden="true">
+                <span className="booking-clinic-photo"><img src={clinicPhoto} alt="" loading="lazy" /></span>
+                <img className="booking-map-badge" src={decorated ? lightBadge : mapBadge} alt="" />
+              </span>
               <div className="booking-clinic-copy">
-                <a href={clinic.mapUrl} target="_blank" rel="noopener noreferrer">{clinic.address}</a>
+                <a href={clinic.mapUrl} target="_blank" rel="noopener noreferrer" aria-label={clinic.address}>
+                  <ClinicAddress address={clinic.address} />
+                </a>
                 {[clinic.phone, ...clinic.extraPhones ?? []].map(phone =>
                   <a key={phone} href={phoneHref(phone)}>{phone}</a>)}
               </div>

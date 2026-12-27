@@ -116,7 +116,7 @@ export function PriceEditor({ prices, services, editing, registerBack, goHome }:
         <label className="work-field">Название
           <input name="title" value={title} required maxLength={category ? 500 : 2000} onChange={event => setTitle(event.target.value)} />
         </label>
-        <label className="work-field">Порядок {category ? 'среди соседних категорий' : 'в общем списке'}
+        <label className="work-field">{category ? 'Порядок показа категории' : 'Порядок в общем списке'}
           <input type="number" name="position" min={0} max={99999} required
             defaultValue={saved?.position ?? nextPosition(category ? prices.categories : prices.items)} />
         </label>
@@ -134,7 +134,7 @@ export function PriceEditor({ prices, services, editing, registerBack, goHome }:
             {!src && <small className="admin-muted">Если фото позиции нет, используется фото категории.</small>}
           </section>} />
         {photoCategories.error && <p role="alert">{photoCategories.error}</p>}
-        {category ? <label className="work-field">Входит в категорию
+        {category ? <label className="work-field">Основная категория
           <select name="parentId" defaultValue={saved && 'parentId' in saved ? saved.parentId ?? '' : ''}>
             <option value="">Самостоятельная категория</option>
             {Array.from(names, ([id, title]) => <option value={id} key={id}>{title}</option>)}
@@ -177,7 +177,7 @@ export function PriceEditor({ prices, services, editing, registerBack, goHome }:
           <ItemPreview title={title} medicalCode={medicalCode} isNew={isNew} kind={kind} drafts={drafts} />
           {saved && <div>
             <h2>Связанные услуги · {links.length}</h2>
-            <small className="admin-muted">По сохранённым данным, включая скрытые привязки.</small>
+            <small className="admin-muted">Здесь указаны и скрытые услуги. Список обновится после сохранения.</small>
             <ul>{links.map(service => <li key={service.id}>{service.title}</li>)}</ul>
           </div>}
         </>}

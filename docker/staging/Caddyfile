@@ -1,0 +1,58 @@
+{
+	default_sni {$STAGING_HOST}
+	servers {
+		protocols h1 h2
+	}
+	# A failed proxy request can contain signed media query strings.
+	log default {
+		exclude http.log.error http.handlers.reverse_proxy
+	}
+}
+
+http://127.0.0.1:8080 {
+	bind 127.0.0.1
+	reverse_proxy /ready app:3001
+}
+
+{$STAGING_HOST} {
+	tls {
+		issuer acme {
+			profile shortlived
+		}
+	}
+	header {
+		X-Robots-Tag "noindex, nofollow, noarchive, nosnippet"
+		X-Content-Type-Options nosniff
+		Referrer-Policy no-referrer
+		-X-Powered-By
+	}
+	encode zstd gzip
+	route {
+		respond /robots.txt "User-agent: *
+Disallow: /
+" 200
+		@forbidden path /health /ready /api/booking* /.* *.map /backups* /storage* /src* /docker*
+		respond @forbidden 404
+		@admin {
+			path /api/admin/*
+			method GET HEAD POST PUT PATCH DELETE
+		}
+		handle @admin {
+			request_body {
+				max_size 300MiB
+			}
+			reverse_proxy app:3001 {
+				header_up -Cookie
+				transport http {
+					response_header_timeout 16m
+				}
+			}
+		}
+		@blocked not method GET HEAD
+		respond @blocked 405
+		reverse_proxy app:3001 {
+			header_up -Authorization
+			header_up -Cookie
+		}
+	}
+}

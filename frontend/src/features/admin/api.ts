@@ -1,4 +1,4 @@
-import { adminAuthorization } from './telegram'
+import { adminAuthorization, checkAdminAccess } from './telegram'
 
 export async function adminRequest(path: string, init?: RequestInit) {
   const headers = new Headers(init?.headers)
@@ -9,13 +9,14 @@ export async function adminRequest(path: string, init?: RequestInit) {
   const response = await fetch('/api/admin' + path, { ...init, headers, signal, cache: 'no-store' })
     .catch(error => {
       if (signal.reason?.name === 'TimeoutError') {
-        throw new Error('Время ожидания истекло. Обновите данные перед повтором.')
+        throw new Error('Ответ не пришёл вовремя. Проверьте, сохранились ли изменения, прежде чем повторить.')
       }
       throw error
     })
+  checkAdminAccess(response.status)
   if (!response.ok) {
     const body = await response.json().catch(() => undefined)
-    throw Object.assign(new Error(body?.error?.message || 'Не удалось выполнить запрос. Попробуйте ещё раз.'), { status: response.status, fields: body?.error?.fields })
+    throw Object.assign(new Error(body?.error?.message || 'Не удалось выполнить действие. Попробуйте ещё раз.'), { status: response.status, fields: body?.error?.fields })
   }
   return response
 }

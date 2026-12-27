@@ -96,7 +96,7 @@ services:
       <<: [*database, *storage]
       MEDIA_TMP_DIR: /srv/media-tmp
       BOT_TOKEN_FILE: /run/secrets/bot_token
-      ADMIN_TELEGRAM_IDS: ${ADMIN_TELEGRAM_IDS:-}
+      OWNER_TELEGRAM_IDS: ${OWNER_TELEGRAM_IDS:-}
       MINI_APP_URL: ${MINI_APP_URL:-}
       REVIEWS_IMPORT_HOURS: ${REVIEWS_IMPORT_HOURS:-0}
     secrets: [app_password, minio_secret, bot_token]
@@ -136,8 +136,8 @@ services:
       <<: [*database, *storage]
       TEST_ISOLATED: ${TEST_ISOLATED:-}
     secrets: [app_password, minio_secret]
-    volumes: ["./backend/integration:/srv/backend/integration:ro"]
-    command: ["node", "--test", "--test-concurrency=1", "integration/stage2.test.mjs", "integration/media-schema.test.mjs", "integration/lifecycle.test.mjs", "integration/media.test.mjs", "integration/branches.test.mjs", "integration/specialists.test.mjs", "integration/catalogue.test.mjs"]
+    volumes: ["./backend/integration:/srv/backend/integration:ro", "./backend/test/fixtures:/srv/backend/test/fixtures:ro", "./backend/scripts/loyalty.json:/srv/backend/scripts/loyalty.json:ro"]
+    command: ["node", "--test", "--test-concurrency=1", "integration/access.test.mjs", "integration/stage2.test.mjs", "integration/media-schema.test.mjs", "integration/lifecycle.test.mjs", "integration/media.test.mjs", "integration/branches.test.mjs", "integration/specialists.test.mjs", "integration/catalogue.test.mjs"]
 networks:
   private: {internal: true}
   outbound: {}

@@ -17,7 +17,7 @@ export function createPool(config: PoolConfig) {
 // The callback may run again after a deadlock or serialization failure.
 // Keep network calls and other non-transactional effects outside it.
 export async function transaction<T>(
-  pool: Pool, run: (client: PoolClient) => Promise<T>,
+  pool: Pool | PoolClient, run: (client: PoolClient) => Promise<T>,
   isolation: 'read committed' | 'repeatable read' | 'serializable' = 'read committed',
 ): Promise<T> {
   const begin = {
@@ -26,7 +26,9 @@ export async function transaction<T>(
     serializable: 'BEGIN ISOLATION LEVEL SERIALIZABLE',
   }[isolation]
   for (let attempt = 0; ; attempt++) {
-    const client = await pool.connect()
+    // A worker holding a session-level advisory lock must reuse its connection.
+    const borrowed = 'release' in pool
+    const client = borrowed ? pool : await pool.connect()
     let broken = false
     try {
       await client.query(begin)
@@ -38,7 +40,7 @@ export async function transaction<T>(
       const code = (error as NodeJS.ErrnoException | null)?.code
       if (broken || attempt >= 2 || (code !== '40001' && code !== '40P01')) throw error
     } finally {
-      client.release(broken)
+      if (!borrowed) client.release(broken)
     }
     await delay(25 * (attempt + 1) + Math.random() * 25)
   }

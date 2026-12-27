@@ -1,0 +1,17 @@
+[Unit]
+Description=Validate and update the private Telegram proxy
+After=docker.service network-online.target
+Requires=docker.service
+ConditionPathExists=/etc/goddess-telegram/subscription
+ConditionPathExists=/opt/goddess-staging/.telegram-sing-box
+
+[Service]
+Type=oneshot
+WorkingDirectory=/opt/goddess-staging
+ExecStart=/opt/goddess-staging/docker/staging/update-telegram
+TimeoutStartSec=10min
+UMask=0077
+LimitCORE=0
+NoNewPrivileges=yes
+ProtectSystem=strict
+ReadWritePaths=/etc/goddess-telegram

@@ -27,9 +27,9 @@ function SelectionPreview({ body }: { body: string }) {
   if (error) return <p role="alert">{error}</p>
   if (!result) return <p role="status">Рассчитываем стоимость…</p>
   return <div className="grid gap-2 wrap-anywhere">
-    <strong>На странице услуги · {priceText(result) ?? 'Цена скрыта'}</strong>
+    <strong>На странице услуги · {priceText(result) ?? 'Цена не показана'}</strong>
     <details>
-      <summary>Позиции без повторов · {result.items.length}</summary>
+      <summary>Итоговый прайс услуги · {result.items.length}</summary>
       <ol className="grid gap-2 pt-2 text-sm">
         {result.items.map(item => <li key={item.id}>{item.title} · {formatPrice(item) || 'Без цены'}</li>)}
       </ol>
@@ -102,14 +102,14 @@ export function PriceSelection({ prices, value, change }: {
       <label className="flex min-h-11 items-center gap-2">
         <input type="checkbox" name="showPrice" checked={showPrice}
           onChange={event => change({ ...value, showPrice: event.target.checked })} />
-        Показывать стоимость в первом блоке
+        Показывать цену в начале страницы
       </label>
       <SelectionPreview key={preview} body={preview} />
       <small className="admin-muted">Только опубликованные предложения из видимых разделов. Сначала отдельные позиции, затем категории со всеми подразделами.</small>
       <strong>Категории и подразделы</strong>
       <small className="admin-muted">
-        В меню услуги видны только опубликованные разделы с доступными позициями.
-        Скрытие подпункта сохраняет раздел в прайсе.
+        В меню видны только опубликованные разделы с предложениями.
+        Если убрать галочку, раздел останется в прайсе.
       </small>
       <OrderedLinks names={categories} ids={priceCategoryIds} change={setCategories}
         renderControl={(id, title) => <label className="flex min-h-11 items-center gap-2">

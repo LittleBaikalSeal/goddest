@@ -60,7 +60,7 @@ export function MediaField({ label, video, customEditor, placement, multiple, ma
 
 export function UploadProgress({ file, progress, cancel }: { file: string; progress: number; cancel: () => void }) {
   return <div role="status" className="admin-upload grid min-w-0 gap-2 wrap-anywhere text-sm">
-    <p>{file}: {progress < 100 ? `${progress}%` : 'Обрабатываем файл на сервере…'}</p>
+    <p>{file} · Загрузка — {progress}%{progress === 100 && ' · Проверяем файл…'}</p>
     <progress className="admin-upload-progress h-2 w-full overflow-hidden rounded-full" aria-label="Загрузка файла" value={progress} max={100} />
     <button type="button" className="work-button justify-self-start" onClick={cancel}>Отменить загрузку</button>
   </div>

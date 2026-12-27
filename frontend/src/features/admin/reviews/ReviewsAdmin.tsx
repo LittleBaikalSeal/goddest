@@ -1,4 +1,6 @@
 import { HelpHeading } from '../help/HelpHeading'
+import { VideoEditor } from '../VideoEditor'
+import { useAdminImage } from '../useAdminImage'
 import { EditImageButton } from '../ImageEditor'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { createRequestId } from '../../../shared/api/createRequestId'
@@ -16,12 +18,19 @@ import { Arrows } from '../ContentControls'
 import { AdminDialog } from '../AdminDialog'
 import {
   discardMedia, getReviewLimits, listReviews, removeReview, saveReview, setReviewPin, toggleReviewStatus,
-  uploadMedia, useReviewMedia, type ReviewDraft,
+  uploadPhoto, useReviewMedia, type ReviewDraft,
 } from './api'
 
 type Choice = { id: string; title: string; status: string }
 type Choices = { serviceIds: Choice[]; specialistIds: Choice[] }
-const message = (error: unknown) => error instanceof Error ? error.message : 'Не удалось выполнить операцию.'
+const message = (error: unknown) => error instanceof Error ? error.message : 'Не удалось обновить отзыв. Попробуйте ещё раз.'
+
+function reviewSourceLabel(review: StoredReview) {
+  if (review.fromClinicSite) return 'Сайт клиники'
+  if (review.source === 'manual') return 'Добавлен вручную'
+  const platform = review.source === 'yandex' ? 'Яндекс' : '2ГИС'
+  return review.sourceId === 'manual' ? 'Добавлен вручную · ' + platform : 'Получен с площадки · ' + platform
+}
 
 export function ReviewsAdmin({ goHome, registerBack }: Props) {
   const [rows, setRows] = useState<StoredReview[]>()
@@ -102,8 +111,8 @@ export function ReviewsAdmin({ goHome, registerBack }: Props) {
     {rows?.slice().sort(pinnedFirst).map(review => <article key={review.id} className="admin-item space-y-3">
       <h2 className="font-medium">{review.isDemo && <strong>Тестовый отзыв · </strong>}{review.author}{review.branch && ' · ' + review.branch}</h2>
       <ReviewStars rating={review.rating} />
-      <p className="admin-muted text-sm">{review.status === 'published' ? 'Опубликован' : 'Не опубликован'} · {review.sourceId === 'manual' ? `Добавлен вручную · ${review.source === 'manual' ? 'Без сервиса' : review.source === 'yandex' ? 'Яндекс' : '2ГИС'}` : 'Импорт: ' + review.source}</p>
-      <p className="line-clamp-3 whitespace-pre-wrap wrap-anywhere">{review.text || 'Отзыв с медиа'}</p>
+      <p className="admin-muted text-sm">{review.status === 'published' ? 'Опубликован' : 'Не опубликован'} · {reviewSourceLabel(review)}</p>
+      <p className="line-clamp-3 whitespace-pre-wrap wrap-anywhere">{review.text || 'Отзыв с фото или видео'}</p>
       <div className="flex flex-wrap gap-2">
         {review.status === 'published' && <label className="flex items-center gap-2">Закрепить
           <select className="work-button" disabled={busy} value={review.pinPosition ?? ''}
@@ -121,7 +130,7 @@ export function ReviewsAdmin({ goHome, registerBack }: Props) {
         <button className="work-button" disabled={busy} onClick={() => setPreview(review)}>Предпросмотр</button>
         <button className="work-button" disabled={busy} onClick={() => { if (review.status === 'published') confirm({ title: 'Снять отзыв с публикации?', label: 'Снять с публикации', accept: () => void act(review) }); else setPreview(review) }}>{review.status === 'published' ? 'Снять с публикации' : 'Опубликовать'}</button>
         <button className="work-button work-danger" disabled={busy} onClick={() => confirm({
-          title: 'Удалить отзыв и связанные медиа из хранилища?', accept: () => void act(review, 'remove'),
+          title: 'Удалить отзыв вместе с фото и видео?', accept: () => void act(review, 'remove'),
         })}>Удалить</button>
       </div>
     </article>)}
@@ -143,7 +152,7 @@ function MediaPreview({ asset, local, edit, maxBytes, index = 0, count = 1, vide
   const media = useReviewMedia(asset, local, attempt)
 
   if (failed || media?.error) return <p role="alert">
-    {media?.error || 'Не удалось загрузить медиа отзыва.'}{' '}
+    {media?.error || 'Не удалось открыть фото или видео отзыва.'}{' '}
     <button type="button" className="work-button" onClick={() => {
       setFailed(false)
       setAttempt(value => value + 1)
@@ -155,12 +164,13 @@ function MediaPreview({ asset, local, edit, maxBytes, index = 0, count = 1, vide
         <img className="review-admin-photo" src={media.src} alt="Фото отзыва" onError={() => setFailed(true)} />
         {edit && <EditImageButton placement={{ kind: 'review', index, count, video }} src={media.src} change={edit} maxBytes={maxBytes} />}
       </>
-    : <ReviewVideoPlayer src={media.src} onError={() => setFailed(true)} />
+    : <ReviewVideoPlayer cover={asset.cover} src={media.src} onError={() => setFailed(true)} />
 }
 
 function ReviewPreview({ review, locals = {} }: { review: StoredReview; locals?: Record<string, string> }) {
+  const poster = useAdminImage(review.videoCoverId ? '/v1/media/'+review.videoCoverId+'/image' : undefined)
   return <ReviewCard review={reviewCard(review, true)} full pinned={!!review.pinPosition}
-    renderMedia={asset => <MediaPreview key={asset.id} asset={asset} local={locals[asset.id]} />} />
+    renderMedia={asset => <MediaPreview key={asset.id} asset={asset.kind === 'video' ? {...asset,cover:poster?.src} : asset} local={locals[asset.id]} />} />
 }
 
 function ReviewEditor({ initial, choices, contacts, limits, onClose, onSave, registerBack }: {
@@ -191,31 +201,29 @@ function ReviewEditor({ initial, choices, contacts, limits, onClose, onSave, reg
     }
   }, [])
 
-  async function files(selected: File[], kind: 'photo' | 'video', replace?: ReviewMedia) {
+  async function files(selected: File[], replace?: ReviewMedia) {
     if (upload || busy) return
-    if (kind === 'photo' && !replace && draft.photos.length + selected.length > limits.photos) { setError(`Не больше ${limits.photos} фотографий.`); return }
+    if (!replace && draft.photos.length + selected.length > limits.photos) { setError(`Не больше ${limits.photos} фотографий.`); return }
     setError('')
     const abort = new AbortController()
     controller.current = abort
     for (const file of selected) {
       if (abort.signal.aborted) break
       try {
-        const max = kind === 'photo' ? limits.photoBytes : limits.videoBytes
-        if (!file.size || file.size > max) throw new Error(`«${file.name}»: размер должен быть от 1 байта до ${Math.floor(max / 1024 ** 2)} МБ.`)
+        const max = limits.photoBytes
+        if (!file.size || file.size > max) throw new Error(`«${file.name}»: файл пуст или больше ${Math.floor(max / 1024 ** 2)} МБ.`)
         setUpload({ file: file.name, progress: 0 })
-        const asset = await uploadMedia(kind, file, abort.signal, progress => { if (mounted.current) setUpload({ file: file.name, progress }) })
+        const asset = await uploadPhoto(file, abort.signal, progress => { if (mounted.current) setUpload({ file: file.name, progress }) })
         if (!mounted.current || abort.signal.aborted) { void discardMedia(asset.id).catch(() => {}); break }
         staged.current.add(asset.id)
         const url = URL.createObjectURL(file)
         localRefs.current[asset.id] = url
         setLocals({ ...localRefs.current })
-        if (kind === 'photo') {
           setDraft(previous => ({
             ...previous,
             photos: replace ? previous.photos.map(photo => photo.id === replace.id ? asset : photo) : [...previous.photos, asset],
           }))
           if (replace) release(replace)
-        } else setDraft(previous => ({ ...previous, video: asset }))
       } catch (failure) { if (mounted.current) setError(message(failure)); break }
     }
     if (mounted.current) setUpload(undefined)
@@ -258,7 +266,7 @@ function ReviewEditor({ initial, choices, contacts, limits, onClose, onSave, reg
   return <section className="admin-card admin-panel">
     <button className="work-button" disabled={busy || !!upload} onClick={close}>← Назад</button>
     <HelpHeading><h1>{initial.revision ? 'Редактировать отзыв' : 'Новый отзыв'}</h1></HelpHeading>
-    {draft.isDemo && <p>Тестовый отзыв. Выберите одну услугу. Привязка к специалистам и внешним площадкам отключена.</p>}
+    {draft.isDemo && <p>Тестовый отзыв. Выберите одну услугу. Выбрать специалиста или площадку нельзя.</p>}
     <form className="space-y-4" onSubmit={event => { event.preventDefault(); void save(published ? 'published' : 'pending') }}>
       <fieldset disabled={busy || !!upload} className="grid min-w-0 gap-3">
         {(['serviceIds', 'specialistIds'] as const).filter(key => !draft.isDemo || key === 'serviceIds').map(key => (
@@ -279,31 +287,35 @@ function ReviewEditor({ initial, choices, contacts, limits, onClose, onSave, reg
         <label className="work-field">Автор *<input required maxLength={200} value={draft.author} onChange={event => setDraft({ ...draft, author: event.target.value })} /></label>
         <label className="work-field">Дата отзыва *<input required type="date" value={draft.date} onChange={event => setDraft({ ...draft, date: event.target.value })} /></label>
         <label className="work-field">Филиал<select value={draft.branchId ?? ''} onChange={event => setDraft({ ...draft, branchId: event.target.value || null })}>
-          <option value="">Без привязки</option>
+          <option value="">Филиал не указан</option>
           {contacts.filter(c => c.status === 'published' || c.id === draft.branchId).map(c => <option key={c.id} value={c.id}>{c.address}</option>)}
         </select></label>
-        <label className="work-field">Сервис, с которого перенесён отзыв<select disabled={draft.isDemo || draft.fromClinicSite} value={draft.source} onChange={event => setDraft({ ...draft, source: event.target.value as ReviewDraft['source'] })}><option value="manual">{draft.fromClinicSite ? 'Сайт клиники' : 'Без сервиса'}</option><option value="yandex">Яндекс</option><option value="2gis">2ГИС</option></select></label>
-        <div><p className="mb-1 text-sm">Количество звёзд *</p><ReviewStars rating={draft.rating} onChange={rating => setDraft({ ...draft, rating })} /><p className="admin-muted text-sm">Левая половина звезды — неполная оценка, правая — целая.</p></div>
+        <label className="work-field">Источник отзыва<select disabled={draft.isDemo || draft.fromClinicSite} value={draft.source} onChange={event => setDraft({ ...draft, source: event.target.value as ReviewDraft['source'] })}><option value="manual">{draft.fromClinicSite ? 'Сайт клиники' : 'Не указан'}</option><option value="yandex">Яндекс</option><option value="2gis">2ГИС</option></select></label>
+        <div><p className="mb-1 text-sm">Количество звёзд *</p><ReviewStars rating={draft.rating} onChange={rating => setDraft({ ...draft, rating })} /><p className="admin-muted text-sm">Для оценки 4,5 нажмите левую половину пятой звезды, для 5 — правую.</p></div>
         <label className="work-field">Текст отзыва<textarea rows={7} maxLength={limits.text} value={draft.text} onChange={event => setDraft({ ...draft, text: event.target.value })} /></label>
         <MediaField placement={{ kind: 'review', count: draft.photos.length, index: 0, video: !!draft.video }}
           label={`Фотографии (${draft.photos.length}/${limits.photos})`} multiple
-          maxBytes={limits.photoBytes} onFiles={selected => void files(selected, 'photo')} />
+          maxBytes={limits.photoBytes} onFiles={selected => void files(selected)} />
         <div className="grid gap-3">{draft.photos.map((asset, index) => <div key={asset.id} className="space-y-2">
           <MediaPreview index={index} count={draft.photos.length} video={!!draft.video} asset={asset} local={locals[asset.id]} maxBytes={limits.photoBytes}
-            edit={file => void files([file], 'photo', asset)} />
+            edit={file => void files([file], asset)} />
           <div className="flex flex-wrap gap-2"><Arrows label={`Фото ${index + 1}`} count={draft.photos.length} index={index} move={target => move(index, target - index)} /><button type="button" className="work-button work-danger" onClick={() => remove(asset)}>Удалить фото {index + 1}</button></div>
         </div>)}</div>
-        <MediaField label={draft.video ? 'Заменить видео' : 'Видеоотзыв'} video
-          maxBytes={limits.videoBytes} onFiles={selected => void files(selected, 'video')} />
-        {draft.video && <div className="space-y-2"><MediaPreview key={draft.video.id} asset={draft.video} local={locals[draft.video.id]} /><button type="button" className="work-button work-danger" onClick={() => remove(draft.video!)}>Удалить видео</button></div>}
-        <p className="admin-muted text-sm">Добавьте хотя бы текст, фото или видео. На карточке будет логотип выбранного сервиса.</p>
+        <h2>Видеоотзыв</h2>
+        <VideoEditor editor={'review:'+(initial.revision ? initial.id : 'new')} setBusy={setBusy} maxBytes={limits.videoBytes}
+          value={{assetId:draft.video?.vk ? undefined : draft.video?.id,vk:draft.video?.vk,coverId:draft.videoCoverId}}
+          change={({ assetId, vk, coverId }) => setDraft(prev => ({ ...prev,
+            videoCoverId:assetId || vk ? coverId ?? null : null,
+            video:assetId || vk ? { kind:'video', id:assetId ?? prev.id, vk, url:vk ?? '' } : undefined,
+          }))} />
+        <p className="admin-muted text-sm">Добавьте текст, фото или видео. Если выбрать Яндекс или 2ГИС, на карточке появится логотип.</p>
         </> : <ReviewPreview review={previewReview} />}
       </fieldset>
       {upload && <UploadProgress {...upload} cancel={() => controller.current?.abort()} />}
       {error && <p role="alert">{error}</p>}
       <div className="admin-actions">
         <button type="submit" className="work-button admin-action" disabled={busy || !!upload || !dirty || (manual && !valid)}>
-          {manual ? 'Сохранить' : 'Сохранить связи'}
+          Сохранить
         </button>
         {manual && <button type="button" className="work-button" disabled={busy || !!upload || !valid} onClick={event => {
           event.currentTarget.form?.querySelector('video')?.pause()

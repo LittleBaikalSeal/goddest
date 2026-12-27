@@ -3,7 +3,7 @@ export type AdminConfig =
   | {
       mode: 'telegram'
       botToken: string
-      adminIds: ReadonlySet<number>
+      ownerIds: ReadonlySet<number>
       miniAppUrl?: string
     }
 
@@ -18,11 +18,12 @@ export function readAdminConfig(env: NodeJS.ProcessEnv): AdminConfig {
   const botToken = env.BOT_TOKEN?.trim()
   if (!botToken) throw new Error('Укажите BOT_TOKEN')
 
-  const adminIds = (env.ADMIN_TELEGRAM_IDS || env.ADMIN_TELEGRAM_ID || '')
+  if (env.ADMIN_TELEGRAM_ID || env.ADMIN_TELEGRAM_IDS) throw new Error('Перенесите подтверждённые ID в OWNER_TELEGRAM_IDS')
+  const ownerIds = (env.OWNER_TELEGRAM_IDS || '')
     .split(',')
     .map((id) => (/^\d+$/.test(id.trim()) ? Number(id) : NaN))
-  if (adminIds.some((id) => !Number.isSafeInteger(id) || id <= 0)) {
-    throw new Error('Укажите Telegram ID в ADMIN_TELEGRAM_IDS через запятую')
+  if (ownerIds.some((id) => !Number.isSafeInteger(id) || id <= 0)) {
+    throw new Error('Укажите Telegram ID в OWNER_TELEGRAM_IDS через запятую')
   }
 
   let miniAppUrl: string | undefined
@@ -35,5 +36,5 @@ export function readAdminConfig(env: NodeJS.ProcessEnv): AdminConfig {
     miniAppUrl = url.href
   }
 
-  return { mode: 'telegram', botToken, adminIds: new Set(adminIds), miniAppUrl }
+  return { mode: 'telegram', botToken, ownerIds: new Set(ownerIds), miniAppUrl }
 }

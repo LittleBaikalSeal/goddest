@@ -74,7 +74,11 @@ export function Footer({ variant = 'default' }: { variant?: 'default' | 'home' |
         <p>Лицензия №Л041-01188-73/00755541 от 01.11.2023г.</p>
         <p className="footer-credit flex items-center justify-center gap-3">
           <span>Создано<span className="footer-credit-preposition"> в</span></span>
-          <span className="footer-studio flex items-center gap-1"><img src={studio} width="18" height="18" alt="" />ignatovich.studio</span>
+          <a className="footer-studio flex items-center gap-1" href="https://ignatovich.studio/"
+            target="_blank" rel="noopener noreferrer">
+            <img src={studio} width="18" height="18" alt="" />
+            ignatovich.studio
+          </a>
         </p>
         <div className="footer-legal"><a href="/legal">Правовая информация</a></div>
       </div>

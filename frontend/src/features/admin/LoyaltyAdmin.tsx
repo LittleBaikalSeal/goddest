@@ -14,7 +14,7 @@ type Data = { program: SavedProgram | null; offers: SavedOffer[] }
 type Editor = { kind: 'program' } | { kind: 'offer'; offer?: SavedOffer }
 
 const path = '/v1/loyalty'
-const message = (e: unknown) => e instanceof Error ? e.message : 'Не удалось выполнить запрос.'
+const message = (e: unknown) => e instanceof Error ? e.message : 'Не удалось обновить данные программы. Попробуйте ещё раз.'
 
 export default function LoyaltyAdmin({ goHome, registerBack }: Props) {
   const [data, setData] = useState<Data>()
@@ -71,13 +71,13 @@ export default function LoyaltyAdmin({ goHome, registerBack }: Props) {
       </button>
       {tabs}
       {data.program && <p>{data.program.title} · {states[data.program.status]}</p>}
-      <p className="admin-muted">Карты, реферальное предложение и условия. Если скрыть программу, услуги за баллы тоже исчезнут с сайта.</p>
+      <p className="admin-muted">Если скрыть программу, с сайта исчезнут и услуги за баллы.</p>
     </> : <fieldset disabled={busy} className="grid min-w-0 gap-3">
       <button className="work-button admin-action" onClick={() => edit({ kind: 'offer' })}>Добавить предложение</button>
       {tabs}
       {data.program?.status !== 'published' && <p className="admin-muted">Программа пока не опубликована.</p>}
       {data.offers.map((offer, i) => <AdminItem key={offer.id} title={offer.title} edit={() => edit({ kind: 'offer', offer })}
-        description={(offer.points ? formatPoints(offer.points) : 'Без стоимости') + ' · ' + states[offer.status]}>
+        description={(offer.points ? formatPoints(offer.points) : 'Стоимость в баллах не указана') + ' · ' + states[offer.status]}>
         <Arrows label={offer.title} count={data.offers.length} index={i} move={j => void move(i, j)} />
       </AdminItem>)}
     </fieldset>)}
@@ -100,7 +100,7 @@ function ProgramFields({ program }: { program?: SavedProgram }) {
       </details>
     })}
     <details className="admin-fold">
-      <summary>Реферальное предложение</summary>
+      <summary>Приглашение друзей</summary>
       <div>
         <label className="work-field">Период<input name="period" required maxLength={500} defaultValue={referral?.period} /></label>
         <label className="work-field">Подпись<input name="label" required maxLength={500} defaultValue={referral?.label} /></label>
@@ -192,7 +192,7 @@ function LoyaltyEditor({ data, editor, ...props }: Props & { data: Data; editor:
           <label className="work-field">Описание<textarea name="description" defaultValue={offer?.description} /></label>
           <label className="work-field">Условия<textarea name="conditions" defaultValue={offer?.conditions ?? ''} /></label>
         </>}
-        <Photo placement={{ kind: single ? 'referral' : 'bonus' }} label={single ? 'Фото реферального предложения' : 'Фото на странице предложения'} id={imageId}
+        <Photo placement={{ kind: single ? 'referral' : 'bonus' }} label={single ? 'Фото для приглашения друзей' : 'Фото на странице предложения'} id={imageId}
           change={file => void run(async () => {
             setImage(file ? (await media.upload(file, 'card')).assetId : null)
             setDirty(true)

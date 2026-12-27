@@ -47,7 +47,9 @@ export function readOptions(kind: PriceItem['priceKind'], drafts: OptionDraft[])
     label: row.label.trim(),
   }))
   if (!validPriceOptions(kind, options)) {
-    throw new Error('Верхняя граница должна быть больше нижней. Для скидки укажите прежнюю цену выше текущей хотя бы у одного варианта и не ниже текущей у остальных.')
+    throw new Error(kind === 'range'
+      ? 'В поле «Максимум, ₽» укажите сумму больше, чем в поле «Минимум, ₽».'
+      : 'Старая цена должна быть выше новой. Для вариантов без скидки оставьте старую цену пустой.')
   }
   return options
 }

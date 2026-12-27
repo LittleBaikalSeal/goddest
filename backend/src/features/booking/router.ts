@@ -1,13 +1,14 @@
+import { telegramClient } from '../telegram/proxy.js'
 import { createHash } from 'node:crypto'
 import { Router, json } from 'express'
 import { Api } from 'grammy'
 import type { AdminConfig } from '../admin/config.js'
 
 export function createBookingSender(config: AdminConfig, transport?: Pick<Api, 'sendMessage'>) {
-  const api = config.mode === 'telegram' ? transport ?? new Api(config.botToken, { timeoutSeconds: 10 }) : undefined
+  const api = config.mode === 'telegram' ? transport ?? new Api(config.botToken, { ...telegramClient(), timeoutSeconds: 10 }) : undefined
   return async (message: string) => {
     if (config.mode !== 'telegram' || !api) throw new Error('Booking delivery unavailable')
-    const results = await Promise.allSettled([...config.adminIds].map(id => api.sendMessage(id, message)))
+    const results = await Promise.allSettled([...config.ownerIds].map(id => api.sendMessage(id, message)))
     if (!results.some(result => result.status === 'fulfilled')) throw new Error('Booking delivery unavailable')
   }
 }

@@ -89,7 +89,7 @@ test('work drafts, preview coordinates, visibility, filtering and concurrent edi
   assert.equal((await fetch(api + path)).status, 404)
 })
 
-test('Telegram pair becomes a private draft in the same admin API', async t => {
+test('old Telegram buttons and photo messages cannot create a draft', async t => {
   const categoryId = randomUUID()
   await media.pool.query("INSERT INTO service_categories(id,title,slug,status,published_at) VALUES($1,'Bot',$1::uuid::text,'published',now())", [categoryId])
   t.after(async () => {
@@ -98,7 +98,7 @@ test('Telegram pair becomes a private draft in the same admin API', async t => {
   })
   const token = '123:test'
   const bot = new Bot(token, { botInfo: { id: 123, is_bot: true, username: 'test_bot', first_name: 'Test' } })
-  bot.use(createDispatcher({ botToken: token, mode: 'telegram', adminIds: new Set([1]) }, media))
+  bot.use(createDispatcher({ botToken: token, mode: 'telegram', ownerIds: new Set([1]) }, media.pool))
   const replies = []
   bot.api.config.use(async (_, method, payload) => {
     if (method === 'sendMessage') replies.push(payload.text)
@@ -114,10 +114,7 @@ test('Telegram pair becomes a private draft in the same admin API', async t => {
   await bot.handleUpdate({ update_id: 1, callback_query: { from, message, id: 'a', data: 'category:' + categoryId } })
   for (const [i, file_id] of ['first', 'second'].entries())
     await bot.handleUpdate({ update_id: 2 + i, message: { ...message, photo: [{ file_id }] } })
-  assert.match(replies.at(-1), /Черновик сохранён/)
-  const { items: [work] } = await request('?categoryId=' + categoryId, 'GET')
-  assert.equal(work.status, 'draft')
-  assert.equal(work.before.asset.width, 1920)
-  assert.deepEqual(work.after.transform, defaultTransform)
-  assert.equal((await fetch(api + '/' + work.id)).status, 404)
+  assert.match(replies.at(-1), /недоступно/)
+  const { items } = await request('?categoryId=' + categoryId, 'GET')
+  assert.deepEqual(items, [])
 })

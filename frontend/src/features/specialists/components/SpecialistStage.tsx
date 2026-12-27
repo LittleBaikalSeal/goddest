@@ -156,7 +156,7 @@ export function SpecialistStage({ mobile = false, profile, next, advance, outgoi
   }, [source])
   const clip = source !== failed && (source === ready || source?.startsWith('https://vkvideo.ru/')) ? source : undefined
   const clinicPreview = showcase || card ? mobilePreview : preview
-  const usePreview = clip && profile.id === catalogue['Якубовская'].id
+  const usePreview = clip && (profile.videoCover || profile.id === catalogue['Якубовская'].id)
   const crop = portraitGeometry(profile, original?.showcase)
   const posterStyle = usePreview ? undefined : {
     width: crop.width * 57 + '%',
@@ -186,7 +186,7 @@ export function SpecialistStage({ mobile = false, profile, next, advance, outgoi
 
   const video = clip ? (
     <div className="specialist-video" data-portrait={!usePreview || undefined}>
-      <img className="specialist-video-still" style={posterStyle} src={usePreview ? clinicPreview : profile.photo} alt="" loading="lazy" />
+      <img className="specialist-video-still" style={posterStyle} src={profile.videoCover ?? (usePreview ? clinicPreview : profile.photo)} alt="" loading="lazy" />
       <GlassIconButton backgroundRef={stage} drawBackdrop={drawPortraitBackdrop}
         onClick={() => setPlaying(clip)}
         ariaLabel={'Открыть видео специалиста ' + title}>

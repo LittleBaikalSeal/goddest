@@ -1,5 +1,6 @@
 import { bookingLink } from '../../booking'
 import { MobileControls } from '../../../shared/ui/MobileCarousel'
+import { BlurLayers } from '../../../shared/ui/BlurLayers'
 import { InteriorLink } from '../../../shared/ui/InteriorLink'
 import { ArrowLink } from '../../../shared/ui/ArrowLink'
 import { useRef, type ReactNode } from 'react'
@@ -11,7 +12,6 @@ import { usePromotions, type Offer } from '../data'
 import { promotionMotion } from '../promotionMotion'
 import { useCarouselDrag } from '../../../shared/hooks/useCarouselDrag'
 import { useDesktop } from '../../../shared/hooks/useDesktop'
-import mobileGlow from '../assets/promo-glow-mobile.png'
 import glow from '../assets/promo-glow.svg'
 import { drawPromotionBackdrop } from './drawPromotionBackdrop'
 import './Promotions.css'
@@ -53,7 +53,7 @@ export function Promotions({ mode: requestedMode = 'default', exclude }: Promoti
   const bare = mode === 'catalogue' || mode === 'about'
   const services = mode === 'services'
   const showcase = mode === 'home' || services || mode === 'catalogue'
-  const mobileShowcase = !desktop && (showcase || mode === 'service' || mode === 'related')
+  const pricePage = !desktop && mode === 'default'
   const showGlow = mode === 'about' || (desktop && showcase)
   const { items, error } = usePromotions()
   const promotions = items?.filter(item => item.id !== exclude?.id) ?? []
@@ -92,24 +92,29 @@ export function Promotions({ mode: requestedMode = 'default', exclude }: Promoti
             const offset = index - position
             const center = index === active
             const offer = promotions[wrap(index)]
+            const artwork = <img className="promo-art" data-product={offer.slug} src={offer.image} alt="" loading="lazy" />
+            const device = !desktop && offer.slug === 'machine'
+            const visible = Math.abs(index - active) <= 1
             return (
               <article key={index} className="promo-card" data-index={index}
                 data-position={center ? 'center' : offset < 0 ? 'left' : 'right'} inert={!center}>
-                {(mobileShowcase || showGlow) && <img className="promo-glow" src={mobileShowcase ? mobileGlow : glow} alt="" />}
-                <img className="promo-art" data-product={offer.slug} src={offer.image} alt="" loading="lazy" />
-                {(desktop || bare) && <div className="promo-blur" aria-hidden="true">
-                  <img className="promo-art" data-product={offer.slug} src={offer.image} alt="" loading="lazy" />
-                </div>}
-                <PromotionContent offer={offer} active={center} numericDate={desktop || mobileShowcase}
-                  fullTitle={mode === 'about' || (!desktop && !mobileShowcase)}>
-                  <InteriorLink className={`interior-button-fixed promo-terms ${center ? 'button-feedback-light' : ''}`} href={`/promotions/${offer.slug}`}>{desktop || mobileShowcase ? 'Подробнее' : 'Условия'}</InteriorLink>
-                  {!mobileShowcase && <ArrowLink href={bookingLink()} light={center}>Записаться</ArrowLink>}
+                {showGlow && <img className="promo-glow" src={glow} alt="" />}
+                {device ? <>
+                  <div className="promo-device">{artwork}</div>
+                  <div className="promo-fade promo-fade-top" aria-hidden="true">{visible && <BlurLayers smooth />}</div>
+                </> : artwork}
+                {desktop
+                  ? <div className="promo-blur" aria-hidden="true">{artwork}</div>
+                  : <div className="promo-fade" aria-hidden="true">{visible && <BlurLayers smooth />}</div>}
+                <PromotionContent offer={offer} active={center} numericDate={!pricePage} fullTitle={mode === 'about' || pricePage}>
+                  <InteriorLink className={`interior-button-fixed promo-terms ${center ? 'button-feedback-light' : ''}`} href={`/promotions/${offer.slug}`}>Подробнее</InteriorLink>
+                  {desktop && <ArrowLink href={bookingLink()} light={center}>Записаться</ArrowLink>}
                 </PromotionContent>
               </article>
             )
           })}
         </div>
-        {mobileShowcase ? (
+        {!desktop ? (
           <MobileControls href={bookingLink()} dark label="Записаться" previous="Предыдущая акция"
             next="Следующая акция" onMove={multiple ? step : undefined} />
         ) : multiple && <div className="promo-navigation glass-arrows-scaled">

@@ -6,7 +6,7 @@ type Block =
   | { kind: 'note'; heading: string; text: string }
   | { kind: 'table'; columns: string[]; rows: string[][] }
 
-type MediaBlock = { kind: 'video'; videoId?: string; assetId?: string; vk?: string }
+type MediaBlock = { kind: 'video'; videoId?: string; assetId?: string; vk?: string; coverId?: string | null }
 export type Section = { title: string; blocks: (Block | MediaBlock | { kind: 'image'; imageId: string; alt: string })[] }
 type PublicSection = { title: string; blocks: (Block | { kind: 'image'; url: string; alt: string } | { kind: 'video'; url: string; cover: string | null })[] }
 export type Card = {

@@ -1,0 +1,29 @@
+#!/bin/bash
+# Existing installation only. No restore, initialization or automatic schema changes.
+set -euo pipefail
+umask 077
+cd "$(dirname "$0")/../.."
+test -f .staging
+image=${1:?goddess:tag}
+[[ $image =~ ^goddess:[a-z0-9][a-z0-9._-]+$ ]]
+docker image inspect "$image" >/dev/null
+docker/staging/compose config --quiet
+APP_IMAGE="$image" docker/staging/compose run --rm --no-deps -T migrate node --input-type=module -e '
+  import pg from "pg"
+  import { schemaReady } from "./dist/db/schema.js"
+  import { databaseConfig } from "./dist/config.js"
+  const db = new pg.Client(databaseConfig(process.env,"migrator"))
+  await db.connect()
+  if (!await schemaReady(db)) throw new Error("Check schema and run migrations separately")
+  await db.end()
+' </dev/null
+if [[ ${2:-} == --check ]]; then exit 0; fi
+[[ $# == 1 ]] || exit 2
+docker/staging/backup
+exec 8>/run/lock/goddess-backup
+flock -n 8
+mkdir -p recovery
+cp -p .env "recovery/env-$(date -u +%Y%m%d-%H%M%S)"
+sed -i "s/^APP_IMAGE=.*/APP_IMAGE=$image/" .env
+grep -qxF "APP_IMAGE=$image" .env
+docker/staging/compose up -d --wait --wait-timeout 120 --no-build --no-deps app bot

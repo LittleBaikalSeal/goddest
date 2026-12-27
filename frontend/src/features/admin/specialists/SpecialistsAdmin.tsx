@@ -1,9 +1,8 @@
 import { HelpHeading } from '../help/HelpHeading'
-import { vkVideo } from '../../../../../shared/vk-video.mjs'
+import { VideoEditor } from '../VideoEditor'
 import { useCallback, useEffect, useState } from 'react'
 import { DiplomaEditor } from './DiplomaEditor'
 import { PortraitEditor } from './PortraitEditor'
-import { adminRequest } from '../api'
 import { listBranches } from '../contacts/api'
 import { useEditorBack, type Props } from '../useEditorBack'
 import { useConfirmation } from '../useConfirmation'
@@ -18,7 +17,7 @@ import type { Fields, Specialist, Tag } from './api'
 type Branch = { id: string; address: string }
 const labels = { draft:'Черновик',published:'Опубликован',hidden:'Скрыт' }
 const empty: Fields = {
-  surname:'', given:'', description:'', position:0, portraitId:null, videoAssetId:null, vkVideo:null,
+  surname:'', given:'', description:'', position:0, portraitId:null, videoAssetId:null, vkVideo:null, videoCoverId:null,
   isDoctor:false, practiceStartYear:null, diplomaIds:[],
   portraitPlacements:{}, portraitWidth:2, faceCenter:50, homePortrait:null, specializationIds:[], branchIds:[],
 }
@@ -112,7 +111,6 @@ function Editor({people,initial,goHome,registerBack,tags,branches}: Props & {peo
   const [busy,setBusy] = useState(false)
   const [error,setError] = useState('')
   const [notice,setNotice] = useState('')
-  const [preview,setPreview] = useState('')
   const [positioning,setPositioning] = useState(false)
   const media = useMediaUpload()
   const image = useAdminImage(data.portraitId ? '/v1/media/'+data.portraitId+'/portrait' : undefined)
@@ -132,13 +130,12 @@ function Editor({people,initial,goHome,registerBack,tags,branches}: Props & {peo
     catch (e) { setNotice(''); setError(e instanceof Error && e.name === 'AbortError' ? 'Загрузка отменена.' : message(e)) }
     finally { setBusy(false) }
   }
-  function attach(file: File | undefined, purpose:'video'|'portrait') {
+  function attach(file: File | undefined) {
     if (!file) return
     void run(async()=>{
-      const { assetId: id } = await media.upload(file, purpose)
-      if (purpose === 'video') setPreview('')
-      change(purpose === 'video' ? { videoAssetId: id, vkVideo: null } : { portraitId: id, portraitPlacements: {} })
-      setNotice('Файл готов. Сохраните изменения.')
+      const { assetId: id } = await media.upload(file, 'portrait')
+      change({ portraitId: id, portraitPlacements: {} })
+      setNotice('Портрет загружен. Сохраните изменения.')
     })
   }
   function attachDiplomas(files: File[]) {
@@ -192,7 +189,7 @@ function Editor({people,initial,goHome,registerBack,tags,branches}: Props & {peo
           {branches.map(b=><label key={b.id}><input type="checkbox" checked={data.branchIds.includes(b.id)}
             onChange={()=>toggle('branchIds',b.id)} /> {b.address}</label>)}
         </fieldset>
-        <MediaField customEditor label="Портрет" onFiles={([file]) => attach(file, 'portrait')} />
+        <MediaField customEditor label="Портрет" onFiles={([file]) => attach(file)} />
         {data.portraitId && <>
           {image?.src ? <>
             {!positioning && <img className="max-h-64" alt="Портрет" src={image.src}/>}
@@ -210,24 +207,14 @@ function Editor({people,initial,goHome,registerBack,tags,branches}: Props & {peo
         </>}
         <MediaField customEditor multiple label="Дипломы" onFiles={attachDiplomas} />
         <DiplomaEditor ids={data.diplomaIds} onChange={diplomaIds=>change({ diplomaIds })} />
-        <MediaField label="Видео" video onFiles={([file]) => attach(file, 'video')} />
-        <label className="work-field">Ссылка VK Видео вместо файла
-          <input type="url" value={data.vkVideo ?? ''} placeholder="https://vkvideo.ru/video…"
-            onChange={event => change({ vkVideo: event.target.value || null, videoAssetId: null })} />
-        </label>
-        {data.vkVideo && (vkVideo(data.vkVideo)
-          ? <a href={vkVideo(data.vkVideo)!} target="_blank" rel="noreferrer" className="work-button">Проверить в VK Видео</a>
-          : <p role="alert">Укажите публичную ссылку VK Видео. HTML-код не поддерживается.</p>)}
-        {data.vkVideo && <button type="button" className="work-button" onClick={()=>change({vkVideo:null})}>Убрать ссылку</button>}
-        <small>Визитку видят только в профиле врача. Перед сохранением проверьте доступность видео без входа.</small>
-        {data.videoAssetId && <>
-          <button type="button" className="work-button" onClick={()=>void run(async()=>{
-            const response = await adminRequest('/v1/media/'+data.videoAssetId+'/access',{method:'POST'})
-            setPreview((await response.json()).url)
-          })}>Посмотреть видео</button>
-          {preview && <video controls playsInline src={preview} className="max-h-72 w-full"/>}
-          <button type="button" className="work-button" onClick={()=>{setPreview('');change({videoAssetId:null})}}>Убрать видео</button>
-        </>}
+        {data.isDoctor && <fieldset className="grid min-w-0 gap-2">
+          <legend>Видеовизитка врача</legend>
+          <VideoEditor editor={'doctor:'+(saved?.id ?? 'new')} setBusy={setBusy}
+            value={{assetId:data.videoAssetId ?? undefined,vk:data.vkVideo ?? undefined,coverId:data.videoCoverId}}
+            change={({assetId,vk,coverId}) => change({
+              videoAssetId:assetId ?? null,vkVideo:vk || null,videoCoverId:assetId || vk ? coverId ?? null : null,
+            })} />
+        </fieldset>}
         <Actions dirty={dirty} saved={saved && { title: saved.surname + ' ' + saved.given, status: saved.status }}
           publish={() => void run(async () => {
             if (saved) setSaved(await write('specialists', saved, { status: saved.status === 'published' ? 'hidden' : 'published' }, true))

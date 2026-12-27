@@ -7,6 +7,7 @@ const eventSchema = z.strictObject({
   telegramId: z.string().regex(/^[1-9][0-9]*$/).optional(),
   requestId: z.uuid(), action: identifier, entity: identifier, entityId: z.uuid(),
   oldRevision: z.uuid().optional(), newRevision: z.uuid().optional(), importId: z.uuid().optional(),
+  subjectId: z.string().regex(/^[1-9][0-9]*$/).optional(),
   fields: z.array(identifier).max(100),
 })
 
@@ -20,7 +21,8 @@ export async function recordChanges(client: PoolClient, events: z.input<typeof e
   await client.query(`INSERT INTO admin_audit
     (actor, telegram_id, request_id, action, entity, entity_id, old_revision, new_revision, changes, import_id)
     SELECT actor,"telegramId","requestId",action,entity,"entityId","oldRevision","newRevision",
-      jsonb_build_object('fields',fields),"importId"
+      jsonb_build_object('fields',fields) || CASE WHEN entity='adminAccess' THEN
+        jsonb_build_object('subjectId',"subjectId",'result','success') ELSE '{}'::jsonb END,"importId"
     FROM jsonb_to_recordset($1::jsonb) AS e(actor text,"telegramId" bigint,"requestId" uuid,action text,entity text,
-      "entityId" uuid,"oldRevision" uuid,"newRevision" uuid,fields jsonb,"importId" uuid)`, [JSON.stringify(rows)])
+      "entityId" uuid,"oldRevision" uuid,"newRevision" uuid,fields jsonb,"importId" uuid,"subjectId" text)`, [JSON.stringify(rows)])
 }

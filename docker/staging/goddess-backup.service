@@ -1,0 +1,10 @@
+[Unit]
+Description=Verified PostgreSQL and MinIO snapshot
+After=docker.service
+
+[Service]
+Type=oneshot
+WorkingDirectory=/opt/goddess-staging
+ExecStart=/opt/goddess-staging/docker/staging/backup daily
+UMask=0077
+TimeoutStartSec=2h

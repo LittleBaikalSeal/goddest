@@ -1,0 +1,13 @@
+#!/bin/bash
+# Sanitize before transfer. Always restore the dump to a private, disposable PostgreSQL first.
+set -euo pipefail
+umask 077
+cd "$(dirname "$0")/../.."
+test -f .staging
+source=${1:?trusted snapshot name}
+[[ $source =~ ^(manual|daily)-[0-9]{8}-[0-9]{6}$ ]]
+python3 docker/staging/verify.py "backups/$source"
+dest="backups/public-$source"
+python3 docker/demo/export.py "backups/$source" "$dest"
+python3 docker/staging/verify.py "$dest"
+chown -R 1000:1000 "$dest"

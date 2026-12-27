@@ -30,7 +30,7 @@ services:
     secrets: !override [app_password, minio_secret]
     environment:
       BOT_TOKEN_FILE: !reset null
-      ADMIN_TELEGRAM_IDS: !reset null
+      OWNER_TELEGRAM_IDS: !reset null
       MINI_APP_URL: !reset null
       REVIEWS_IMPORT_HOURS: "0"
     cap_drop: [ALL]

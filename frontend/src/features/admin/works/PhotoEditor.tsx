@@ -156,8 +156,8 @@ export function PhotoEditor({ photos, onChange }: {
             value={mode === 'split' ? split : opacity} min={0} max={100} step={1}
             onChange={mode === 'split' ? setSplit : setOpacity} display={`${mode === 'split' ? split : opacity}%`} />
           <div className="grid grid-cols-2 gap-x-4 gap-y-3">
-            <Range label="Смещение X" value={imageTransform.offsetX} min={-offsetLimit} max={offsetLimit} step={0.005} onChange={(offsetX) => update({ offsetX })} display={`${Math.round(imageTransform.offsetX * 100)}%`} />
-            <Range label="Смещение Y" value={imageTransform.offsetY} min={-offsetLimit} max={offsetLimit} step={0.005} onChange={(offsetY) => update({ offsetY })} display={`${Math.round(imageTransform.offsetY * 100)}%`} />
+            <Range label="Смещение по горизонтали" value={imageTransform.offsetX} min={-offsetLimit} max={offsetLimit} step={0.005} onChange={(offsetX) => update({ offsetX })} display={`${Math.round(imageTransform.offsetX * 100)}%`} />
+            <Range label="Смещение по вертикали" value={imageTransform.offsetY} min={-offsetLimit} max={offsetLimit} step={0.005} onChange={(offsetY) => update({ offsetY })} display={`${Math.round(imageTransform.offsetY * 100)}%`} />
             <Range label="Масштаб" value={imageTransform.scale} min={minimumScale(selected, imageTransform.rotation)} max={maxZoom} step={0.01} onChange={(scale) => update({ scale })} display={`${Math.round(imageTransform.scale * 100)}%`} />
             <Range label="Поворот" value={imageTransform.rotation} min={-180} max={180} step={1} onChange={(rotation) => update({ rotation })} display={`${imageTransform.rotation}°`} />
           </div>

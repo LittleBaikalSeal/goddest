@@ -46,6 +46,11 @@ export async function privateFile(media: Media, req: Request, res: Response, act
     : `SELECT v.object_key,v.mime,v.bytes,v.sha256 FROM media_assets a JOIN media_variants v ON a.id=v.asset_id
        WHERE a.id=$1 AND a.state='ready' AND v.profile=$3 AND v.recipe=1
          AND (a.uploader_id IS NOT DISTINCT FROM $2 OR
+           (v.profile='image' AND (EXISTS (SELECT FROM videos WHERE cover_id=a.id)
+             OR EXISTS (SELECT FROM equipment_videos WHERE video_cover_id=a.id)
+             OR EXISTS (SELECT FROM article_blocks WHERE video_cover_id=a.id)
+             OR EXISTS (SELECT FROM reviews WHERE video_cover_id=a.id)
+             OR EXISTS (SELECT FROM specialists WHERE video_cover_id=a.id))) OR
            (v.profile='image' AND EXISTS (SELECT FROM specialist_diplomas WHERE asset_id=a.id)) OR
            (v.profile='image' AND EXISTS (SELECT FROM products WHERE image_id=a.id)) OR
            (v.profile='image' AND EXISTS (SELECT FROM price_items WHERE image_id=a.id)) OR
@@ -80,7 +85,7 @@ const visible = new Map([
     WHERE b.id=$4 AND b.status='published' AND m.asset_id=v.asset_id AND v.profile='image'`],
   ['reviews', `SELECT FROM reviews r WHERE r.id=$4 AND r.status='published' AND r.deleted_at IS NULL
     AND ($5 OR r.demo_key IS NULL)
-    AND ((r.avatar_id=v.asset_id AND v.profile='image') OR EXISTS
+    AND ((v.asset_id IN (r.avatar_id,r.video_cover_id) AND v.profile='image') OR EXISTS
       (SELECT FROM review_media m WHERE m.review_id=r.id AND m.asset_id=v.asset_id
         AND v.profile=CASE m.kind WHEN 'photo' THEN 'work-preview' ELSE 'playback' END))`],
   ['works', `SELECT FROM works w JOIN work_photos p ON p.work_id=w.id
@@ -89,7 +94,7 @@ const visible = new Map([
     AND EXISTS (SELECT FROM work_services ws JOIN services s ON s.id=ws.service_id
       WHERE ws.work_id=w.id AND s.status='published' AND s.category_id IN (SELECT id FROM categories))`],
   ['specialists', `SELECT FROM specialists WHERE id=$4 AND status='published' AND (
-    (portrait_id=v.asset_id AND v.profile='portrait') OR (v.profile='image' AND EXISTS (
+    (is_doctor AND video_cover_id=v.asset_id AND v.profile='image') OR (portrait_id=v.asset_id AND v.profile='portrait') OR (v.profile='image' AND EXISTS (
       SELECT FROM specialist_diplomas d WHERE d.specialist_id=$4 AND d.asset_id=v.asset_id)))`],
   ['products', `SELECT FROM products WHERE id=$4 AND status='published' AND image_id=v.asset_id AND v.profile='image'`],
   ['prices', `WITH RECURSIVE ${visiblePriceCategories}
@@ -109,10 +114,17 @@ const visible = new Map([
     AND EXISTS (SELECT FROM loyalty_program WHERE status='published')`],
   ['articles', `SELECT FROM articles a WHERE a.id=$4 AND a.status='published' AND a.published_at<=now()
     AND ((v.profile='image' AND (v.asset_id IN (a.image_id,a.cover_id) OR EXISTS
-      (SELECT FROM article_blocks b WHERE b.article_id=a.id AND b.image_id=v.asset_id)))
+      (SELECT FROM article_blocks b LEFT JOIN videos x ON x.id=b.video_id WHERE b.article_id=a.id AND
+        (v.asset_id=b.image_id OR (v.asset_id=b.video_cover_id AND x.status='published' AND x.published_at<=now()
+          AND NOT EXISTS (SELECT FROM specialists s WHERE s.video_id=x.id AND (s.status<>'published' OR NOT s.is_doctor)))))))
       OR (v.profile='portrait' AND a.author_portrait_id=v.asset_id))`],
+  ['equipment', `SELECT FROM equipment_videos l JOIN videos x ON x.id=l.video_id
+    WHERE l.equipment_id=$4 AND l.video_cover_id=v.asset_id AND v.profile='image'
+      AND x.status='published' AND x.published_at<=now()
+      AND NOT EXISTS (SELECT FROM specialists s WHERE s.video_id=x.id AND (s.status<>'published' OR NOT s.is_doctor))
+      AND NOT EXISTS (SELECT FROM articles a WHERE a.video_id=x.id AND (a.status<>'published' OR a.published_at>now()))`],
   ['videos', `SELECT FROM videos WHERE id=$4 AND status='published' AND published_at<=now()
-    AND NOT EXISTS (SELECT FROM specialists s WHERE s.video_id=$4 AND s.status<>'published')
+    AND NOT EXISTS (SELECT FROM specialists s WHERE s.video_id=$4 AND (s.status<>'published' OR NOT s.is_doctor))
     AND ((asset_id=v.asset_id AND v.profile='playback') OR (cover_id=v.asset_id AND v.profile='image'))`],
 ])
 

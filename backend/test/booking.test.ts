@@ -49,7 +49,7 @@ test('booking reports failed delivery and permits retry with the same id', async
 
 test('Telegram delivery attempts all configured administrators; no success when every send fails', async () => {
   const ids = new Set([123, 456]), called: number[] = []
-  const config = { mode: 'telegram' as const, botToken: 'test', adminIds: ids }
+  const config = { mode: 'telegram' as const, botToken: 'test', ownerIds: ids }
   const sender = createBookingSender(config, { sendMessage: async (id: number | string) => {
     called.push(Number(id)); if (Number(id) === 123) throw new Error('Blocked')
     return {} as never

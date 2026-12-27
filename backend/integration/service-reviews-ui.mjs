@@ -96,7 +96,7 @@ test('Mobile admin links one review to a service, a synthetic specialist or both
     name: 'portrait.png', mimeType: 'image/png',
     buffer: await sharp({ create: { width: 80, height: 120, channels: 4, background: 'blue' } }).png().toBuffer(),
   })
-  await admin.getByText('Файл готов.', { exact: false }).waitFor()
+  await admin.getByText('Портрет загружен.', { exact: false }).waitFor()
   const person = await submit(admin, 'POST', 'specialists', button('Сохранить'))
   let draft
   t.after(async () => {

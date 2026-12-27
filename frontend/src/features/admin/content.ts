@@ -1,5 +1,5 @@
 import { adminRequest } from './api'
-import { adminAuthorization } from './telegram'
+import { adminAuthorization, checkAdminAccess } from './telegram'
 
 export async function list<T>(path: string, signal: AbortSignal): Promise<T[]> {
   return (await (await adminRequest('/v1/'+path,{signal})).json()).items
@@ -22,12 +22,14 @@ export const videoLimit = 300 * 1024 ** 2
 
 export async function uploadWithProgress(
   purpose: 'review' | 'review-video' | 'article' | 'video' | 'card' | 'price' | 'portrait' | 'interior' | 'work', file: File,
-  signal: AbortSignal, progress: (value: number) => void,
+  signal: AbortSignal, progress: (value: number) => void, editor?: string,
 ) {
   const uploaded = await new Promise<{ assetId: string; state: string; width: number; height: number; preview?: { width: number; height: number } }>((resolve, reject) => {
     const xhr = new XMLHttpRequest()
     const abort = () => xhr.abort()
-    xhr.open('POST', '/api/admin/v1/media?purpose=' + purpose)
+    const query = new URLSearchParams({ purpose })
+    if (editor) query.set('editor',editor)
+    xhr.open('POST', '/api/admin/v1/media?' + query)
     xhr.timeout = ['work', 'interior', 'portrait', 'card', 'price'].includes(purpose) ? 120_000 : 900_000
     const auth = adminAuthorization()
     if (auth) xhr.setRequestHeader('Authorization', auth)
@@ -36,8 +38,9 @@ export async function uploadWithProgress(
     xhr.upload.onload = () => progress(100)
     const fail = (message: string) => reject(new Error(message))
     xhr.onload = () => {
+      checkAdminAccess(xhr.status)
       let body
-      try { body = JSON.parse(xhr.responseText) } catch { fail('Не удалось прочитать ответ сервера. Повторите загрузку.'); return }
+      try { body = JSON.parse(xhr.responseText) } catch { fail('Не удалось проверить результат загрузки. Попробуйте ещё раз.'); return }
       if (xhr.status >= 200 && xhr.status < 300) resolve(body)
       else fail(body?.error?.message || 'Не удалось загрузить файл.')
     }
@@ -49,6 +52,7 @@ export async function uploadWithProgress(
     signal.addEventListener('abort', abort, { once: true })
     xhr.send(file)
   })
+  if (editor && uploaded.state === 'processing') return uploaded
   try {
     await waitForMedia(uploaded, signal)
     signal.throwIfAborted()

@@ -9,4 +9,4 @@ export type PublicReview = Omit<ParsedReview, 'externalId'> & {
   id: string; pinPosition?: number | null; source: ReviewProvider | 'manual'; branch: string; branchId: string | null
   serviceIds: string[]; specialistIds: string[]; photos: ReviewMedia[]; video?: ReviewMedia; publishedAt?: string | null
 }
-export type StoredReview = PublicReview & { sourceId: string; status: ReviewStatus; revision: string }
+export type StoredReview = PublicReview & { videoCoverId?: string | null; sourceId: string; status: ReviewStatus; revision: string }

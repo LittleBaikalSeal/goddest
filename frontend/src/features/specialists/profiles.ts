@@ -31,6 +31,7 @@ export type SpecialistProfile = {
   homePortrait?: { role: 'primary' | 'secondary'; x: number; y: number; width: number; height: number }
   description?: string
   tags?: string[]
+  videoCover?: string | null
   video?: boolean | string
   isDoctor?: boolean
   practiceStartYear?: number | null

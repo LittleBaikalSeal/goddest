@@ -1,3 +1,5 @@
+import { clip, resolveClip } from '../articles/clips.js'
+import { checkPoster } from '../media/video-source.js'
 import { randomUUID } from 'node:crypto'
 import { Router, json } from 'express'
 import type { Pool, PoolClient } from 'pg'
@@ -12,6 +14,7 @@ const links = z.array(z.uuid().toLowerCase()).max(300).refine(unique)
 const fields = z.strictObject({
   tags: z.array(text.min(1).max(26)).max(3).refine(unique),
   effect: text.max(280),
+  clips: z.array(clip).max(300).optional(),
   serviceIds: links, articleIds: links.optional(), videoIds: links.optional(),
 })
 
@@ -26,11 +29,14 @@ async function read(db: PoolClient, admin: boolean, id?: string) {
        ARRAY(SELECT a.id FROM equipment_articles l JOIN articles a ON a.id=l.article_id
          WHERE l.equipment_id=e.id AND ($1 OR (a.status='published' AND a.published_at<=now()))
          ORDER BY a.published_at DESC,a.id) AS "articleIds",
-       ${admin ? `ARRAY(SELECT video_id FROM equipment_videos WHERE equipment_id=e.id ORDER BY video_id) AS "videoIds"` :
+       ${admin ? `ARRAY(SELECT video_id FROM equipment_videos WHERE equipment_id=e.id ORDER BY video_id) AS "videoIds",
+         coalesce((SELECT jsonb_agg(jsonb_strip_nulls(jsonb_build_object('kind','video','videoId',video_id,
+           'coverId',video_cover_id)) ORDER BY video_id) FROM equipment_videos WHERE equipment_id=e.id),'[]') AS clips` :
        `coalesce((SELECT jsonb_agg(jsonb_build_object('id',v.id,'title',v.title,
            'description',v.description,'published',to_char(v.published_at AT TIME ZONE 'Europe/Ulyanovsk','YYYY-MM-DD'),
            'url',coalesce(v.vk_video,'/api/v1/media/videos/'||v.id||'/'||v.asset_id||'/playback/1.mp4'),
-           'cover','/api/v1/media/videos/'||v.id||'/'||v.cover_id||'/image/1.webp') ORDER BY v.position,v.id)
+           'cover',coalesce('/api/v1/media/equipment/'||e.id||'/'||l.video_cover_id||'/image/1.webp',
+             '/api/v1/media/videos/'||v.id||'/'||v.cover_id||'/image/1.webp')) ORDER BY v.position,v.id)
          FROM equipment_videos l JOIN videos v ON v.id=l.video_id
          LEFT JOIN media_assets m ON m.id=v.asset_id AND m.state='ready'
          WHERE l.equipment_id=e.id AND v.status='published' AND v.published_at<=now()
@@ -59,20 +65,38 @@ export function equipmentRouter(pool: Pool | undefined, admin: boolean) {
     res.json({ items: await transaction(pool!, (db) => read(db, admin)) })
   })
   if (admin) router.get('/videos', async (_req, res) => {
-    res.json({ items: (await pool!.query('SELECT id,title,status,asset_id AS "assetId",vk_video AS vk FROM videos ORDER BY title,id')).rows })
+    res.json({ items: (await pool!.query('SELECT id,title,status,cover_id AS "coverId",asset_id AS "assetId",vk_video AS vk FROM videos ORDER BY title,id')).rows })
   })
-  if (admin) router.put('/:id', json({ limit: '32kb' }), async (req, res) => {
+  if (admin) router.put('/:id', json({ limit: '256kb' }), async (req, res) => {
     const id = z.uuid().parse(req.params.id)
     const version = req.get('If-Match')
     if (!version) throw new ContentError(428, 'PRECONDITION_REQUIRED', 'Укажите версию записи.')
-    const { tags, effect, serviceIds, articleIds, videoIds } = fields.parse(req.body)
+    const { tags, effect, serviceIds, articleIds, videoIds, clips } = fields.parse(req.body)
     const { mode, telegramId } = res.locals.adminSession
     const saved = await transaction(pool!, async (db) => {
-      const current = (await db.query('SELECT revision FROM equipment WHERE id=$1 FOR UPDATE', [id])).rows[0]
+      const current = (await db.query('SELECT revision,title FROM equipment WHERE id=$1 FOR UPDATE', [id])).rows[0]
       if (!current) throw new ContentError(404, 'NOT_FOUND', 'Аппарат не найден.')
       if (version !== '"' + current.revision + '"')
         throw new ContentError(412, 'STALE_REVISION', 'Запись уже изменена. Откройте её заново.')
       await db.query('UPDATE equipment SET tags=$2,effect=$3 WHERE id=$1', [id, tags, effect])
+      if (clips) {
+        if (videoIds) throw new ContentError(422,'VALIDATION_FAILED','Передайте один список видео.')
+        const next = new Map<string,string | null>()
+        for (const entry of clips) {
+          await checkPoster(db,entry.coverId,telegramId?.toString(),'equipment_videos',id)
+          const videoId = await resolveClip(db,entry,current.title,null,telegramId?.toString(),true)
+          if (next.has(videoId)) throw new ContentError(422,'VALIDATION_FAILED','Видео уже добавлено.')
+          next.set(videoId,entry.coverId ?? null)
+        }
+        const previous = await db.query('DELETE FROM equipment_videos WHERE equipment_id=$1 RETURNING video_id',[id])
+        await db.query(`INSERT INTO equipment_videos(equipment_id,video_id,video_cover_id)
+          SELECT $1,* FROM unnest($2::uuid[],$3::uuid[])`,[id,[...next.keys()],[...next.values()]])
+        await db.query(`UPDATE videos SET status='published',published_at=now()
+          WHERE equipment_clip AND id=ANY($1::uuid[]) AND status='draft'`,[[...next.keys()]])
+        await db.query(`UPDATE videos SET status='draft',published_at=NULL WHERE equipment_clip AND id=ANY($1::uuid[])
+          AND NOT EXISTS (SELECT FROM equipment_videos WHERE video_id=videos.id)
+          AND NOT EXISTS (SELECT FROM article_blocks WHERE video_id=videos.id)`,[previous.rows.map(r=>r.video_id)])
+      }
       for (const [table, column, ids] of [
         ['services', 'service_id', serviceIds], ['articles', 'article_id', articleIds], ['videos', 'video_id', videoIds],
       ] as const) {

@@ -11,7 +11,7 @@ type Authorization =
 
 const unauthorized = { ok: false, code: 'UNAUTHORIZED' } as const
 
-export function createAdminAuthorizer(config: AdminConfig) {
+function createVerifier(config: AdminConfig) {
   if (config.mode === 'development') {
     return (header?: string): Authorization =>
       header === 'Dev' ? { ok: true, mode: 'development', expiresIn: null } : unauthorized
@@ -53,8 +53,20 @@ export function createAdminAuthorizer(config: AdminConfig) {
     }
     const id = user?.id
     if (typeof id !== 'number' || !Number.isSafeInteger(id) || id <= 0) return unauthorized
-    if (!config.adminIds.has(id)) return { ok: false, code: 'FORBIDDEN' }
 
     return { ok: true, mode: 'telegram', expiresIn, telegramId: id }
+  }
+}
+
+type Lookup = (id: number, issued: number) => Promise<'owner' | 'admin' | null>
+
+export function createAdminAuthorizer(config: AdminConfig, lookup: Lookup) {
+  const verify = createVerifier(config)
+  return async (header?: string, now = Math.floor(Date.now() / 1000)) => {
+    const identity = verify(header, now)
+    if (!identity.ok || identity.mode === 'development') return identity
+    const role = await lookup(identity.telegramId, now + identity.expiresIn - maxAgeSeconds)
+    if (!role) return { ok: false, code: 'FORBIDDEN' } as const
+    return { ...identity, role }
   }
 }

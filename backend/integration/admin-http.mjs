@@ -15,7 +15,7 @@ const { bucket, ...options } = storageConfig(process.env)
 const storage = new Client(options)
 const media = { pool, storage, bucket, tmpDir }
 const botToken = randomUUID()
-const app = createApp({ mode: 'telegram', botToken, adminIds: new Set([1, 2]) }, undefined, undefined, media)
+const app = createApp({ mode: 'telegram', botToken, ownerIds: new Set([1, 2]) }, undefined, undefined, media)
 const server = app.listen(0, '127.0.0.1')
 await once(server, 'listening')
 after(async () => {

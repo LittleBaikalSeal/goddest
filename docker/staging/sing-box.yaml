@@ -1,0 +1,46 @@
+# The Telegram bridge is reused from relay.yaml. Never load both overrides together.
+services:
+  telegram-proxy:
+    image: ghcr.io/sagernet/sing-box:v1.14.11@sha256:bdb4ba8d3e1c1bd045600a68e9c87b2fb1e542b97685f7dfe477dabf3934cd01
+    command: ["run", "-c", "/run/telegram/config.json"]
+    user: "65532:65532"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    restart: unless-stopped
+    mem_limit: 192m
+    cpus: 0.4
+    pids_limit: 64
+    environment:
+      GOMEMLIMIT: 128MiB
+      GOMAXPROCS: "2"
+    logging: {driver: local, options: {max-size: "1m", max-file: "2"}}
+    volumes:
+      - type: bind
+        source: /etc/goddess-telegram/live
+        target: /run/telegram
+        read_only: true
+        bind: {create_host_path: false}
+    networks:
+      telegram: {ipv4_address: 172.30.11.3}
+      outbound: {}
+    healthcheck:
+      test: ["CMD-SHELL", "printf '\\005\\001\\000' | nc -w 4 172.30.11.3 1080 | od -An -tx1 | grep -q '05 00'"]
+      interval: 20s
+      timeout: 7s
+      retries: 3
+      start_period: 12s
+  bot:
+    networks: !override
+      private: {}
+      telegram: {ipv4_address: 172.30.11.2}
+    environment:
+      TELEGRAM_PROXY_URL: socks5h://telegram-proxy:1080
+networks:
+  telegram:
+    internal: true
+    driver_opts:
+      com.docker.network.bridge.name: br-goddess-tg
+    ipam:
+      config:
+        - subnet: 172.30.11.0/29

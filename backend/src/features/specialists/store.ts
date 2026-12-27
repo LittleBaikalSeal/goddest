@@ -1,6 +1,7 @@
+import { finishVideoUpload } from '../media/video-jobs.js'
 import { releaseVideo } from '../media/release-video.js'
 import type { Pool, PoolClient } from 'pg'
-import { vkVideo } from '../../../../shared/vk-video.mjs'
+import { checkPoster, vkSource } from '../media/video-source.js'
 import { z } from 'zod'
 import { ContentError } from '../../content-errors.js'
 
@@ -15,7 +16,7 @@ export const person = z.strictObject({
   surname: text, given: text, description: z.string().trim().max(10000).regex(/^[^\0\p{Cs}]*$/u),
   practiceStartYear: z.int().min(1900).refine(year => year <= new Date().getFullYear()).nullable().optional(),
   isDoctor: z.boolean().optional(), diplomaIds: ids.max(100).optional(),
-  vkVideo: z.string().trim().max(512).refine(value => !!vkVideo(value)).transform(vkVideo).nullable().optional(),
+  vkVideo: vkSource.nullish(), videoCoverId: z.uuid().nullish(),
   portraitId: z.uuid().nullable(), videoAssetId: z.uuid().nullable(),
   portraitPlacements: z.strictObject({ primary: placement, secondary: placement, catalogue: placement }).optional(),
   portraitWidth: z.number().positive(), faceCenter: z.number().min(0).max(100),
@@ -42,12 +43,13 @@ export async function readPeople(db: Pool | PoolClient, admin: boolean, id?: str
       WHERE l.specialist_id=s.id ORDER BY l.position) AS tags,
     ARRAY(SELECT l.branch_id FROM specialist_branches l JOIN branches b ON b.id=l.branch_id
       WHERE l.specialist_id=s.id AND ($1 OR b.status='published') ORDER BY l.position) AS "branchIds",
-    ${admin ? `s.status,s.revision,s.vk_video AS "vkVideo",s.portrait_id AS "portraitId",v.asset_id AS "videoAssetId",
+    ${admin ? `s.status,s.revision,s.vk_video AS "vkVideo",s.video_cover_id AS "videoCoverId",s.portrait_id AS "portraitId",v.asset_id AS "videoAssetId",
     s.practice_source AS "practiceSource",
     ARRAY(SELECT d.asset_id FROM specialist_diplomas d WHERE d.specialist_id=s.id ORDER BY d.position) AS "diplomaIds"` :
     `'/api/v1/media/specialists/'||s.id||'/'||s.portrait_id||'/portrait/1.webp' AS portrait,
     ARRAY(SELECT '/api/v1/media/specialists/'||s.id||'/'||d.asset_id||'/image/1.webp'
       FROM specialist_diplomas d WHERE d.specialist_id=s.id ORDER BY d.position) AS diplomas,
+    CASE WHEN s.is_doctor THEN '/api/v1/media/specialists/'||s.id||'/'||s.video_cover_id||'/image/1.webp' END AS "videoCover",
     CASE WHEN s.is_doctor THEN coalesce(s.vk_video, CASE WHEN EXISTS (
       SELECT FROM media_assets a JOIN media_variants m ON m.asset_id=a.id WHERE a.id=v.asset_id AND a.state='ready'
         AND m.profile='playback' AND m.recipe=1 AND m.mime='video/mp4'
@@ -82,9 +84,19 @@ export function requirePortrait(id: string | null) {
 }
 
 export async function savePerson(db: PoolClient, id: string, data: z.infer<typeof person>,
-  current?: { status: string; video_id: string | null; vk_video?: string | null }, user?: string) {
+  current?: { status: string; video_id: string | null; vk_video?: string | null; video_cover_id?: string | null; is_doctor?: boolean }, user?: string) {
   const vk = data.vkVideo === undefined && !data.videoAssetId ? current?.vk_video : data.vkVideo
   if (vk && data.videoAssetId) throw new ContentError(422,'VALIDATION_FAILED','Оставьте файл или ссылку VK Видео.')
+  const poster = data.videoCoverId === undefined && (vk || data.videoAssetId) ? current?.video_cover_id : data.videoCoverId
+  if (poster && !vk && !data.videoAssetId) throw new ContentError(422,'INVALID_MEDIA','Для обложки нужна видеовизитка.')
+  if (!(data.isDoctor ?? current?.is_doctor)) {
+    const changedFile = data.videoAssetId && !(await db.query(
+      'SELECT FROM videos WHERE id=$1 AND asset_id=$2', [current?.video_id,data.videoAssetId])).rowCount
+    if (changedFile || (vk && vk !== current?.vk_video) || (poster && poster !== current?.video_cover_id)) {
+      throw new ContentError(422,'VALIDATION_FAILED','Видеовизитка доступна только врачам.')
+    }
+  }
+  await checkPoster(db,poster,user,'specialists',id)
   const state = current?.status ?? 'draft'
   if (state === 'published') requirePortrait(data.portraitId)
   for (const [asset,profile] of [[data.portraitId,'portrait'],[data.videoAssetId,'playback']]) {
@@ -110,6 +122,7 @@ export async function savePerson(db: PoolClient, id: string, data: z.infer<typeo
     }
   }
   // An uploaded clip belongs to this card. Its video row shares the card UUID.
+  await finishVideoUpload(db,data.videoAssetId)
   let video = null
   if (data.videoAssetId) {
     const title = data.surname + ' ' + data.given
@@ -123,16 +136,16 @@ export async function savePerson(db: PoolClient, id: string, data: z.infer<typeo
     }
   }
   const args = [id,data.surname,data.given,data.description,data.position,data.portraitWidth,data.faceCenter,
-    data.homePortrait,data.portraitId,video,data.portraitPlacements,data.practiceStartYear,data.isDoctor,vk ?? null]
+    data.homePortrait,data.portraitId,video,data.portraitPlacements,data.practiceStartYear,data.isDoctor,vk ?? null,poster ?? null]
   await db.query(current
     ? `UPDATE specialists SET surname=$2,given=$3,description=$4,position=$5,portrait_width=$6,
-      face_center=$7,home_portrait=$8,portrait_id=$9,video_id=$10,vk_video=$14,
+      face_center=$7,home_portrait=$8,portrait_id=$9,video_id=$10,vk_video=$14,video_cover_id=$15,
       portrait_placements=coalesce($11,portrait_placements),is_doctor=coalesce($13,is_doctor),
-      practice_source=CASE WHEN $15 AND practice_start_year IS DISTINCT FROM $12::smallint THEN NULL ELSE practice_source END,
-      practice_start_year=CASE WHEN $15 THEN $12::smallint ELSE practice_start_year END WHERE id=$1`
+      practice_source=CASE WHEN $16 AND practice_start_year IS DISTINCT FROM $12::smallint THEN NULL ELSE practice_source END,
+      practice_start_year=CASE WHEN $16 THEN $12::smallint ELSE practice_start_year END WHERE id=$1`
     : `INSERT INTO specialists(id,surname,given,description,position,portrait_width,face_center,home_portrait,portrait_id,video_id,
-      portrait_placements,practice_start_year,is_doctor,vk_video)
-      VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,coalesce($11,'{}'::jsonb),$12,coalesce($13,false),$14)`,
+      portrait_placements,practice_start_year,is_doctor,vk_video,video_cover_id)
+      VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,coalesce($11,'{}'::jsonb),$12,coalesce($13,false),$14,$15)`,
     current ? [...args,data.practiceStartYear !== undefined] : args)
   if (current?.video_id === id && !video) await releaseVideo(db,id)
   for (const [table,column,links] of [

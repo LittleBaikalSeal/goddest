@@ -65,7 +65,7 @@ export default function ServicesAdmin({ goHome, registerBack }: Props) {
             </button>
           ) : mode === 'order' ? (
             <>
-              <p>Порядок услуг внутри категорий меняется сразу. Витрины настраиваются в карточке услуги.</p>
+              <p>Стрелки сразу меняют порядок услуг в категории. Показ на главной и в меню настройте в карточке услуги.</p>
               <button className="work-button admin-action w-full" disabled={busy} onClick={() => setMode('list')}>
                 Готово
               </button>
@@ -157,7 +157,7 @@ export default function ServicesAdmin({ goHome, registerBack }: Props) {
                       <span className="admin-muted text-sm">{rows.length}</span>
                     </button>
                   </h2>
-                  {open && !rows.length && <p className="admin-muted pb-4 text-sm">Пока пусто</p>}
+                  {open && !rows.length && <p className="admin-muted pb-4 text-sm">В этой категории пока нет услуг.</p>}
                   {open &&
                     rows.map((row, i) => (
                       <div key={row.id} className="border-t border-[var(--admin-border)] py-3">
@@ -176,7 +176,7 @@ export default function ServicesAdmin({ goHome, registerBack }: Props) {
                             </fieldset>
                           ) : (
                             <span className="admin-muted max-w-[42%] text-right text-sm wrap-anywhere">
-                              {priceText(row) ?? 'Цена скрыта'}
+                              {priceText(row) ?? 'Цена не показана'}
                             </span>
                           )}
                         </div>

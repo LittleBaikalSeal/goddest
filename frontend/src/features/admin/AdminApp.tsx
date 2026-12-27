@@ -22,10 +22,10 @@ const WorksAdmin = lazy(() => import('./works/WorksAdmin').then(module => ({ def
 const ReviewsAdmin = lazy(() => import('./reviews/ReviewsAdmin').then(module => ({ default: module.ReviewsAdmin })))
 
 const sections = [
-  { id: 'reviews', title: topics.reviews, detail: 'Публикации пациентов и медиа' },
+  { id: 'reviews', title: topics.reviews, detail: 'Оценки, тексты, фото и видео' },
   { id: 'works', title: topics.works, detail: 'Фотографии до и после' },
   { id: 'specialists', title: topics.specialists, detail: 'Карточки команды' },
-  { id: 'services', title: topics.services, detail: 'Страницы, витрины и подборки прайса' },
+  { id: 'services', title: topics.services, detail: 'Страницы услуг, цены и меню' },
   { id: 'prices', title: topics.prices, detail: 'Категории, позиции и варианты цен' },
   { id: 'products', title: topics.products, detail: 'Товары, фотографии и ссылки' },
   { id: 'equipment', title: topics.equipment, detail: 'Характеристики, эффекты и услуги' },

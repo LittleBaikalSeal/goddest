@@ -69,7 +69,7 @@ test('mouse, touch, independent portrait views, site geometry and reset',async t
   const primary = frame.locator('.specialist-primary')
   const role = admin.getByRole('combobox',{name:'Предпросмотр'})
   const slider = admin.getByRole('slider')
-  const reset = button('Сбросить к автоматическому')
+  const reset = button('Вернуть исходный кадр')
   await open()
   assert.equal(await admin.getByText('Ширина в высотах головы').count(),0)
   await primary.waitFor({state:'attached'})

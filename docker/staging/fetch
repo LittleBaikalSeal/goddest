@@ -1,0 +1,14 @@
+#!/bin/bash
+# Run on a trusted workstation. Use an SSH alias or RSYNC_RSH with host verification.
+set -euo pipefail
+umask 077
+cd "$(dirname "$0")/../.."
+server=${1:?SSH host}
+snapshot=${2:?snapshot name}
+target=${3:?new local directory}
+[[ $server =~ ^[a-zA-Z0-9][a-zA-Z0-9.@_-]*$ && $snapshot =~ ^[a-zA-Z0-9][a-zA-Z0-9_-]*$ ]]
+mkdir -m 700 -- "$target"
+extra=()
+if [[ -n ${COPY_FROM:-} ]]; then extra+=(--copy-dest="$(realpath -e "$COPY_FROM")"); fi
+rsync -rtc --chmod=D700,F600 "${extra[@]}" -- "$server:/opt/goddess-staging/backups/$snapshot/" "$target/"
+python3 docker/staging/verify.py "$target"

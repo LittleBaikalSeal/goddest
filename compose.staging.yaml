@@ -1,0 +1,107 @@
+# Always use docker/staging/compose. No implicit migration, restore or bucket initialization on release.
+x-logs: &logs
+  driver: local
+  options: {max-size: "10m", max-file: "3"}
+
+services:
+  postgres:
+    mem_limit: 640m
+    logging: *logs
+    command: ["postgres", "-c", "log_parameter_max_length_on_error=0", "-c", "log_min_error_statement=panic"]
+  minio-volume:
+    logging: *logs
+  minio:
+    logging: *logs
+    mem_limit: 896m
+    environment:
+      MINIO_BROWSER: "off"
+      MINIO_UPDATE: "off"
+      GOMEMLIMIT: 580MiB
+  init-bucket:
+    profiles: [tools]
+    logging: *logs
+  migrate:
+    profiles: [tools]
+    logging: *logs
+  backup:
+    logging: *logs
+    mem_limit: 384m
+  restore:
+    logging: *logs
+  app:
+    profiles: !reset []
+    depends_on: !override
+      postgres: {condition: service_healthy}
+      minio: {condition: service_healthy}
+    ports: !reset []
+    networks: !override [private, proxy, outbound]
+    environment:
+      DEPLOYMENT: staging
+      NODE_ENV: production
+      OWNER_TELEGRAM_IDS: ${OWNER_TELEGRAM_IDS:?Missing owners}
+      MINI_APP_URL: https://${STAGING_HOST:?Missing host}/admin/
+      REVIEWS_IMPORT_HOURS: "0"
+      PG_POOL_MAX: "8"
+      NODE_OPTIONS: --max-old-space-size=512
+      MALLOC_ARENA_MAX: "2"
+    mem_limit: 1408m
+    cpus: 1.5
+    logging: *logs
+    security_opt: [no-new-privileges:true]
+  bot:
+    image: ${APP_IMAGE:?Missing release}
+    command: ["node", "dist/polling.js"]
+    init: true
+    restart: unless-stopped
+    mem_limit: 192m
+    logging: *logs
+    depends_on:
+      postgres: {condition: service_healthy}
+    networks: [private, outbound]
+    environment:
+      NODE_ENV: production
+      PGHOST: postgres
+      PGDATABASE: goddess
+      PGUSER: goddess_app
+      PGPASSWORD_FILE: /run/secrets/app_password
+      PG_POOL_MAX: "3"
+      BOT_TOKEN_FILE: /run/secrets/bot_token
+      OWNER_TELEGRAM_IDS: ${OWNER_TELEGRAM_IDS:?Missing owners}
+      MINI_APP_URL: https://${STAGING_HOST}/admin/
+    secrets: [app_password, bot_token]
+    tmpfs: ["/tmp:size=4m,mode=1777"]
+    healthcheck:
+      test: ["CMD", "node", "-e", "process.exit(Date.now()-Number(require('fs').readFileSync('/tmp/polling'))<90000?0:1)"]
+      interval: 15s
+      timeout: 5s
+      start_period: 45s
+      retries: 3
+  caddy:
+    image: caddy:2-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0
+    restart: unless-stopped
+    logging: *logs
+    mem_limit: 192m
+    depends_on:
+      app: {condition: service_healthy}
+    ports:
+      - "${STAGING_BIND:?Missing bind address}:80:80"
+      - "${STAGING_BIND}:443:443"
+    networks: [proxy, outbound]
+    environment:
+      STAGING_HOST: ${STAGING_HOST}
+    volumes:
+      - ./docker/staging/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddydata:/data
+      - caddyconfig:/config
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/ready"]
+      interval: 15s
+      timeout: 6s
+      retries: 3
+networks:
+  proxy: {internal: true}
+volumes:
+  caddydata:
+    external: true
+    name: ${TLS_VOLUME:?Existing Caddy certificate volume required}
+  caddyconfig: {}

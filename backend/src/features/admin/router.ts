@@ -11,6 +11,7 @@ import { randomUUID, randomBytes } from 'node:crypto'
 import { reviewsRouter } from '../reviews/router.js'
 import { branchRouter } from '../contacts/branch-router.js'
 import { Router } from 'express'
+import { roleFor } from './access.js'
 import { createAdminAuthorizer } from './auth.js'
 import type { AdminConfig } from './config.js'
 import { worksRouter } from '../works/router.js'
@@ -23,7 +24,11 @@ const errors = {
 
 export function createAdminRouter(config: AdminConfig, media?: Media) {
   const router = Router()
-  const authorize = createAdminAuthorizer(config)
+  const authorize = createAdminAuthorizer(config, async (id, issued) => {
+    if (config.mode !== 'telegram' || !media) return null
+    return roleFor(media.pool, config.ownerIds, id, issued)
+  })
+  const requests = new Map<string, { until: number; count: number }>()
   // Scoped grants let native video controls authenticate Range requests, including embedded Mini Apps.
   const mediaSessions = new Map<string, { authorization: string; path: string; expires: number }>()
   function mediaAuthorization(req: import('express').Request) {
@@ -33,11 +38,25 @@ export function createAdminRouter(config: AdminConfig, media?: Media) {
     return session && session.path === req.path && session.expires > Date.now() ? session.authorization : undefined
   }
 
-  router.use((req, res, next) => {
+  router.use(async (req, res, next) => {
     res.set('Cache-Control', 'no-store')
     if (req.path.startsWith('/v1/')) res.locals.requestId = randomUUID()
     const header = req.get('Authorization') ?? mediaAuthorization(req)
-    const authorization = authorize(header)
+    const now = Date.now()
+    const ip = req.ip ?? 'unknown'
+    for (const [key, entry] of requests) if (entry.until <= now) requests.delete(key)
+    const budget = requests.get(ip) ?? { until: now + 60_000, count: 0 }
+    requests.set(ip, budget)
+    // Browsers may request hundreds of thumbnails from the same clinic IP.
+    if (++budget.count > 1200) {
+      res.set('Retry-After','60').status(429).json({ error: { code: 'BUSY', message: 'Повторите через минуту.' } })
+      return
+    }
+    const authorization = await authorize(header).catch(() => null)
+    if (!authorization) {
+      res.status(503).json({ error: { code: 'DEPENDENCY_UNAVAILABLE', message: 'Не удалось проверить доступ.' } })
+      return
+    }
     if (!authorization.ok) {
       const { code } = authorization
       const { status, message } = errors[code]
@@ -57,8 +76,8 @@ export function createAdminRouter(config: AdminConfig, media?: Media) {
   })
 
   router.get('/session', (_req, res) => {
-    const { mode, expiresIn } = res.locals.adminSession
-    res.json({ mode, expiresIn })
+    const { mode, expiresIn, role } = res.locals.adminSession
+    res.json({ mode, expiresIn, role })
   })
 
   router.use('/v1/branches', branchRouter(media?.pool, true))

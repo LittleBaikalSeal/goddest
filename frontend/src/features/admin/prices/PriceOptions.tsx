@@ -59,6 +59,6 @@ export function ItemPreview({ title, medicalCode, isNew, kind, drafts }: {
     <strong>{title || 'Название позиции'}</strong>
     {(isNew || medicalCode) && <small>{[isNew && 'Новинка', medicalCode].filter(Boolean).join(' · ')}</small>}
     {offer ? <p>{formatPrice(offer) || 'Без цены'} <del className="admin-muted inline-block max-w-full">{formatOldPrice(offer)}</del></p>
-      : <small>Проверьте суммы вариантов.</small>}
+      : <small>Проверьте указанные цены.</small>}
   </section>
 }

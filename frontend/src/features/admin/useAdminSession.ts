@@ -13,7 +13,7 @@ type Access =
 const openInTelegram: Access = {
   status: 'error',
   title: 'Вход через Telegram',
-  message: 'Отправьте боту команду /start и нажмите «Открыть админ-панель».',
+  message: 'Отправьте боту команду /start и нажмите «Открыть панель управления».',
 }
 const expired: Access = {
   status: 'error',
@@ -77,8 +77,18 @@ export function useAdminSession() {
       }
     }
 
+    function lost(event: Event) {
+      active = false
+      controller.abort()
+      window.clearTimeout(expiry)
+      setAccess((event as CustomEvent<number>).detail === 403
+        ? { status: 'error', title: 'Доступ закрыт', message: 'Обратитесь к владельцу панели.' }
+        : expired)
+    }
+    window.addEventListener('admin-access-lost', lost)
     void check(authorization)
     return () => {
+      window.removeEventListener('admin-access-lost', lost)
       active = false
       controller.abort()
       window.clearTimeout(timeout)

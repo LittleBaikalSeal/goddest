@@ -1,0 +1,14 @@
+# Optional SSH transport to Telegram only. TLS terminates at api.telegram.org.
+services:
+  bot:
+    networks: !override [private, telegram]
+    extra_hosts:
+      api.telegram.org: "172.30.11.1"
+networks:
+  telegram:
+    internal: true
+    driver_opts:
+      com.docker.network.bridge.name: br-goddess-tg
+    ipam:
+      config:
+        - subnet: 172.30.11.0/29

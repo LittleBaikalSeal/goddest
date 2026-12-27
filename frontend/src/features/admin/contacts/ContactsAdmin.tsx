@@ -47,13 +47,13 @@ export function ContactsAdmin({ goHome, registerBack }: Props) {
   return <section className="admin-card admin-panel">
     <button type="button" className="work-button" onClick={goHome}>← Назад</button>
     <HelpHeading><h1>Контакты</h1></HelpHeading>
-    {error ? <div role="alert">Не удалось загрузить контакты. <button className="work-button" onClick={() => {
+    {error ? <div role="alert">Не удалось загрузить филиалы. <button className="work-button" onClick={() => {
       setError(false)
       setAttempt(n => n+1)
-    }}>Повторить</button></div> : !branches && <p role="status">Загружаем контакты…</p>}
+    }}>Повторить</button></div> : !branches && <p role="status">Загружаем филиалы…</p>}
     {branches && <>
-      <button className="work-button admin-action" onClick={() => edit('new')}>Добавить контакт</button>
-      {!branches.length && <p className="admin-muted">Контактов пока нет.</p>}
+      <button className="work-button admin-action" onClick={() => edit('new')}>Добавить филиал</button>
+      {!branches.length && <p className="admin-muted">Филиалов пока нет.</p>}
       {branches.map(branch => <AdminItem key={branch.id} title={branch.address}
         description={statuses[branch.status] + ' · Фото: ' + branch.interiorPhotos.length} edit={() => edit(branch)} />)}
     </>}
@@ -91,7 +91,7 @@ function Editor({ initial, close, registerBack }: { initial?: AdminBranch; close
     try { await action() }
     catch (failure) {
       if ((failure as { status?: number }).status === 412) setConflict(true)
-      setError(failure instanceof Error ? failure.message : 'Операцию выполнить не удалось.')
+      setError(failure instanceof Error ? failure.message : 'Не удалось обновить данные филиала. Попробуйте ещё раз.')
     } finally { setBusy(false) }
   }
 
@@ -105,7 +105,7 @@ function Editor({ initial, close, registerBack }: { initial?: AdminBranch; close
   async function save() {
     let branch = saved
     if (!branch || changed) {
-      if ((fields.latitude === null) !== (fields.longitude === null)) throw new Error('Укажите обе координаты.')
+      if ((fields.latitude === null) !== (fields.longitude === null)) throw new Error('Укажите широту и долготу или оставьте оба поля пустыми.')
       const slug = fields.slug.trim() || createRequestId()
       if (!slug) throw new Error('Укажите адрес страницы латинскими буквами.')
       branch = await saveBranch(branch, {
@@ -117,12 +117,12 @@ function Editor({ initial, close, registerBack }: { initial?: AdminBranch; close
       const updated = await saveGallery(branch, ids)
       setSaved(updated)
     }
-    setNotice('Контакты сохранены.')
+    setNotice('Данные филиала сохранены.')
   }
 
   return <section className="admin-card admin-panel">
     <button type="button" className="work-button" onClick={back} disabled={busy}>← Назад</button>
-    <HelpHeading><h1>{saved?.address ?? 'Новый контакт'}</h1></HelpHeading>
+    <HelpHeading><h1>{saved?.address ?? 'Новый филиал'}</h1></HelpHeading>
     {saved && <p className="admin-muted">{statuses[saved.status]}</p>}
     <form onSubmit={event => { event.preventDefault(); if (dirty && !conflict) void run(save) }}>
       <fieldset disabled={busy} className="grid min-w-0 gap-3">
@@ -170,7 +170,7 @@ function Editor({ initial, close, registerBack }: { initial?: AdminBranch; close
         {error && <p role="alert">{error}</p>}
         {notice && <p role="status">{notice}</p>}
         {saved && conflict ? <button className="work-button" type="button" onClick={() => confirm({
-          title: 'Загрузить актуальную версию и отменить свои изменения?', label: 'Загрузить',
+          title: 'Открыть последнюю версию? Ваши несохранённые изменения пропадут.', label: 'Загрузить',
           accept: () => void run(async () => {
             const latest = await getBranch(saved.id)
             show(latest)

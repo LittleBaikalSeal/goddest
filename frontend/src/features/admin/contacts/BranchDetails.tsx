@@ -11,7 +11,7 @@ export function BranchDetails({ fields, change, times, changeTimes }: {
       <label className="work-field">Название филиала
         <input value={fields.name ?? ''} onChange={e => change({ name: e.target.value || null })} />
       </label>
-      <label className="work-field">Идентификатор организации на Яндекс Картах
+      <label className="work-field">Номер организации на Яндекс Картах
         <input inputMode="numeric" pattern="[1-9][0-9]*" value={fields.mapOid ?? ''} onChange={e => change({ mapOid: e.target.value || null })} />
       </label>
       <div className="grid grid-cols-2 gap-3">

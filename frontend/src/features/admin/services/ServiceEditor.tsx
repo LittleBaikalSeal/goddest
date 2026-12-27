@@ -184,13 +184,13 @@ export function ServiceEditor({
                 setSelection(next)
               }} />
               <details className="admin-fold">
-                <summary>Витрины</summary>
+                <summary>Где показывать услугу</summary>
                 <div>
                   <small className="admin-muted">Меньшие номера показываются раньше. На главной видны только услуги с фото карточки.</small>
                   <Showcase kind="home" title="На главной" rows={showcaseRows} position={s?.homePosition} />
                   <Showcase kind="catalogue" title="В карусели каталога" rows={showcaseRows} position={s?.cataloguePosition} />
                   <Showcase kind="menu" title="Показывать в меню" rows={showcaseRows} position={s?.menuPosition} />
-                  <small className="admin-muted">Подпункты меню настраиваются в разделе «Прайс».</small>
+                  <small className="admin-muted">Подпункты меню выберите в блоке «Прайс» этой услуги.</small>
                 </div>
               </details>
               <details className="admin-fold">
@@ -287,7 +287,7 @@ export function ServiceEditor({
             <>
               {title}
               <label className="work-field">
-                Входит в категорию
+                Основная категория
                 <select name="parent" defaultValue={initial && 'parentId' in initial ? (initial.parentId ?? '') : ''}>
                   <option value="">Самостоятельная категория</option>
                   {categories

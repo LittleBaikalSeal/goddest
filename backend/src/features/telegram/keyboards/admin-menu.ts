@@ -1,14 +1,8 @@
-
 import { InlineKeyboard } from 'grammy'
 
-export function adminMenu(miniAppUrl?: string) {
+export function adminMenu(url: string | undefined, owner: boolean) {
   const menu = new InlineKeyboard()
-  if (miniAppUrl) menu.webApp('Открыть админ-панель', miniAppUrl).row()
-
+  if (url) menu.webApp('🚀 Открыть панель управления', url)
+  if (owner) menu.row().text('👥 Администраторы', 'staff')
   return menu
-    .text('➕ Добавить работу', 'works:add')
-    .row()
-    .text('📂 Черновики', 'works:drafts')
-    .row()
-    .text('✅ Опубликованные работы', 'works:published')
 }

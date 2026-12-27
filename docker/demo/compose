@@ -1,4 +1,6 @@
 #!/bin/sh
 set -eu
 cd "$(dirname "$0")/../.."
+[ ! -e .staging ] || exit 1
+[ ! -e .demo-frozen ] || [ "${DEMO_RECOVERY:-}" = 1 ] || { echo "Demo frozen" >&2; exit 1; }
 exec docker compose --env-file .env -p goddess-demo -f compose.yaml -f compose.demo.yaml "$@"

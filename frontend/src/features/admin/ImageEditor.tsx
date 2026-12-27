@@ -107,7 +107,7 @@ export function ImageEditor({ placement, source, originalPath, title, maxBytes =
       {!size && !error && <p role="status">Открываем фото…</p>}
       {originalImage?.error && <p className="admin-muted text-sm">Оригинал недоступен. Открыта версия с сайта.</p>}
       <img hidden ref={image} alt="" onLoad={({ currentTarget: img }) => {
-        if (img.naturalWidth * img.naturalHeight > 40_000_000) setError('Фото превышает 40 Мп.')
+        if (img.naturalWidth * img.naturalHeight > 40_000_000) setError('Выберите фото до 40 мегапикселей.')
         else {
           setCopy(previewCopy(img.closest('form')))
           setSize({ width: img.naturalWidth, height: img.naturalHeight })

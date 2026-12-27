@@ -4,7 +4,8 @@ import { z } from 'zod'
 import { logger } from '../../logger.js'
 import { privateFile, publicFile } from './delivery.js'
 import { MediaError, type Media } from './files.js'
-import { missing, remove, upload, type Actor } from './uploads.js'
+import { pendingVideos, retryVideo, videoPhase } from './video-jobs.js'
+import { editorKey, missing, remove, upload, type Actor } from './uploads.js'
 
 const handleError: ErrorRequestHandler = (error, req, res, _next) => {
   if (res.destroyed || res.headersSent) { res.destroy(); return }
@@ -66,8 +67,18 @@ export function adminMediaRouter(media?: Media) {
       res.set('ETag', '"' + result.revision + '"').status(result.state === 'ready' ? 201 : 202).json(result)
     } finally { active-- }
   })
+  router.get('/video-jobs', async (req, res) => {
+    const editor = editorKey.safeParse(req.query.editor)
+    if (!editor.success) throw new MediaError(422,'VALIDATION_FAILED','Проверьте раздел видео.')
+    res.json({ items: await pendingVideos(media!.pool, editor.data, actor(res)) })
+  })
+  router.post('/:id/retry', async (req, res) => {
+    const next = await retryVideo(media!.pool, String(req.params.id), req.get('If-Match'), actor(res))
+    media!.onVideoQueued?.()
+    res.status(202).json(next)
+  })
   router.get('/:id', async (req, res) => {
-    const { rows: [file] } = await media!.pool.query(`SELECT id AS "assetId",revision,kind,state,original_name AS "originalName",
+    const { rows: [file] } = await media!.pool.query(`SELECT id AS "assetId",revision,kind,state,${videoPhase} AS phase,original_name AS "originalName",
       mime,bytes::float8 AS bytes,width,height,duration_ms::float8 AS "durationMs",error_code AS "errorCode",
       ARRAY(SELECT profile FROM media_variants WHERE asset_id=a.id ORDER BY profile) AS variants
       FROM media_assets a WHERE id=$1 AND uploader_id IS NOT DISTINCT FROM $2 AND state NOT IN ('uploading','deleting')`,

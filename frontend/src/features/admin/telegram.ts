@@ -28,3 +28,9 @@ export function adminAuthorization() {
   if (telegram) return `tma ${telegram.initData}`
   return import.meta.env.DEV ? 'Dev' : null
 }
+
+export function checkAdminAccess(status: number) {
+  if (status === 401 || status === 403) {
+    window.dispatchEvent(new CustomEvent('admin-access-lost', { detail: status }))
+  }
+}

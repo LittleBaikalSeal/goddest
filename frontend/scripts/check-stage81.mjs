@@ -53,15 +53,32 @@ async function cards(width) {
         if (r.left < box.left - 1 || r.right > box.right + 1 || r.top < box.top - 1 || r.bottom > box.bottom + 1 ||
           item.scrollWidth > item.clientWidth + 1) return 'text overflow ' + item.tagName
       }
-      if (mobile && rect(el.querySelector('.about-machine')).top < rect(row ?? title).bottom) return 'machine over text'
+      if (mobile) {
+        if (rect(el.querySelector('.about-machine')).top < rect(row ?? title).bottom) return 'machine over text'
+        if (getComputedStyle(title).textAlign !== 'center') return 'mobile title alignment'
+        if (innerWidth === 390 && Math.abs(box.width - 342) > 1) return 'mobile card width'
+      }
       if (row) {
         if (mobile ? rect(title).bottom + 7 > rect(row).top : rect(row).bottom > rect(title).top) return 'tags overlap'
         const tags = [...row.children].map(rect)
-        if (Math.abs(Math.max(...tags.map(r => r.right)) - rect(title).right) > 1) return 'right edge'
         const gap = parseFloat(getComputedStyle(row).columnGap)
-        for (let j = 1; j < tags.length; j++) {
-          const prev = tags[j-1], curr = tags[j]
-          if (prev.top === curr.top && Math.abs(curr.left - prev.right - gap) > 1) return 'tag gap'
+        if (mobile && tags.length === 1) {
+          if (Math.abs(tags[0].left + tags[0].right - box.left - box.right) > 1) return 'single tag alignment'
+        } else if (mobile) {
+          for (const top of new Set(tags.map(r => r.top))) {
+            const line = tags.filter(r => r.top === top)
+            if (Math.abs(line[0].left - rect(title).left) > 1) return 'mobile tag start'
+            if (line.length === 1) continue
+            if (Math.abs(line.at(-1).right - rect(title).right) > 1) return 'mobile tag end'
+            const spacing = line[1].left - line[0].right
+            if (spacing < gap - 1 || line.slice(1).some((r, i) => Math.abs(r.left - line[i].right - spacing) > 1)) return 'mobile tag spacing'
+          }
+        } else {
+          if (Math.abs(Math.max(...tags.map(r => r.right)) - rect(title).right) > 1) return 'right edge'
+          for (let j = 1; j < tags.length; j++) {
+            const prev = tags[j-1], curr = tags[j]
+            if (prev.top === curr.top && Math.abs(curr.left - prev.right - gap) > 1) return 'tag gap'
+          }
         }
       }
       if (effect && Math.max(rect(title).bottom, row ? rect(row).bottom : 0) >= rect(effect).top) return 'effect overlap'

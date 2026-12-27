@@ -15,7 +15,10 @@ manifest = json.loads((source / 'manifest.json').read_text())
 
 def verify(path, expected):
     with path.open('rb') as file:
-        if hashlib.file_digest(file, 'sha256').hexdigest() != expected:
+        digest = hashlib.sha256()
+        for block in iter(lambda: file.read(1024 * 1024), b''):
+            digest.update(block)
+        if digest.hexdigest() != expected:
             raise ValueError(f'Checksum failed: {path.name}')
 
 

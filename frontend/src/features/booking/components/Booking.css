@@ -26,7 +26,7 @@
 .booking-clinic-images { display: flex; flex: none; }
 .booking-clinic-photo { position: relative; width: 64em; height: 64em; overflow: hidden; border-radius: 50%; background: var(--color-primary-white); }
 .booking-clinic-photo img { position: absolute; width: 83em; height: 113em; left: -15em; top: -13em; max-width: none; }
-.booking-map-badge { position: relative; width: 64em; height: 64em; margin-left: -32em; }
+.booking-map-badge { position: relative; width: 64em; height: 64em; margin-left: -32em; border-radius: 50%; }
 .booking-clinic-copy { min-width: 0; overflow-wrap: anywhere; display: grid; gap: 4em; }
 .booking-clinic-copy a:first-child { font: var(--font-weight-figma-regular) 16em/1.5 var(--font-figma-base),sans-serif; text-transform: uppercase; }
 .booking-clinic-copy a[href^="tel:"] { font: var(--font-weight-figma-regular) 14em/1.4286 var(--font-figma-base),sans-serif; color: color-mix(in srgb, var(--color-primary-dark) var(--figma-Opacity-secondary), transparent); width: fit-content; }
@@ -90,8 +90,6 @@
 .booking-panel[data-decorated="true"] .booking-clinic-copy a[href^="tel:"] { color: rgb(255 255 255 / 60%); }
 .booking-panel[data-decorated="true"] .booking-clinic a:focus-visible { outline-color: var(--color-primary-white); }
 @media (min-width: 960px) {
-  .booking-map-badge { border-radius: 50%; overflow: hidden; }
-  .booking-map-badge img { width: 100%; height: 100%; }
   .booking-panel[data-decorated="true"] {
     width: 1840em;
     min-height: 825em;
@@ -138,23 +136,6 @@
 
 .booking-form-heading { font: var(--font-weight-figma-regular) 36em/1.22222 var(--font-figma-header), sans-serif; }
 
-@media (max-width: 959px) {
-  .booking-body { font-size: 1px; margin-top: 24px; padding-inline: var(--page-gutter, 16px); }
-  .booking-panel { flex-direction: column; width: min(100%, 700px); gap: 20px; min-height: 0; padding: 8px; border-radius: 32px; }
-  .booking-intro { width: 100%; gap: 24px; padding: 24px 12px 0; }
-  .booking-intro-copy h3 { font-size: clamp(26px, 5vw, 36px); }
-  .booking-intro-copy p { font-size: 16px; }
-  .booking-form { width: 100%; padding: 24px 16px; gap: 24px; border-radius: 24px; }
-  .booking-form-heading { font-size: 28px; }
-  .booking-clinic { width: 100%; padding-right: 10px; gap: 10px; }
-  .booking-clinic-photo, .booking-map-badge { width: 44px; height: 44px; }
-  .booking-map-badge { margin-left: -16px; }
-  .booking-clinic-copy a:first-child { white-space: normal; }
-  .booking-fields :is(input, textarea) { padding-inline: 16px; }
-  .booking-woman { left: 32%; top: 10px; width: 380px; opacity: 0.25; }
-  .booking-channels img { width: 44px; height: 44px; }
-  .booking-channels img[data-channel="WhatsApp"] { padding: 10px; }
-}
 @media (min-width: 960px) {
   .booking-panel {
     .booking-clinic-copy a[href^="tel:"] { font-weight: var(--font-weight-figma-medium); }
@@ -171,49 +152,121 @@
 .booking-comment-toggle { display: none; }
 
 @media (width < 960px) {
+  .booking-body { font-size: 1px; margin-top: var(--spacing-figma-xl); }
   .booking-panel {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    min-height: 0;
     width: var(--mobile-content-width);
+    padding: var(--spacing-figma-s);
     border-radius: var(--radius-figma-2xl);
     background: white;
     gap: var(--spacing-figma-s);
-    --intro-height: 485px;
-    .booking-art {
-      inset: 8px 8px auto;
-      height: var(--intro-height);
+
+    /* Figma 5002:52848. The picture grows with the contact list. */
+    .booking-art, .booking-intro {
+      grid-area: 1 / 1;
+      min-width: 0;
       border-radius: 40px;
-      background: var(--color-primary-brand);
     }
-    .booking-intro p br { display: none; }
+    .booking-art {
+      position: relative;
+      background: var(--color-primary-brand);
+      --portrait-offset: 0px;
+      isolation: isolate;
+    }
+    .booking-art::before {
+      width: 691.6px;
+      height: 386.14px;
+      left: calc(50% - 484.8px);
+      top: calc(124px + var(--portrait-offset));
+      rotate: 29.97deg;
+    }
+    .booking-woman {
+      width: 774.53px;
+      height: auto;
+      left: calc(50% - 368.37px);
+      top: calc(84px + var(--portrait-offset));
+      transform: none;
+      clip-path: inset(0 0 7.8%);
+    }
     .booking-art::after {
-      background: linear-gradient(var(--color-primary-brand) calc(100% - 315px), transparent calc(100% - 281px));
+      inset: calc(236.54px + var(--portrait-offset)) auto auto calc(50% - 497.66px);
+      width: 995.52px;
+      height: 555.83px;
+      rotate: -10.82deg;
+      background: url('../../../shared/assets/wood.webp') center / contain no-repeat;
       mix-blend-mode: normal;
       mask: none;
     }
-    .booking-art::before { width: 660px; height: 369px; left: calc(50% - 360px); top: 130px; }
-    &[data-decorated="true"] .booking-contacts {
-      background: linear-gradient(#384b3e80, #384b3e80), url('../../../shared/assets/wood.webp') center / cover, var(--color-primary-brand);
+    .booking-shade {
+      position: absolute;
+      inset: auto 0 0;
+      height: 135px;
+      border-radius: 0 0 40px 40px;
+      z-index: 1;
+      background: linear-gradient(transparent 9.8%, #0006 92.37%);
+      backdrop-filter: blur(16px);
+      mask-image: linear-gradient(transparent, black 80%);
     }
-    .booking-contacts {
-      padding: var(--spacing-figma-m);
-      border-radius: var(--radius-figma-2xl);
+    .booking-intro {
+      width: 100%;
+      min-height: 620px;
+      gap: 226px;
+      padding: var(--spacing-figma-xl);
+      text-align: center;
+    }
+    &[data-decorated="false"] .booking-intro {
+      min-height: 0;
+      gap: var(--spacing-figma-xl);
       background: var(--color-primary-brand);
+    }
+    .booking-pattern::before, .booking-pattern::after {
+      content: '';
+      position: absolute;
+      pointer-events: none;
+      z-index: 1;
+      mix-blend-mode: plus-lighter;
+    }
+    .booking-pattern::before {
+      background: url('../assets/booking-glow.svg') no-repeat;
+      width: 782px;
+      height: 816px;
+      left: calc(50% - 742px);
+      top: -475px;
+      transform: rotate(-70.16deg) scaleY(-1);
+    }
+    .booking-pattern::after {
+      background: url('../assets/booking-curl.svg') no-repeat;
+      width: 844px;
+      height: 926px;
+      left: calc(50% - 96px);
+      top: 109px;
+      rotate: 41.76deg;
+    }
+    .booking-intro p br, .booking-clinic-photo, .booking-address-prefix { display: none; }
+    .booking-intro p, .booking-consents span { font-weight: var(--font-weight-figma-medium); }
+    .booking-contacts {
+      gap: var(--spacing-figma-s);
       align-items: center;
       text-align: left;
     }
-    .booking-clinic-copy a:first-child { font-size: var(--text-figma-caption-regular); }
-    .booking-clinic-copy a[href^="tel:"] { font-size: var(--text-figma-caption-regular); }
-    .booking-woman {
-      width: 775px;
-      left: calc(50% - 368px);
-      top: auto;
-      bottom: -30px;
-      transform: none;
-      opacity: 1;
+    .booking-channels { justify-content: center; }
+    .booking-channels a { padding: 2px; }
+    .booking-channels img { width: 40px; height: 40px; }
+    .booking-channels img[data-channel="WhatsApp"] { padding: 9px; }
+    .booking-clinic { width: 100%; padding-right: var(--spacing-figma-l); }
+    .booking-map-badge { width: 36px; height: 36px; margin: 0; }
+    .booking-clinic-copy { gap: 0; }
+    .booking-clinic-copy a:is(:first-child, [href^="tel:"]) {
+      font-size: var(--text-figma-caption-regular);
+      line-height: var(--leading-figma-caption-regular);
+      font-weight: var(--font-weight-figma-medium);
+      letter-spacing: var(--tracking-figma-caption-regular);
     }
-    .booking-intro { padding: 0; gap: var(--spacing-figma-s); text-align: center; }
-    .booking-intro-copy { min-height: var(--intro-height); padding: var(--spacing-figma-xl); align-content: start; }
     .booking-form { padding: var(--spacing-figma-l2); background: white; }
   }
+  .booking-form { width: 100%; gap: var(--spacing-figma-xl); border-radius: var(--radius-figma-2xl); }
   .booking-form[data-vacancy] {
     font-size: 1px;
     padding: var(--spacing-figma-l);
@@ -251,7 +304,10 @@
     &.booking-form > button, .booking-form > button { padding-inline: var(--spacing-figma-m); }
   }
   @media (width < 370px) {
-    .booking-panel { --intro-height: 530px; }
+    .booking-panel .booking-art { --portrait-offset: 32px; }
+    .booking-panel .booking-intro { padding-inline: var(--spacing-figma-m); }
+    .booking-panel .booking-clinic { gap: var(--spacing-figma-s); padding-right: var(--spacing-figma-s); }
     .booking-panel .booking-intro-copy h3 { font-size: 18px; }
+    .booking-panel .booking-form > button { padding-inline: var(--spacing-figma-xs); font-size: 14px; }
   }
 }

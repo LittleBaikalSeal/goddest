@@ -115,12 +115,6 @@
   .promo-price del { font: var(--font-weight-figma-semibold) .571429em/1.25 var(--font-figma-base), sans-serif; letter-spacing: .0125em; }
 }
 
-@media (max-width: 959px) {
-  .promo-blur {
-    --promo-distance: inherit;
-    opacity: calc(1 - var(--promo-distance));
-  }
-}
 .promo-glow {
   --promo-distance: inherit;
   opacity: calc(1 - var(--promo-distance));
@@ -207,7 +201,7 @@
 }
 
 @media (width < 960px) {
-  :is(.home-page, .interior-page[data-catalogue]) :is(.promo-stage, .promo-feature) {
+  :is(.promotions .promo-stage, .promo-feature) {
     padding: 0;
     gap: 0;
     .promo-deck { width: var(--mobile-content-width); overflow: visible; }
@@ -220,14 +214,28 @@
       text-align: center;
       gap: var(--spacing-figma-m);
     }
-    .promo-card::before {
+    .promo-card::before, .promo-card::after { content: none; }
+    .promo-fade {
+      /* Progressive background blur 21.1 in Figma (5151:85842, 5151:85781). */
+      --blur-max: 10.55px;
+      position: absolute;
+      z-index: -1;
       inset: auto 0 0;
       height: 111px;
-      background: linear-gradient(transparent, #97a697 35.928%);
-      backdrop-filter: blur(6px);
-      mask-image: linear-gradient(transparent, black 35.928%);
+      pointer-events: none;
+      &::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(transparent, #97a697 35.928%);
+      }
     }
-    .promo-card::after { display: none; }
+    .promo-fade-top {
+      --blur-direction: to top;
+      bottom: 180px;
+      height: 197px;
+      &::after { background: linear-gradient(to top, #97a69700, var(--surface) 66.751%); }
+    }
     .promo-glow {
       inset: 0;
       width: auto;
@@ -277,12 +285,23 @@
       width: 100%;
       object-fit: contain;
     }
-    /* Extend the base of the device into the fade behind the button. */
-    .promo-card > .promo-art[data-product=machine] {
-      flex-basis: 164px;
-      margin-bottom: -68px;
-      object-position: center top;
+    /* Figma 5151:85840 keeps the illuminated head centred as the copy grows. */
+    .promo-device {
+      position: absolute;
+      z-index: -3;
+      left: calc(50% - 331px);
+      bottom: 29px;
+      width: 456px;
+      height: 337px;
+      overflow: clip;
+      .promo-art {
+        left: -5.72%;
+        top: -10.84%;
+        width: 105.72%;
+        height: 122.67%;
+      }
     }
+    .promo-device ~ .promo-footer .promo-actions { padding-top: calc(192px - var(--spacing-figma-m)); }
     .promo-card > .promo-art[data-product=brush] {
       flex: none;
       width: 158px;

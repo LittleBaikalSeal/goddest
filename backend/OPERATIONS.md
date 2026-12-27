@@ -20,7 +20,7 @@ docker compose ps -a
 
 PostgreSQL 17 и MinIO должны быть healthy, minio-volume, init-bucket и migrate завершиться с кодом 0. SQL, S3 и консоль доступны только внутри сети private. Том pgdata содержит БД, miniodata содержит bucket, files выделен файловому хранилищу работающего приложения. Обычная остановка через docker compose down сохраняет тома. Смена имени проекта меняет набор томов.
 
-Для запуска сайта заполнить BOT_TOKEN, ADMIN_TELEGRAM_IDS, MINI_APP_URL в .env. Не запускать второй экземпляр polling с тем же токеном. Существующий backend/storage **не копируется** в контейнер автоматически. До переключения обеспечить перенос файлов с сохранением прав, жёстких ссылок и владельца UID 1000 либо подключить существующий каталог вместо тома files. Исключить одновременную запись двух экземпляров.
+Для запуска сайта заполнить BOT_TOKEN, OWNER_TELEGRAM_IDS, MINI_APP_URL в .env. Не запускать второй экземпляр polling с тем же токеном. Существующий backend/storage **не копируется** в контейнер автоматически. До переключения обеспечить перенос файлов с сохранением прав, жёстких ссылок и владельца UID 1000 либо подключить существующий каталог вместо тома files. Исключить одновременную запись двух экземпляров.
 
 ```sh
 docker compose --profile site up -d --no-build
@@ -86,8 +86,8 @@ docker compose --profile site up -d --no-build
 Запускать один экземпляр app. У прокси сайта разрешить для POST /api/admin/v1/media тело до 300 МиБ, отключить буферизацию запросов, обеспечить время передачи до 15 минут. Передавать Range, If-Range и If-None-Match. Исключить query, Authorization и тела запросов из журналов. Ограничить частоту по клиентскому IP на внешнем прокси. Express учитывает IP непосредственного соединения и проверенного администратора, до 30 попыток за минуту и двух одновременных загрузок. Нужен запас диска под две передачи, исходник и перекодирование. Для запуска вне Compose установить ffmpeg и ffprobe в PATH, указать MEDIA_TMP_DIR с правами 0700. Временный каталог должен принадлежать только этому процессу.
 
 - Один бинарный файл на запрос с Authorization Telegram, без multipart. Назначения, ограничения и ответы описаны в [спецификации](../BACKEND_SPEC.md#5-медиа). Состояние видео опрашивать через GET /api/admin/v1/media/{id} с увеличением интервала. Вариант доступен только в ready. Для нативного плеера POST /api/admin/v1/media/{id}/access выдаёт временный URL на срок до 15 минут в пределах сессии. После перезапуска получить новый.
-- Цикл каждые 15 секунд берёт одно ожидающее видео. Завершение процесса оставляет processing для следующего запуска. При ошибке проверять журнал, attempts и error_code, доступность MinIO, место и наличие FFmpeg. После трёх ошибок с паузой 5 минут файл переходит в failed. Устранить причину и загрузить заново.
-- Если клиент потерял ответ после загрузки, не удалять оригинал вручную. Повтор создаст отдельный UUID. Свободный файл будет очищен по сроку. Действующие редакторы пока сохраняют прежние файловые маршруты.
+- Цикл каждые 15 секунд берёт одно ожидающее видео. Завершение процесса оставляет processing для следующего запуска. При ошибке проверять журнал, attempts и error_code, доступность MinIO, место и наличие FFmpeg. После трёх ошибок с паузой 5 минут файл переходит в failed. Устранить причину и нажать «Повторить обработку». Проверьте, что свободно хотя бы 4 ГиБ на файловой системе MEDIA_TMP_DIR. На VPS MinIO и этот каталог занимают один диск. На раздельных дисках место в MinIO контролируйте дополнительно.
+- Если клиент потерял ответ после загрузки, не удалять оригинал вручную. Повтор создаст отдельный UUID. Свободный файл будет очищен по сроку. На staging автоматическая очистка отключена. Незавершённые привязки можно найти через video-jobs в течение 12 часов после готовности или ошибки.
 
 ## Обновление существующего тома с первых четырёх миграций
 
@@ -197,6 +197,7 @@ test_compose wait migrate init-bucket
 TEST_ISOLATED=yes test_compose run --rm --no-deps integration node --test integration/specialists-ui.mjs
 TEST_ISOLATED=yes test_compose run --rm --no-deps integration
 TEST_ISOLATED=yes test_compose run --rm --no-deps integration node --test integration/branches-ui.mjs
+TEST_ISOLATED=yes test_compose run --rm --no-deps integration node --test integration/videos.test.mjs
 test_compose run --rm --no-deps -e TEST_ISOLATED=yes -v "$PWD/backend/integration:/srv/backend/integration:ro" backup node integration/backup-access.mjs
 test_compose exec -T postgres psql -U postgres -d goddess -c "CREATE DATABASE goddess_upgrade OWNER goddess_migrator"
 test_compose run --rm --no-deps -e TEST_ISOLATED=yes -e PGDATABASE=goddess_upgrade -v "$PWD/backend/integration:/srv/backend/integration:ro" migrate node integration/upgrade.mjs

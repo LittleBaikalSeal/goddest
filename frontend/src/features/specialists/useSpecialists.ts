@@ -9,6 +9,7 @@ type PublicProfile = Omit<SpecialistProfile,'photo'|'video'> & { id: string; por
 function valid(p: unknown): p is PublicProfile {
   return isRecord(p) && isText(p.id) && isText(p.surname) && isText(p.given)
     && isText(p.portrait) && p.portrait.startsWith('/api/v1/media/specialists/')
+    && (p.videoCover == null || (isText(p.videoCover) && p.videoCover.startsWith('/api/v1/media/specialists/')))
     && (p.video === null || !!vkVideo(p.video) || (isText(p.video) && p.video.startsWith('/api/v1/media/videos/')))
     && (p.diplomas === undefined || (Array.isArray(p.diplomas)
       && p.diplomas.every(src => isText(src) && src.startsWith('/api/v1/media/specialists/'))))

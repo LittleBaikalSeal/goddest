@@ -93,7 +93,7 @@ export function WorkEditor({ draft, patch, dirty, busy, onUpload, onSave, onPrev
       <fieldset disabled={!editing} className="grid gap-3 sm:grid-cols-2">
         <label className="work-field">
           Название
-          <small className="admin-muted" id="work-title-hint">Короткое название для списка в админке. Обязательно и для черновика.</small>
+          <small className="admin-muted" id="work-title-hint">Название для списка работ. Нужно даже для черновика.</small>
           <input aria-describedby="work-title-hint" required maxLength={120} value={draft.title} onChange={(event) => {
             const title = event.currentTarget.value
             patch((previous) => ({ ...previous, title }))
@@ -130,7 +130,7 @@ export function WorkEditor({ draft, patch, dirty, busy, onUpload, onSave, onPrev
         </details>
         <label className="work-field">
           Порядок показа
-          <small className="admin-muted" id="work-position-hint">Целое число от 0 до 99999. Меньшие числа идут первыми, при равенстве — сначала более новые работы.</small>
+          <small className="admin-muted" id="work-position-hint">Чем меньше число, тем выше работа. При одинаковых числах выше будет более новая работа.</small>
           <input aria-describedby="work-position-hint" type="number" min={0} max={99999} step={1} value={draft.position} onChange={(event) => {
             const position = event.currentTarget.valueAsNumber || 0
             patch((previous) => ({ ...previous, position }))

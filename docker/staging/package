@@ -1,0 +1,17 @@
+#!/bin/bash
+# Stream the exact compiled files from the tested image to an empty build directory.
+set -euo pipefail
+cd "$(dirname "$0")/../.."
+work=$(mktemp -d)
+trap 'rm -rf -- "$work"' EXIT
+docker run --rm --network none "${1:?image}" sh -ec '
+  cd /srv
+  test -s frontend/dist/admin/index.html
+  test -s backend/dist/polling.js
+  tar cf - frontend/dist backend/dist backend/migrations backend/package.json shared
+' | tar xf - -C "$work"
+cmp backend/package.json "$work/backend/package.json"
+cp backend/package-lock.json "$work/backend/"
+cp docker/staging/Dockerfile "$work/"
+(cd "$work"; find backend frontend shared Dockerfile -type f -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS)
+tar -C "$work" -czf - .

@@ -1,16 +1,18 @@
+import { finishVideoUpload } from '../media/video-jobs.js'
 import type { PoolClient } from 'pg'
 import { z } from 'zod'
-import { vkVideo } from '../../../../shared/vk-video.mjs'
+import { vkSource } from '../media/video-source.js'
 import { ContentError } from '../../content-errors.js'
 
 export const clip = z.strictObject({
   kind: z.literal('video'),
   videoId: z.uuid().optional(),
   assetId: z.uuid().optional(),
-  vk: z.string().max(512).refine(value => !!vkVideo(value)).transform(vkVideo).optional(),
+  vk: vkSource.optional(),
+  coverId: z.uuid().nullish(),
 }).refine(value => [value.videoId, value.assetId, value.vk].filter(Boolean).length === 1)
 
-export async function resolveClip(db: PoolClient, input: z.infer<typeof clip>, title: string, cover: string | null, user?: string) {
+export async function resolveClip(db: PoolClient, input: z.infer<typeof clip>, title: string, cover: string | null, user?: string, equipment = false) {
   if (input.videoId) {
     const found = await db.query('SELECT FROM videos WHERE id=$1 FOR UPDATE', [input.videoId])
     if (!found.rowCount) throw new ContentError(422,'VALIDATION_FAILED','Выбранное видео больше не существует.')
@@ -22,8 +24,10 @@ export async function resolveClip(db: PoolClient, input: z.infer<typeof clip>, t
         AND x.profile='playback' AND x.mime='video/mp4' AND x.recipe=1 FOR UPDATE OF m`,[input.assetId,user])
     if (!ready.rowCount) throw new ContentError(422,'VALIDATION_FAILED','Проверьте доступ и готовность видео.')
   }
-  const { rows } = await db.query(`INSERT INTO videos(title,asset_id,vk_video,cover_id,article_clip)
-    VALUES($1,$2,$3,$4,true) RETURNING id`,[title,input.assetId,input.vk,cover])
+  await finishVideoUpload(db,input.assetId)
+  const { rows } = await db.query(`INSERT INTO videos(title,asset_id,vk_video,cover_id,article_clip,equipment_clip,status,published_at)
+    VALUES($1,$2,$3,$4,NOT $5,$5,CASE WHEN $5 THEN 'published' ELSE 'draft' END,
+      CASE WHEN $5 THEN now() END) RETURNING id`,[title,input.assetId,input.vk,cover,equipment])
   return rows[0].id as string
 }
 

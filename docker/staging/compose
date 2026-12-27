@@ -1,0 +1,12 @@
+#!/bin/bash
+set -euo pipefail
+cd "$(dirname "$0")/../.."
+test -f .staging
+test ! -e compose.demo.yaml
+extra=()
+if [[ -f .telegram-sing-box ]]; then
+  extra=(-f docker/staging/sing-box.yaml)
+elif [[ -f .telegram-relay ]]; then
+  extra=(-f docker/staging/relay.yaml)
+fi
+exec docker compose --env-file .env -p goddess-staging -f compose.yaml -f compose.staging.yaml "${extra[@]}" "$@"

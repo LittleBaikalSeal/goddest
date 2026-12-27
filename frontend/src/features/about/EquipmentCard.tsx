@@ -37,7 +37,7 @@ const crops: Record<string, number[]> = {
 const mobileCrops: Record<string, number[]> = {
   'velashape': [7.92, 6.89, 78.4, 98.13],
   'aroma': [8.86, 5.73, 71.04, 94.37],
-  'clion': [-1.86, 1.08, 93.12, 150.47],
+  'clion': [-1.714, 1.52, 100, 100],
   'candela-single': [13.81, 7.97, 76.4, 109.45],
   'cortexil': [12.99, 32.41, 108.79, 74.98],
   'revixan': [10.19, 0.32, 72.11, 99.75],
@@ -49,20 +49,52 @@ const mobileCrops: Record<string, number[]> = {
   'pacer': [9.41, 4.88, 51.79, 108.2],
 }
 
+// Only shorten known model names. Other parenthetical notes belong to the full title.
+const mobileModels: Record<string, string> = {
+  velashape: 'VelaShape',
+  cortexil: 'Cortexil PRP',
+  rsl: 'RSL',
+  revixan: 'Revixan Duo Light',
+  spectrum: 'KN Spectrum',
+  inmode: 'InMode / Lumecca',
+  pacer: 'Pacer One',
+}
+
+function mobileCardTitle({ slug, title }: Equipment) {
+  if (slug === 'candela' && title === 'Токопроводящие перчатки БЭМ') return 'БЭМ'
+  const model = title.match(/^[^()]+\(([^()]+)\)$/)?.[1]
+  if (!model) return title
+  if ((slug === 'candela-single' && model === 'Candela') || (slug === 'xingcet' && model === 'XINGCET')) {
+    return title.replace('(' + model + ')', model)
+  }
+  return mobileModels[slug] === model ? model : title
+}
+
 function EquipmentCard({ item, desktop, detail = false }: { item: Equipment; desktop: boolean; detail?: boolean }) {
   const scene = equipmentScene(item.slug,desktop)
   const crop = desktop ? crops[item.slug] : mobileCrops[item.slug] ?? crops[item.slug]
   const [left, top, width, height] = (crop ?? [0, 0, 100, 100]).map(value => value + '%')
-  const labels = item.tags.length > 0 && <ul className="about-equipment-tags">{item.tags.map(tag => <li key={tag}>{tag}</li>)}</ul>
+  const compact = !desktop && !detail
+  const procedure = compact && item.slug === 'clion' && item.tags.length === 1 &&
+    item.tags[0] === 'Лазерная биоревитализация' ? item.tags[0] : undefined
+  const labels = !procedure && item.tags.length > 0 && <ul className="about-equipment-tags">
+    {item.tags.map(tag => <li key={tag}>{tag}</li>)}
+  </ul>
   const Title = desktop ? 'h3' : 'h2'
   return <article className="about-equipment-card" data-scene={item.slug}>
     <div className="about-machine">
-      <img className="about-equipment-scene" style={{ left, top, width, height }} src={scene} alt=""
-        draggable={false} loading={detail ? 'eager' : 'lazy'} decoding="async" />
+      <div className="about-machine-frame">
+        <img className="about-equipment-scene" style={{ left, top, width, height }} src={scene} alt=""
+          draggable={false} loading={detail ? 'eager' : 'lazy'} decoding="async" />
+      </div>
     </div>
     <div className="equipment-mist"><BlurLayers smooth /></div>
     <div className="about-equipment-copy">
-      <div>{desktop && labels}<Title>{item.title}</Title>{!desktop && labels}</div>
+      <div>
+        {desktop && labels}
+        <Title>{compact ? mobileCardTitle(item) : item.title}{procedure && ' ' + procedure}</Title>
+        {!desktop && labels}
+      </div>
       {item.effect && <p>{detail && <strong>Эффект</strong>}{item.effect}</p>}
     </div>
     {!detail && <a className={desktop ? 'equipment-link button-feedback button-feedback-dark' : 'equipment-link'}

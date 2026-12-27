@@ -1,0 +1,26 @@
+#!/bin/bash
+# Always restore to a fresh project. Never start the application, bot, or proxy.
+set -euo pipefail
+umask 077
+cd "$(dirname "$0")/../.."
+test -f .staging
+name=${1:?snapshot name}
+[[ $name =~ ^[a-zA-Z0-9][a-zA-Z0-9_-]*$ ]]
+python3 docker/staging/verify.py "backups/$name"
+run="recovery-$(date -u +%Y%m%d-%H%M%S)-$$"
+mkdir -p recovery
+env="recovery/$run.env"
+docker/create-env.sh "$env"
+grep '^APP_IMAGE=' .env >> "$env"
+drill() {
+  docker compose -p "$run" --env-file "$env" -f compose.yaml "$@" </dev/null
+}
+echo "Restore project $run"
+drill up -d --no-build postgres init-bucket
+drill wait init-bucket
+drill run --rm --no-deps -T restore node dist/ops/restore.js "$name"
+drill run --rm --no-deps -T migrate
+drill exec -T postgres psql -XAt -U postgres -d goddess -v ON_ERROR_STOP=1 -c '
+  SELECT count(*) AS media FROM media_assets;
+  SELECT count(*) AS permissions FROM admin_invitations;'
+drill down

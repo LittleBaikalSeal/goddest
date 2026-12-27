@@ -19,8 +19,10 @@ const config = {
   mode: 'telegram',
   botToken,
   miniAppUrl,
-  adminIds: new Set([123456789, 987654321]),
+  ownerIds: new Set([123456789, 987654321]),
 } as const
+const pool = { query: async () => ({ rows: [{ active: false, stale: false }] }) } as unknown as import('pg').Pool
+const lookup = async (id: number) => config.ownerIds.has(id) ? 'owner' as const : null
 const now = 1_800_000_000
 
 function signedHeader(userId: number, authDate = now) {
@@ -33,12 +35,12 @@ function signedHeader(userId: number, authDate = now) {
   return `tma ${data}`
 }
 
-test('multiple authorized administrators and Telegram HMAC validation', () => {
-  const authorize = createAdminAuthorizer(config)
-  for (const id of config.adminIds) {
-    assert.deepEqual(authorize(signedHeader(id), now), { ok: true, mode: 'telegram', expiresIn: 3600, telegramId: id })
+test('multiple authorized administrators and Telegram HMAC validation', async () => {
+  const authorize = createAdminAuthorizer(config, lookup)
+  for (const id of config.ownerIds) {
+    assert.deepEqual(await authorize(signedHeader(id), now), { ok: true, mode: 'telegram', expiresIn: 3600, telegramId: id, role: 'owner' })
   }
-  assert.deepEqual(authorize(signedHeader(42), now), { ok: false, code: 'FORBIDDEN' })
+  assert.deepEqual(await authorize(signedHeader(42), now), { ok: false, code: 'FORBIDDEN' })
   for (const header of [
     undefined,
     'Dev',
@@ -46,34 +48,33 @@ test('multiple authorized administrators and Telegram HMAC validation', () => {
     signedHeader(123456789) + '&auth_date=1',
     signedHeader(123456789).replace(/hash=.+/, 'hash=ff'),
   ]) {
-    assert.deepEqual(authorize(header, now), { ok: false, code: 'UNAUTHORIZED' })
+    assert.deepEqual(await authorize(header, now), { ok: false, code: 'UNAUTHORIZED' })
   }
 })
 
-test('authorization expires after one hour and rejects future dates', () => {
-  const authorize = createAdminAuthorizer(config)
-  assert.deepEqual(authorize(signedHeader(123456789, now - 3599), now), {
-    ok: true, mode: 'telegram', expiresIn: 1, telegramId: 123456789,
+test('authorization expires after one hour and rejects future dates', async () => {
+  const authorize = createAdminAuthorizer(config, lookup)
+  assert.deepEqual(await authorize(signedHeader(123456789, now - 3599), now), {
+    ok: true, mode: 'telegram', expiresIn: 1, telegramId: 123456789, role: 'owner',
   })
-  assert.deepEqual(authorize(signedHeader(123456789, now - 3600), now), { ok: false, code: 'EXPIRED' })
-  assert.deepEqual(authorize(signedHeader(123456789, now + 31), now), { ok: false, code: 'UNAUTHORIZED' })
+  assert.deepEqual(await authorize(signedHeader(123456789, now - 3600), now), { ok: false, code: 'EXPIRED' })
+  assert.deepEqual(await authorize(signedHeader(123456789, now + 31), now), { ok: false, code: 'UNAUTHORIZED' })
 })
 
-test('configuration preserves the old admin ID and rejects invalid settings', () => {
-  assert.deepEqual(readAdminConfig({ BOT_TOKEN: botToken, ADMIN_TELEGRAM_ID: '123456789' }), {
-    mode: 'telegram', botToken, adminIds: new Set([123456789]), miniAppUrl: undefined,
-  })
+test('configuration requires explicit owners and rejects legacy access', () => {
+  assert.throws(() => readAdminConfig({ BOT_TOKEN: botToken, ADMIN_TELEGRAM_ID: '123456789' }))
+  assert.throws(() => readAdminConfig({ BOT_TOKEN: botToken, OWNER_TELEGRAM_IDS: '1', ADMIN_TELEGRAM_IDS: '2' }))
   assert.deepEqual(readAdminConfig({
-    BOT_TOKEN: botToken, ADMIN_TELEGRAM_IDS: '123456789, 987654321', MINI_APP_URL: miniAppUrl,
+    BOT_TOKEN: botToken, OWNER_TELEGRAM_IDS: '123456789, 987654321', MINI_APP_URL: miniAppUrl,
   }), config)
   for (const url of ['https://example.test/', 'https://example.test/admin']) {
     assert.deepEqual(readAdminConfig({
-      BOT_TOKEN: botToken, ADMIN_TELEGRAM_IDS: '123456789, 987654321', MINI_APP_URL: url,
+      BOT_TOKEN: botToken, OWNER_TELEGRAM_IDS: '123456789, 987654321', MINI_APP_URL: url,
     }), config)
   }
-  assert.throws(() => readAdminConfig({ BOT_TOKEN: botToken, ADMIN_TELEGRAM_IDS: '42,0' }))
+  assert.throws(() => readAdminConfig({ BOT_TOKEN: botToken, OWNER_TELEGRAM_IDS: '42,0' }))
   assert.throws(() => readAdminConfig({
-    BOT_TOKEN: botToken, ADMIN_TELEGRAM_IDS: '42', MINI_APP_URL: 'http://example.test/admin/',
+    BOT_TOKEN: botToken, OWNER_TELEGRAM_IDS: '42', MINI_APP_URL: 'http://example.test/admin/',
   }))
   assert.throws(() => readAdminConfig({ NODE_ENV: 'production', ADMIN_DEV_MODE: '1' }))
   assert.deepEqual(readAdminConfig({ NODE_ENV: 'development', ADMIN_DEV_MODE: '1' }), { mode: 'development' })
@@ -94,7 +95,7 @@ test('/start sends an inline Mini App button only to allowlisted users in privat
     replies.push(JSON.parse(JSON.stringify(payload)))
     return { ok: true, result: true } as Awaited<ReturnType<typeof previous>>
   })
-  bot.use(createDispatcher(config))
+  bot.use(createDispatcher(config, pool))
 
   function update(id: number, group = false): Update {
     return {
@@ -112,14 +113,15 @@ test('/start sends an inline Mini App button only to allowlisted users in privat
   await bot.handleUpdate(update(987654321, true))
   await bot.handleUpdate(update(987654321))
   assert.equal(replies.length, 2)
-  assert.deepEqual(replies[0], { chat_id: 42, text: 'Доступ запрещён.' })
-  assert.match(JSON.stringify(replies[1]), /works:add/)
+  assert.deepEqual(replies[0], { chat_id: 42, text: 'У вас нет доступа к панели управления. Для получения доступа обратитесь к администратору клиники.' })
+  assert.doesNotMatch(JSON.stringify(replies[1]), /works:/)
+  assert.match(JSON.stringify(replies[1]), /👥 Администраторы/)
   const menu = (replies[1] as { reply_markup: { inline_keyboard: unknown[][] } }).reply_markup.inline_keyboard
-  assert.deepEqual(menu[0], [{ text: 'Открыть админ-панель', web_app: { url: miniAppUrl } }])
+  assert.deepEqual(menu[0], [{ text: '🚀 Открыть панель управления', web_app: { url: miniAppUrl } }])
 })
 
 async function withApp(config: Parameters<typeof createApp>[0], run: (base: string) => Promise<void>, dist?: string) {
-  const server = createApp(config, dist).listen(0, '127.0.0.1')
+  const server = createApp(config, dist, undefined, {pool} as import('../src/features/media/files.js').Media).listen(0, '127.0.0.1')
   await once(server, 'listening')
   try {
     await run(`http://127.0.0.1:${(server.address() as AddressInfo).port}`)

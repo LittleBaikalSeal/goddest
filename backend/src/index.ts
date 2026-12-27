@@ -20,13 +20,17 @@ const local = NODE_ENV !== 'production' && !PGHOST && !DATABASE_URL && !DATABASE
   ? loadEnv({ path: '.env.local', quiet: true, processEnv: {} }).parsed : undefined
 const { host, port, infrastructure } = runtimeConfig({ ...process.env, ...local })
 const config = readAdminConfig({ ...process.env, BOT_TOKEN: secret(process.env, 'BOT_TOKEN') })
+const staging = process.env.DEPLOYMENT === 'staging'
+if (staging && (NODE_ENV !== 'production' || config.mode !== 'telegram' || !config.miniAppUrl || !infrastructure)) {
+  throw new Error('Staging requires production, Telegram, HTTPS and storage')
+}
 const pool = infrastructure ? createPool(infrastructure.database) : null
 const storage = infrastructure ? new Client(infrastructure.storage) : null
 const readiness = pool && infrastructure ? createReadiness(pool, infrastructure.storage) : null
 const media = pool && storage && infrastructure
   ? { pool, storage, bucket: infrastructure.storage.bucket, tmpDir: infrastructure.media.tmpDir, onVideoQueued: nextVideo } : undefined
 if (media) await prepareTemp(media.tmpDir)
-const bot = config.mode === 'telegram' ? createBot(config, media) : undefined
+const bot = !staging && config.mode === 'telegram' && pool ? createBot(config, pool) : undefined
 let stopping = false
 const app = createApp(config, undefined, async () =>
   !stopping && readiness !== null && readiness.check(), media)
@@ -40,8 +44,8 @@ function cleanup() {
   }).finally(() => { cleaning = undefined })
 }
 let interval: NodeJS.Timeout | undefined
-if (infrastructure?.media.pauseCleanup) {
-  logger.warn('Локальная автоочистка медиа приостановлена')
+if (staging || infrastructure?.media.pauseCleanup) {
+  logger.warn('Автоочистка медиа приостановлена')
 } else if (media) {
   cleanup()
   interval = setInterval(cleanup, 3_600_000).unref()
@@ -65,14 +69,14 @@ function nextVideo() {
 }
 nextVideo()
 const videos = setInterval(nextVideo, 15_000).unref()
-const server = app.listen(port, bot ? host : '127.0.0.1')
+const server = app.listen(port, config.mode === 'telegram' ? host : '127.0.0.1')
 server.requestTimeout = 15 * 60 * 1000
 await once(server, 'listening')
 logger.info({ port, mode: config.mode }, 'Express запущен')
 if (!pool) logger.warn('Инфраструктура не настроена, /ready вернёт 503')
 if (config.mode === 'telegram' && !config.miniAppUrl) logger.warn('Не задан MINI_APP_URL')
 
-const stopImports = pool ? startReviewImports(pool) : () => {}
+const stopImports = pool && !staging ? startReviewImports(pool) : () => {}
 
 async function shutdown() {
   if (stopping) return

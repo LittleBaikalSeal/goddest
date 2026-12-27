@@ -1,0 +1,14 @@
+[Unit]
+Description=Private Telegram TLS relay for staging
+DefaultDependencies=no
+Conflicts=shutdown.target
+Before=shutdown.target
+After=docker.service
+
+[Socket]
+ListenStream=172.30.11.1:443
+FreeBind=yes
+BindToDevice=br-goddess-tg
+
+[Install]
+WantedBy=multi-user.target

@@ -1,3 +1,4 @@
+import { vkVideo } from '../../../../../shared/vk-video.mjs'
 import { useEffect, useState } from 'react'
 import type { ReviewLimits, ReviewMedia } from '../../../../../shared/review-media'
 import type { StoredReview } from '../../../../../shared/reviews'
@@ -31,7 +32,8 @@ export function saveReview(draft: ReviewDraft, status: 'pending' | 'published'):
   const { id, revision, sourceId, author, date, branchId, source, rating, text, photos, video, serviceIds, specialistIds } = draft
   const links = { serviceIds, specialistIds }
   return write<StoredReview>('reviews', revision ? { ...draft, revision } : undefined, sourceId === 'manual' ? {
-    ...links, ...(!revision && { id }), author, date, branchId, source, rating, text, status, photos: photos.map(photo => photo.id), video: video?.id ?? null,
+    ...links, ...(!revision && { id }), author, date, branchId, source, rating, text, status, photos: photos.map(photo => photo.id), video: video && !video.vk ? video.id : null,
+    vkVideo: video?.vk ?? null, videoCoverId: draft.videoCoverId ?? null,
   } : links)
 }
 
@@ -41,16 +43,16 @@ export async function discardMedia(assetId: string) {
   await adminRequest(path, { method: 'DELETE', headers: { 'If-Match': '"' + revision + '"' } })
 }
 
-export async function uploadMedia(kind: 'photo' | 'video', file: File, signal: AbortSignal, progress: (value: number) => void): Promise<ReviewMedia> {
-  const uploaded = await uploadWithProgress(kind === 'photo' ? 'review' : 'review-video', file, signal, progress)
-  return { id: uploaded.assetId, kind, mime: file.type, width: uploaded.width, height: uploaded.height, url: '' }
+export async function uploadPhoto(file: File, signal: AbortSignal, progress: (value: number) => void): Promise<ReviewMedia> {
+  const uploaded = await uploadWithProgress('review', file, signal, progress)
+  return { id: uploaded.assetId, kind: 'photo', mime: file.type, width: uploaded.width, height: uploaded.height, url: '' }
 }
 
 export function useReviewMedia(asset: ReviewMedia, local?: string, attempt = 0) {
   const [result, setResult] = useState<{ key: string; src?: string; error?: string }>()
   const key = `${asset.id}/${attempt}`
   useEffect(() => {
-    if (local) return
+    if (local || asset.vk) return
     const controller = new AbortController()
     let url: string | undefined
     async function load() {
@@ -70,6 +72,10 @@ export function useReviewMedia(asset: ReviewMedia, local?: string, attempt = 0) 
     }
     void load()
     return () => { controller.abort(); if (url) URL.revokeObjectURL(url) }
-  }, [asset.id, asset.kind, key, local])
+  }, [asset.id, asset.kind, asset.vk, key, local])
+  if (asset.vk) {
+    const src = vkVideo(asset.vk)
+    return src ? {src, error:undefined} : {src:undefined, error:'Проверьте ссылку VK Видео.'}
+  }
   return local ? { src: local, error: undefined } : result?.key === key ? result : undefined
 }

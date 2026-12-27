@@ -1,3 +1,4 @@
+import { vkVideo } from '../../../../shared/vk-video.mjs'
 import { useMemo, useState } from 'react'
 import type { ReviewMedia } from '../../../../shared/review-media'
 import { hasImageSize, isMediaUrl, isRecord, isText } from '../../shared/api/validation'
@@ -6,7 +7,9 @@ import { usePolling } from '../../shared/hooks/usePolling'
 import { reviewCard, type PublishedReview } from './data'
 
 function isMedia(value: unknown, kind: ReviewMedia['kind']): value is ReviewMedia {
-  return isRecord(value) && isText(value.id) && value.kind === kind && isMediaUrl(value.url) &&
+  if (!isRecord(value) || !isText(value.id) || value.kind !== kind || (value.cover != null && !isMediaUrl(value.cover))) return false
+  if (kind === 'video' && value.vk) return vkVideo(value.vk) === value.url && value.url === value.vk
+  return isMediaUrl(value.url) &&
     isText(value.mime) && value.mime.startsWith(kind === 'photo' ? 'image/' : 'video/') && hasImageSize(value)
 }
 

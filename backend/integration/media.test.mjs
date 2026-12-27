@@ -75,7 +75,7 @@ test('publication and attachment protect a private asset even on conditional GET
 
 test('lost COMMIT response retains original, delayed sweep checks age and DB', async () => {
   const name = randomUUID()
-  media.pool = { async connect() {
+  media.pool = { query: pool.query.bind(pool), async connect() {
     const client = await pool.connect()
     return { release: broken => client.release(broken), async query(sql,args) {
       const result = await client.query(sql,args)
@@ -147,5 +147,15 @@ test('restartable video processing, private player grant and Range', async () =>
   assert.equal((await fetch(origin+url,{headers:{Range:'bytes=0-9','If-Range':'"old"'}})).status,200)
   assert.equal((await fetch(origin+url.replace('/playback','/original'))).status,401)
   // Leave one queued original for the backup / restore drill.
-  assert.equal((await call('?purpose=video&fileName=drill.mp4','POST',video)).status,202)
+  const drill = await call('?purpose=video&fileName=drill.mp4','POST',video)
+  assert.equal(drill.status,202)
+  // Reserve this task for recovery even when other suites run their own worker afterwards.
+  await pool.query("UPDATE media_assets SET next_attempt_at=now()+interval '1 day' WHERE id=$1",[(await drill.json()).assetId])
+})
+
+test('the app can look up multipart uploads for large MP4 originals', async () => {
+  const prefix = 'originals/' + randomUUID() + '/'
+  const parts = []
+  for await (const part of storage.listIncompleteUploads(bucket, prefix, true)) parts.push(part)
+  assert.deepEqual(parts, [])
 })
