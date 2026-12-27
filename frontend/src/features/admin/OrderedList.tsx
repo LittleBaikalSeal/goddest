@@ -1,3 +1,4 @@
+import { HelpHeading } from './help/HelpHeading'
 import { useEffect, useState, type ComponentType } from 'react'
 import { adminRequest } from './api'
 import { list, reordered, type Version } from './content'
@@ -48,7 +49,7 @@ export function OrderedList<Row extends Version>({ goHome, registerBack, path, t
 
   return <section className="admin-card admin-panel">
     <button className="work-button" onClick={goHome}>← Назад</button>
-    <h1>{title}</h1>
+    <HelpHeading><h1>{title}</h1></HelpHeading>
     {error && <div role="alert">{error}
       <button className="work-button" onClick={() => { setError(''); reload(v => v + 1) }}>Обновить</button>
     </div>}

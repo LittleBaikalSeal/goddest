@@ -1,3 +1,4 @@
+import { HelpHeading } from './help/HelpHeading'
 import { useEffect, useState, type FormEvent } from 'react'
 import { matchesSearch, searchTerms, searchText } from '../../../../shared/search.mjs'
 import { LinkedContent, type LinkOption as Service } from './LinkedContent'
@@ -37,7 +38,7 @@ function EquipmentEditor({ item, services, articles, videos, registerBack, goHom
 
   return <section className="admin-card admin-panel">
     <button className="work-button" disabled={busy} onClick={back}>← Назад</button>
-    <h1>{item.title}</h1>
+    <HelpHeading><h1>{item.title}</h1></HelpHeading>
     <form onSubmit={save} onChange={() => setDirty(true)}>
       <fieldset disabled={busy} className="grid min-w-0 gap-3">
         {[0, 1, 2].map(index => <label key={index} className="work-field">
@@ -92,7 +93,7 @@ export default function EquipmentAdmin({ registerBack, goHome }: Props) {
   if (item && data) return <EquipmentEditor item={item} services={data.services} articles={data.articles} videos={data.videos} registerBack={registerBack} goHome={refresh} />
   return <section className="admin-card admin-panel">
     <button className="work-button" onClick={goHome}>← Назад</button>
-    <h1>Аппараты</h1>
+    <HelpHeading><h1>Аппараты</h1></HelpHeading>
     <input type="search" className="work-button w-full" aria-label="Поиск аппарата"
       placeholder="Название аппарата" value={filter} onChange={event => setFilter(event.target.value)} />
     {error ? <div role="alert">{error} <button className="work-button" onClick={refresh}>Повторить</button></div>

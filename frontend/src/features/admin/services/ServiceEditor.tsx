@@ -1,3 +1,4 @@
+import { HelpHeading } from '../help/HelpHeading'
 import { useState } from 'react'
 import { procedureImage } from '../../services'
 import { UploadProgress } from '../MediaControls'
@@ -81,7 +82,7 @@ export function ServiceEditor({
         ← Назад
       </button>
       <div>
-        <h1>{saved?.title ?? newTitles[tab]}</h1>
+        <HelpHeading topic={tab === 'service-categories' ? 'serviceCategories' : 'services'}><h1>{saved?.title ?? newTitles[tab]}</h1></HelpHeading>
         {saved && <small className="admin-muted">{states[saved.status]}</small>}
       </div>
       <form

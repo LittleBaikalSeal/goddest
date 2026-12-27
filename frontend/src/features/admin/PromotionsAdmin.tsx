@@ -1,3 +1,4 @@
+import { HelpHeading } from './help/HelpHeading'
 import { useState } from 'react'
 import type { Offer } from '../promotions'
 import { rubles } from '../services'
@@ -65,7 +66,7 @@ function PromotionEditor({ initial, position, ...props }: Props & { initial?: Pr
 
   return <section className="admin-card admin-panel">
     <button className="work-button" disabled={busy} onClick={back}>← Назад</button>
-    <h1>{saved ? 'Редактировать акцию' : 'Новая акция'}</h1>
+    <HelpHeading><h1>{saved ? 'Редактировать акцию' : 'Новая акция'}</h1></HelpHeading>
     <form onChange={() => setDirty(true)} onSubmit={event => {
       event.preventDefault()
       const fields = new FormData(event.currentTarget)

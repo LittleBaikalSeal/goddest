@@ -1,3 +1,4 @@
+import { HelpHeading } from './help/HelpHeading'
 import { matchesSearch, searchText, searchTerms } from '../../../../shared/search.mjs'
 import { useCallback, useEffect, useState } from 'react'
 import { priceText } from '../services'
@@ -56,7 +57,7 @@ export default function ServicesAdmin({ goHome, registerBack }: Props) {
         <button className="work-button" disabled={busy} onClick={back}>
           ← Назад
         </button>
-        <h1>{managing ? 'Категории услуг' : 'Услуги'}</h1>
+        <HelpHeading topic={managing ? 'serviceCategories' : 'services'}><h1>{managing ? 'Категории услуг' : 'Услуги'}</h1></HelpHeading>
         {data &&
           (managing ? (
             <button className="work-button admin-action w-full" onClick={() => edit({ tab: 'service-categories' })}>

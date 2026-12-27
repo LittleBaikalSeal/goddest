@@ -1,3 +1,4 @@
+import { HelpHeading } from './help/HelpHeading'
 import { useEffect, useState } from 'react'
 import { formatPoints, type BonusOffer, type Program } from '../loyalty'
 import { adminRequest } from './api'
@@ -59,7 +60,7 @@ export default function LoyaltyAdmin({ goHome, registerBack }: Props) {
     </div>
   return <section className="admin-card admin-panel">
     <button className="work-button" onClick={goHome}>← Назад</button>
-    <h1>Программа лояльности</h1>
+    <HelpHeading><h1>Программа лояльности</h1></HelpHeading>
     {error && <div role="alert">{error}
       <button className="work-button" onClick={() => { setError(''); reload(v => v + 1) }}>Обновить</button>
     </div>}
@@ -175,7 +176,7 @@ function LoyaltyEditor({ data, editor, ...props }: Props & { data: Data; editor:
 
   return <section className="admin-card admin-panel">
     <button className="work-button" disabled={busy} onClick={back}>← Назад</button>
-    <h1>{single ? 'Программа лояльности' : 'Предложение за баллы'}</h1>
+    <HelpHeading><h1>{single ? 'Программа лояльности' : 'Предложение за баллы'}</h1></HelpHeading>
     <form onChange={() => setDirty(true)} onSubmit={e => {
       e.preventDefault()
       const fields = new FormData(e.currentTarget)

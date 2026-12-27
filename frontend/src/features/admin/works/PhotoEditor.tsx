@@ -1,3 +1,4 @@
+import { HelpHeading } from '../help/HelpHeading'
 import { useRef, useState, type PointerEvent } from 'react'
 import {
   constrainTransform, defaultTransform, frameAspectRatio, maxZoom, minimumScale,
@@ -84,7 +85,7 @@ export function PhotoEditor({ photos, onChange }: {
 
   return (
     <section className="space-y-4" aria-labelledby="crop-title">
-      <h2 id="crop-title" className="text-lg font-medium">Кадрирование</h2>
+      <HelpHeading topic={'media'}><h2 id="crop-title" className="text-lg font-medium">Кадрирование</h2></HelpHeading>
       <div className="flex flex-wrap gap-2" aria-label="Режим просмотра" role="group">
         {modes.map(({ id, label }) => (
           <button key={id} type="button" className="work-button" aria-pressed={mode === id}

@@ -102,7 +102,7 @@ export function ImageEditor({ placement, source, originalPath, title, maxBytes =
     }
   }
 
-  return <AdminDialog title={title} onCancel={() => { if (!busy) cancel() }}>
+  return <AdminDialog help="media" title={title} onCancel={() => { if (!busy) cancel() }}>
     <div className="grid min-w-0 gap-3" onChange={event => event.stopPropagation()}>
       {!size && !error && <p role="status">Открываем фото…</p>}
       {originalImage?.error && <p className="admin-muted text-sm">Оригинал недоступен. Открыта версия с сайта.</p>}

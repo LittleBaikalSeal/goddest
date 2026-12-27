@@ -1,3 +1,4 @@
+import { HelpHeading } from '../help/HelpHeading'
 import { useEffect, useState } from 'react'
 import { PricePhoto } from '../../prices'
 import { Actions, Photo } from '../ContentControls'
@@ -103,7 +104,7 @@ export function PriceEditor({ prices, services, editing, registerBack, goHome }:
   return <section className="admin-panel admin-card">
     <button className="work-button" disabled={busy} onClick={back}>← Назад</button>
     <div>
-      <h1>{saved?.title ?? (category ? 'Добавить категорию' : 'Добавить позицию')}</h1>
+      <HelpHeading topic={category ? 'priceCategories' : 'prices'}><h1>{saved?.title ?? (category ? 'Добавить категорию' : 'Добавить позицию')}</h1></HelpHeading>
       {saved && <small className="admin-muted">{states[saved.status]}</small>}
     </div>
     <form onChange={() => setDirty(true)} onSubmit={event => {

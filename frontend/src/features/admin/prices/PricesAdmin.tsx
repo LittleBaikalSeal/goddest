@@ -1,3 +1,4 @@
+import { HelpHeading } from '../help/HelpHeading'
 import { useCallback, useEffect, useState } from 'react'
 import { categoryRows, formatPrice, matchesPrice } from '../../prices'
 import { list, states } from '../content'
@@ -48,7 +49,7 @@ export default function PricesAdmin({ goHome, registerBack }: Props) {
   const rows = data && !categories ? categoryRows(data.prices, active).filter(item => matchesPrice(item, query)) : []
   return <section className="admin-panel admin-card">
     <button className="work-button" onClick={back}>← Назад</button>
-    <h1>{categories ? 'Категории прайса' : 'Прайс'}</h1>
+    <HelpHeading topic={categories ? 'priceCategories' : 'prices'}><h1>{categories ? 'Категории прайса' : 'Прайс'}</h1></HelpHeading>
     {error ? <p role="alert">{error} <button className="work-button" onClick={refresh}>Повторить</button></p>
       : !data ? <p role="status">Загружаем…</p>
       : categories ? <>

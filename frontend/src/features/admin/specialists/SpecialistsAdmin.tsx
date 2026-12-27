@@ -1,3 +1,4 @@
+import { HelpHeading } from '../help/HelpHeading'
 import { vkVideo } from '../../../../../shared/vk-video.mjs'
 import { useCallback, useEffect, useState } from 'react'
 import { DiplomaEditor } from './DiplomaEditor'
@@ -54,7 +55,7 @@ export default function SpecialistsAdmin({goHome,registerBack}: Props) {
     goHome={close} registerBack={registerBack} />
   return <section className="admin-card admin-panel">
     <button className="work-button" onClick={goHome}>← Назад</button>
-    <h1>Специалисты</h1>
+    <HelpHeading><h1>Специалисты</h1></HelpHeading>
     {error ? <div role="alert">{error} <button className="work-button" onClick={close}>Повторить</button></div>
       : !people ? <p role="status">Загружаем…</p> : <>
         <button className="work-button admin-action" onClick={()=>edit('new')}>Добавить специалиста</button>
@@ -89,7 +90,7 @@ function TagForm({tag,refresh,...props}: Props & {tag?:Tag; refresh:()=>void}) {
   }
   const dirty = title !== (tag?.title ?? '')
   const back = useEditorBack(props, dirty, busy)
-  return <AdminDialog title={tag ? 'Специализация' : 'Новая специализация'} onCancel={back}>
+  return <AdminDialog help="specialists" title={tag ? 'Специализация' : 'Новая специализация'} onCancel={back}>
     <form className="admin-actions" onSubmit={e => { e.preventDefault(); void submit() }}>
       <label className="work-field">Название
         <input required disabled={busy} maxLength={200} value={title} onChange={e => setTitle(e.target.value)} />
@@ -158,7 +159,7 @@ function Editor({people,initial,goHome,registerBack,tags,branches}: Props & {peo
   }
   return <section className="admin-card admin-panel">
     <button disabled={busy} className="work-button" onClick={back}>← Назад</button>
-    <h1>{saved ? saved.surname+' '+saved.given : 'Новый специалист'}</h1>
+    <HelpHeading><h1>{saved ? saved.surname+' '+saved.given : 'Новый специалист'}</h1></HelpHeading>
     {saved && <p className="admin-muted">{labels[saved.status]}</p>}
     <form onSubmit={e=>{
       e.preventDefault()

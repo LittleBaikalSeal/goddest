@@ -17,7 +17,7 @@ export function WorkPreview({ draft, publish, busy, onClose, onPublish }: {
     Number.isInteger(draft.position) && draft.position >= 0 && draft.position <= 99999
 
   return (
-    <AdminDialog title="Предпросмотр публикации" onCancel={onClose}>
+    <AdminDialog help="works" title="Предпросмотр публикации" onCancel={onClose}>
       {ready && draft.before && draft.after && before?.src && after?.src ? (
         <BeforeAfterSlider
           before={{ ...draft.before.asset, transform: draft.before.transform, src: before.src }}

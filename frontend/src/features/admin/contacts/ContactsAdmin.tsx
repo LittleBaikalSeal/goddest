@@ -1,3 +1,4 @@
+import { HelpHeading } from '../help/HelpHeading'
 import { useCallback, useEffect, useState } from 'react'
 import type { AdminBranch, BranchFields } from '../../../../../shared/contacts.mjs'
 import { createRequestId } from '../../../shared/api/createRequestId'
@@ -45,7 +46,7 @@ export function ContactsAdmin({ goHome, registerBack }: Props) {
   if (editing) return <Editor initial={editing === 'new' ? undefined : editing} close={close} registerBack={registerBack} />
   return <section className="admin-card admin-panel">
     <button type="button" className="work-button" onClick={goHome}>← Назад</button>
-    <h1>Контакты</h1>
+    <HelpHeading><h1>Контакты</h1></HelpHeading>
     {error ? <div role="alert">Не удалось загрузить контакты. <button className="work-button" onClick={() => {
       setError(false)
       setAttempt(n => n+1)
@@ -121,7 +122,7 @@ function Editor({ initial, close, registerBack }: { initial?: AdminBranch; close
 
   return <section className="admin-card admin-panel">
     <button type="button" className="work-button" onClick={back} disabled={busy}>← Назад</button>
-    <h1>{saved?.address ?? 'Новый контакт'}</h1>
+    <HelpHeading><h1>{saved?.address ?? 'Новый контакт'}</h1></HelpHeading>
     {saved && <p className="admin-muted">{statuses[saved.status]}</p>}
     <form onSubmit={event => { event.preventDefault(); if (dirty && !conflict) void run(save) }}>
       <fieldset disabled={busy} className="grid min-w-0 gap-3">

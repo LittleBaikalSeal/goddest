@@ -228,3 +228,24 @@
 }
 .admin-fold > :is(label, form, p) { margin-inline: .75rem; }
 .admin-fold > :last-child:not(summary, div) { margin-bottom: .75rem; }
+
+.admin-help-button {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  color: var(--admin-muted);
+  border-radius: 50%;
+  cursor: pointer;
+}
+.admin-help-button span {
+  width: 22px;
+  height: 22px;
+  background: currentColor;
+  mask: url('../../shared/assets/question.svg') center / contain no-repeat;
+}
+@media (hover: hover) {
+  .admin-help-button:hover { background: var(--admin-bg); color: var(--admin-focus); }
+}
+.admin-help-button:active { background: var(--admin-action); color: var(--admin-action-text); }

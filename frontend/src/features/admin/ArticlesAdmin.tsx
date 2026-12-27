@@ -1,3 +1,4 @@
+import { HelpHeading } from './help/HelpHeading'
 import type { Placement } from './photoPreview'
 import { EditImageButton } from './ImageEditor'
 import { useEffect, useState } from 'react'
@@ -64,7 +65,7 @@ export default function ArticlesAdmin({ goHome, registerBack }: Props) {
 
   return <section className="admin-card admin-panel">
     <button className="work-button" disabled={busy} onClick={goHome}>← Назад</button>
-    <h1>Статьи и новости</h1>
+    <HelpHeading><h1>Статьи и новости</h1></HelpHeading>
     {error && <div role="alert">{error}
       <button className="work-button" onClick={() => {setError('');reload(v => v+1)}}>Обновить</button>
     </div>}
@@ -159,7 +160,7 @@ function Editor({initial,authors,services,...props}: Props & {initial?: Publicat
 
   return <section className="admin-card admin-panel">
     <button className="work-button" disabled={busy} onClick={back}>← Назад</button>
-    <h1>{saved ? 'Редактировать публикацию' : 'Новая публикация'}</h1>
+    <HelpHeading><h1>{saved ? 'Редактировать публикацию' : 'Новая публикация'}</h1></HelpHeading>
     <form className="grid min-w-0 gap-3" onSubmit={event => {
       event.preventDefault()
       if (busy) return

@@ -1,3 +1,4 @@
+import { HelpHeading } from '../help/HelpHeading'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { createRequestId } from '../../../shared/api/createRequestId'
 import { useEditorBack, type Props } from '../useEditorBack'
@@ -138,7 +139,7 @@ export function WorksAdmin({ goHome, registerBack }: Props) {
   return (
     <section className="admin-card admin-panel">
       <button type="button" className="work-button" disabled={busy || uploading} onClick={back}>← Назад</button>
-      <h1 ref={headingRef} tabIndex={-1}>{heading}</h1>
+      <HelpHeading><h1 ref={headingRef} tabIndex={-1}>{heading}</h1></HelpHeading>
       {!draft && <button type="button" className="work-button admin-action" disabled={busy} onClick={add}>Добавить работу</button>}
       {notice && <p role="status" className="text-sm">{notice}</p>}
       {error && <p role="alert">{error}</p>}

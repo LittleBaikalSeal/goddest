@@ -1,3 +1,4 @@
+import { HelpHeading } from '../help/HelpHeading'
 import { EditImageButton } from '../ImageEditor'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { createRequestId } from '../../../shared/api/createRequestId'
@@ -90,7 +91,7 @@ export function ReviewsAdmin({ goHome, registerBack }: Props) {
   if (editing && limits) return <ReviewEditor key={editing.id} initial={editing} choices={choices} contacts={contacts} limits={limits} onClose={closeEditor} onSave={saved} registerBack={registerBack} />
   return <section className="admin-card admin-panel">
     <button className="work-button" disabled={busy} onClick={goHome}>← Назад</button>
-    <h1>Отзывы</h1>
+    <HelpHeading><h1>Отзывы</h1></HelpHeading>
     {error && <p role="alert">
       {error}
       {!rows && <button className="work-button" onClick={() => { setError(''); setAttempt(value => value + 1) }}>Обновить список</button>}
@@ -124,7 +125,7 @@ export function ReviewsAdmin({ goHome, registerBack }: Props) {
         })}>Удалить</button>
       </div>
     </article>)}
-    {preview && <AdminDialog title="Предпросмотр отзыва" onCancel={() => { if (!busy) setPreview(undefined) }}>
+    {preview && <AdminDialog help="reviews" title="Предпросмотр отзыва" onCancel={() => { if (!busy) setPreview(undefined) }}>
       <ReviewPreview review={preview} />
       {error && <p role="alert">{error}</p>}
       <div className="flex flex-wrap gap-2"><button className="work-button" disabled={busy} onClick={() => setPreview(undefined)}>Закрыть</button>
@@ -256,7 +257,7 @@ function ReviewEditor({ initial, choices, contacts, limits, onClose, onSave, reg
     branch: contacts.find(item => item.id === draft.branchId)?.address ?? '' }
   return <section className="admin-card admin-panel">
     <button className="work-button" disabled={busy || !!upload} onClick={close}>← Назад</button>
-    <h1>{initial.revision ? 'Редактировать отзыв' : 'Новый отзыв'}</h1>
+    <HelpHeading><h1>{initial.revision ? 'Редактировать отзыв' : 'Новый отзыв'}</h1></HelpHeading>
     {draft.isDemo && <p>Тестовый отзыв. Выберите одну услугу. Привязка к специалистам и внешним площадкам отключена.</p>}
     <form className="space-y-4" onSubmit={event => { event.preventDefault(); void save(published ? 'published' : 'pending') }}>
       <fieldset disabled={busy || !!upload} className="grid min-w-0 gap-3">
@@ -312,7 +313,7 @@ function ReviewEditor({ initial, choices, contacts, limits, onClose, onSave, reg
         </button>}
       </div>
     </form>
-    {preview && <AdminDialog title="Предпросмотр публикации" onCancel={() => { if (!busy) setPreview(false) }}>
+    {preview && <AdminDialog help="reviews" title="Предпросмотр публикации" onCancel={() => { if (!busy) setPreview(false) }}>
       <ReviewPreview review={previewReview} locals={locals} />
       {error && <p role="alert">{error}</p>}
       <button className="work-button" disabled={busy} onClick={() => setPreview(false)}>Закрыть</button>{' '}

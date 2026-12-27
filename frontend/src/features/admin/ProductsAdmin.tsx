@@ -1,3 +1,4 @@
+import { HelpHeading } from './help/HelpHeading'
 import { useState } from 'react'
 import { isHttpUrl } from '../../shared/api/validation'
 import { rubles } from '../services'
@@ -47,7 +48,7 @@ function ProductEditor({ initial, position, ...props }: Props & { initial?: Prod
 
   return <section className="admin-card admin-panel">
     <button className="work-button" disabled={busy} onClick={back}>← Назад</button>
-    <h1>{saved ? 'Редактировать товар' : 'Новый товар'}</h1>
+    <HelpHeading><h1>{saved ? 'Редактировать товар' : 'Новый товар'}</h1></HelpHeading>
     <form onChange={() => setDirty(true)} onSubmit={event => {
       event.preventDefault()
       const fields = new FormData(event.currentTarget)

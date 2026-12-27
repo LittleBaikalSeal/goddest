@@ -1,6 +1,8 @@
+import { HelpHeading } from './help/HelpHeading'
+import type { Topic } from './help/topics'
 import { useEffect, useId, useRef, type ReactNode } from 'react'
 
-export function AdminDialog({ title, children, onCancel }: { title: string; children: ReactNode; onCancel: () => void }) {
+export function AdminDialog({ title, children, onCancel, help }: { help?: Topic; title: string; children: ReactNode; onCancel: () => void }) {
   const titleId = useId()
   const dialog = useRef<HTMLDialogElement>(null)
 
@@ -10,6 +12,7 @@ export function AdminDialog({ title, children, onCancel }: { title: string; chil
     return () => element?.close()
   }, [])
 
+  const heading = <h2 id={titleId} className="text-xl font-medium">{title}</h2>
   return (
     <dialog
       ref={dialog}
@@ -20,7 +23,7 @@ export function AdminDialog({ title, children, onCancel }: { title: string; chil
         onCancel()
       }}
     >
-      <h2 id={titleId} className="text-xl font-medium">{title}</h2>
+      {help ? <HelpHeading topic={help}>{heading}</HelpHeading> : heading}
       <div className="mt-4 space-y-4">{children}</div>
     </dialog>
   )

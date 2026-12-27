@@ -5,6 +5,9 @@ import { ContactsAdmin } from './contacts/ContactsAdmin'
 import { ChunkBoundary } from '../../shared/ui/ChunkBoundary'
 import { AdminDialog } from './AdminDialog'
 import { ConfirmationContext, type Confirmation } from './useConfirmation'
+import { HelpHeading } from './help/HelpHeading'
+import { GuideContext, topics, type Destination } from './help/topics'
+import { GuideDialog } from './help/GuideDialog'
 import './admin.css'
 
 const ArticlesAdmin = lazy(() => import('./ArticlesAdmin'))
@@ -19,25 +22,28 @@ const WorksAdmin = lazy(() => import('./works/WorksAdmin').then(module => ({ def
 const ReviewsAdmin = lazy(() => import('./reviews/ReviewsAdmin').then(module => ({ default: module.ReviewsAdmin })))
 
 const sections = [
-  { id: 'reviews', title: 'Отзывы', detail: 'Публикации пациентов и медиа' },
-  { id: 'works', title: 'Работы', detail: 'Фотографии до и после' },
-  { id: 'specialists', title: 'Специалисты', detail: 'Карточки команды' },
-  { id: 'services', title: 'Услуги', detail: 'Страницы, витрины и подборки прайса' },
-  { id: 'prices', title: 'Прайс', detail: 'Категории, позиции и варианты цен' },
-  { id: 'products', title: 'Космецевтика', detail: 'Товары, фотографии и ссылки' },
-  { id: 'equipment', title: 'Аппараты', detail: 'Характеристики, эффекты и услуги' },
-  { id: 'articles', title: 'Статьи и новости', detail: 'Публикации, авторы и видео' },
-  { id: 'promotions', title: 'Акции', detail: 'Предложения, цены и сроки действия' },
-  { id: 'loyalty', title: 'Программа лояльности', detail: 'Карты, условия и услуги за баллы' },
-  { id: 'contacts', title: 'Контакты', detail: 'Филиалы, график и фотографии' },
+  { id: 'reviews', title: topics.reviews, detail: 'Публикации пациентов и медиа' },
+  { id: 'works', title: topics.works, detail: 'Фотографии до и после' },
+  { id: 'specialists', title: topics.specialists, detail: 'Карточки команды' },
+  { id: 'services', title: topics.services, detail: 'Страницы, витрины и подборки прайса' },
+  { id: 'prices', title: topics.prices, detail: 'Категории, позиции и варианты цен' },
+  { id: 'products', title: topics.products, detail: 'Товары, фотографии и ссылки' },
+  { id: 'equipment', title: topics.equipment, detail: 'Характеристики, эффекты и услуги' },
+  { id: 'articles', title: topics.articles, detail: 'Публикации, авторы и видео' },
+  { id: 'promotions', title: topics.promotions, detail: 'Предложения, цены и сроки действия' },
+  { id: 'loyalty', title: topics.loyalty, detail: 'Карты, условия и услуги за баллы' },
+  { id: 'contacts', title: topics.contacts, detail: 'Филиалы, график и фотографии' },
 ] as const
 
 type Section = (typeof sections)[number]
+const menu = [...sections, { id: 'index', title: 'Инструкция', detail: 'Поиск и помощь по разделам' }] as const
 
 export function AdminApp() {
   const { access, retry } = useAdminSession()
   const [theme, setTheme] = useState(telegram?.colorScheme)
   const [section, setSection] = useState<Section>()
+  const [guide, setGuide] = useState<Destination>()
+  const openGuide = useCallback((topic?: Destination) => setGuide(topic ?? section?.id ?? 'index'), [section])
   const [confirmation, confirm] = useState<Confirmation>()
   const lastSection = useRef<Section>(null)
   const sectionBack = useRef<(() => void) | null>(null)
@@ -59,10 +65,10 @@ export function AdminApp() {
   }, [])
 
   useEffect(() => {
-    if (!authorized || !section) return
+    if (!authorized || (!section && !guide)) return
     const back = telegram?.BackButton
     const closeSection = () => {
-      const dialog = Array.from(document.querySelectorAll<HTMLDialogElement>('.admin-dialog[open]')).at(-1)
+      const dialog = document.querySelector('.admin-guide[open]') ?? Array.from(document.querySelectorAll<HTMLDialogElement>('.admin-dialog[open]')).at(-1)
       if (dialog) dialog.dispatchEvent(new Event('cancel', { cancelable: true }))
       else (sectionBack.current ?? goHome)()
     }
@@ -72,7 +78,7 @@ export function AdminApp() {
       back?.offClick(closeSection)
       back?.hide()
     }
-  }, [authorized, goHome, section])
+  }, [authorized, goHome, section, guide])
 
   useEffect(() => {
     if (!authorized) return
@@ -107,59 +113,64 @@ export function AdminApp() {
           )}
 
           {authorized && (
-            <ConfirmationContext value={confirm}>
-              {access.session.mode === 'development' && (
-                <p className="admin-muted mb-3 text-xs">Локальный режим</p>
-              )}
-              {section && section.id !== 'contacts' ? (
-                <ChunkBoundary key={section.id} className="admin-card admin-panel">
-                  {section.id === 'articles' ? <ArticlesAdmin goHome={goHome} registerBack={registerBack} />
-                    : section.id === 'promotions' ? <PromotionsAdmin goHome={goHome} registerBack={registerBack} />
-                    : section.id === 'loyalty' ? <LoyaltyAdmin goHome={goHome} registerBack={registerBack} />
-                    : section.id === 'products' ? <ProductsAdmin goHome={goHome} registerBack={registerBack} />
-                    : section.id === 'equipment' ? <EquipmentAdmin goHome={goHome} registerBack={registerBack} />
-                    : section.id === 'prices' ? <PricesAdmin goHome={goHome} registerBack={registerBack} />
-                    : section.id === 'services' ? <ServicesAdmin goHome={goHome} registerBack={registerBack} /> : section.id === 'specialists' ? <SpecialistsAdmin goHome={goHome} registerBack={registerBack} /> : section.id === 'reviews'
-                    ? <ReviewsAdmin goHome={goHome} registerBack={registerBack} />
-                    : <WorksAdmin goHome={goHome} registerBack={registerBack} />}
-                </ChunkBoundary>
-              ) : section?.id === 'contacts' ? <ContactsAdmin goHome={goHome} registerBack={registerBack} /> : (
-                <>
-                  <h1 id="admin-title" className="mb-4 text-2xl font-medium sm:text-3xl">Панель управления</h1>
-                  <nav aria-labelledby="admin-title">
-                    <ul className="grid gap-3 sm:grid-cols-2">
-                      {sections.map((item) => (
-                        <li key={item.id}>
-                          <button
-                            id={item.id}
-                            className="admin-card admin-section flex min-h-23 w-full items-center justify-between gap-3 rounded-3xl p-4 text-left sm:p-5"
-                            onClick={() => {
-                              lastSection.current = item
-                              setSection(item)
-                            }}
-                          >
-                            <span>
-                              <span className="block text-lg font-medium">{item.title}</span>
-                              <span className="admin-muted mt-1 block text-sm">{item.detail}</span>
-                            </span>
-                            <span className="admin-arrow grid size-10 shrink-0 place-items-center rounded-full" aria-hidden="true">→</span>
-                          </button>
-                        </li>
-                      ))}
-                    </ul>
-                  </nav>
-                </>
-              )}
-              {confirmation && <AdminDialog title={confirmation.title} onCancel={() => confirm(undefined)}>
-                <div className="flex flex-wrap gap-2">
-                  <button className="work-button" onClick={() => confirm(undefined)}>Отмена</button>
-                  <button className="work-button work-danger" onClick={() => {
-                    confirm(undefined)
-                    confirmation.accept()
-                  }}>{confirmation.label ?? 'Удалить'}</button>
-                </div>
-              </AdminDialog>}
-            </ConfirmationContext>
+            <GuideContext value={openGuide}>
+              <ConfirmationContext value={confirm}>
+                {access.session.mode === 'development' && (
+                  <p className="admin-muted mb-3 text-xs">Локальный режим</p>
+                )}
+                {section && section.id !== 'contacts' ? (
+                  <ChunkBoundary key={section.id} className="admin-card admin-panel">
+                    {section.id === 'articles' ? <ArticlesAdmin goHome={goHome} registerBack={registerBack} />
+                      : section.id === 'promotions' ? <PromotionsAdmin goHome={goHome} registerBack={registerBack} />
+                      : section.id === 'loyalty' ? <LoyaltyAdmin goHome={goHome} registerBack={registerBack} />
+                      : section.id === 'products' ? <ProductsAdmin goHome={goHome} registerBack={registerBack} />
+                      : section.id === 'equipment' ? <EquipmentAdmin goHome={goHome} registerBack={registerBack} />
+                      : section.id === 'prices' ? <PricesAdmin goHome={goHome} registerBack={registerBack} />
+                      : section.id === 'services' ? <ServicesAdmin goHome={goHome} registerBack={registerBack} /> : section.id === 'specialists' ? <SpecialistsAdmin goHome={goHome} registerBack={registerBack} /> : section.id === 'reviews'
+                      ? <ReviewsAdmin goHome={goHome} registerBack={registerBack} />
+                      : <WorksAdmin goHome={goHome} registerBack={registerBack} />}
+                  </ChunkBoundary>
+                ) : section?.id === 'contacts' ? <ContactsAdmin goHome={goHome} registerBack={registerBack} /> : (
+                  <>
+                    <HelpHeading topic="site"><h1 id="admin-title" className="text-2xl font-medium sm:text-3xl">Панель управления</h1></HelpHeading>
+                    <nav className="mt-4" aria-labelledby="admin-title">
+                      <ul className="grid gap-3 sm:grid-cols-2">
+                        {menu.map((item) => (
+                          <li key={item.id}>
+                            <button
+                              id={item.id}
+                              aria-haspopup={item.id === 'index' ? 'dialog' : undefined}
+                              className="admin-card admin-section flex min-h-23 w-full items-center justify-between gap-3 rounded-3xl p-4 text-left sm:p-5"
+                              onClick={() => {
+                                if (item.id === 'index') return openGuide('index')
+                                lastSection.current = item
+                                setSection(item)
+                              }}
+                            >
+                              <span>
+                                <span className="block text-lg font-medium">{item.title}</span>
+                                <span className="admin-muted mt-1 block text-sm">{item.detail}</span>
+                              </span>
+                              <span className="admin-arrow grid size-10 shrink-0 place-items-center rounded-full" aria-hidden="true">→</span>
+                            </button>
+                          </li>
+                        ))}
+                      </ul>
+                    </nav>
+                  </>
+                )}
+                {confirmation && <AdminDialog title={confirmation.title} onCancel={() => confirm(undefined)}>
+                  <div className="flex flex-wrap gap-2">
+                    <button className="work-button" onClick={() => confirm(undefined)}>Отмена</button>
+                    <button className="work-button work-danger" onClick={() => {
+                      confirm(undefined)
+                      confirmation.accept()
+                    }}>{confirmation.label ?? 'Удалить'}</button>
+                  </div>
+                </AdminDialog>}
+                {guide && <GuideDialog initial={guide} close={() => setGuide(undefined)} />}
+              </ConfirmationContext>
+            </GuideContext>
           )}
         </div>
       </div>
