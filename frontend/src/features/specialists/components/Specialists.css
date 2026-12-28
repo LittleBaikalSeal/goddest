@@ -289,6 +289,7 @@
 }
 
 @media (width < 960px) {
+  .specialist-primary:not([data-with-video]) { left: 50%; }
   .specialists .specialists-wordmark { top: 82px; width: min(100%, 560px); }
   :where(.home-page .specialists, .interior-page .specialist-showcase) .specialists-stage--home {
     margin: var(--spacing-figma-xl) auto 0;
@@ -310,7 +311,7 @@
     .specialist-home-stats { margin-left: 0; gap: 4px; font-size: 12px; line-height: 16px; align-items: center; }
     .specialist-primary {
       --head-height: 225px;
-      left: 65%;
+      &[data-with-video] { left: 65%; }
       top: auto;
       bottom: -16px;
       max-height: 410px;
@@ -359,7 +360,7 @@
     }
     .specialist-primary {
       --head-height: min(188.23px, 48.26cqw);
-      left: calc(50% + min(52px, 13.33cqw));
+      &[data-with-video] { left: calc(50% + min(52px, 13.33cqw)); }
       top: calc(100% - 472px + var(--portrait-inset) * var(--head-height));
       bottom: auto;
       max-height: none;

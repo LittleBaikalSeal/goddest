@@ -97,6 +97,7 @@ function Portraits({ profile, next, settings, entering, finish, showcase, deskto
     {next && <img className={`specialist-secondary ${motion}`} {...portrait(next, 'secondary')}
       src={next.photo} alt="" loading={motion ? 'eager' : 'lazy'} />}
     <img className={`specialist-primary ${motion}`} {...portrait(profile, 'primary')}
+      data-with-video={mobile && profile.isDoctor && profile.video ? true : undefined}
       src={profile.photo} alt={finish ? '' : profile.surname + ' ' + profile.given}
       loading={motion ? 'eager' : 'lazy'} onAnimationEnd={finish} />
   </>
@@ -195,7 +196,7 @@ export function SpecialistStage({ mobile = false, profile, next, advance, outgoi
       {playing === clip && <VideoDialog src={clip} title={title}
         onClose={() => setPlaying(undefined)} onError={() => setFailed(clip)} />}
     </div>
-  ) : <span aria-hidden="true" className="specialist-video-space" />
+  ) : !mobile && <span aria-hidden="true" className="specialist-video-space" />
 
   const catalogueCard = !!card || showcase
   const practice = (catalogueCard || reviews != null) && experience(profile.practiceStartYear)

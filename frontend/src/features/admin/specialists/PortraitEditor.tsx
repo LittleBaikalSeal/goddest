@@ -21,7 +21,7 @@ type Props = {
 
 function profile(data: Fields, photo: string, tags: string[], id?: string): SpecialistProfile {
   return {
-    ...data, id: id ?? 'draft', photo, tags, video: data.videoAssetId ? true : undefined,
+    ...data, id: id ?? 'draft', photo, tags, video: data.videoAssetId || data.vkVideo ? true : undefined,
     homePortrait: data.homePortrait ?? undefined,
   }
 }
