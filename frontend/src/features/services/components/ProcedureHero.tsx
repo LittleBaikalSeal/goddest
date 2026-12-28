@@ -10,6 +10,7 @@ import { drawVideoBackdrop } from '../../../shared/ui/glass/drawPhotoBackdrop'
 import play from '../../../shared/assets/play-large.svg'
 import { bookingLink } from '../../booking'
 import { priceText, procedureTitle, type Service } from '../catalogue'
+import { procedureFrame } from '../procedureFrames'
 import { procedureImage } from '../procedureImages'
 import { ServiceHeroSlider } from './ServiceCatalogueHero'
 import './ProcedureHero.css'
@@ -25,21 +26,6 @@ function ProcedurePhoto({ src, crop }: { src: string; crop?: string }) {
   </div>
 }
 
-// Frames measured in the full 1920 × 775 artboard. Preserve the crop only
-// while the editor is using the original transparent photograph.
-const frames = new Map<string, [number, number, number, number]>([
-  ['acne', [747, 100, 1141, 637]],
-  ['injections', [919, -152, 762, 1072]],
-  ['aesthetics', [742, -44, 1116, 817]],
-  ['hardware', [863, -44, 874, 817]],
-  ['skin-lesion-removal', [810, -60, 1106, 817]],
-  ['trichology', [810, -60, 1106, 817]],
-  ['body-contouring', [810, 0, 1106, 757]],
-  ['hair-removal', [771, 0, 1106, 757]],
-  ['post-plastic-surgery', [771, 0, 1106, 757]],
-  ['spa', [797, 30, 1080, 727]],
-])
-
 function showInfo() {
   const row = document.querySelector<HTMLDetailsElement>('#service-info > details')
   if (row) row.open = true
@@ -54,7 +40,7 @@ export function ProcedureHero({ service, reviews, onNavigate }: {
   const price = priceText(service)
   const artwork = service.defaultHero && service.heroImage ? procedureImage(service.slug) : undefined
   const photo = artwork ?? service.heroImage
-  const frame = frames.get(service.slug)
+  const frame = procedureFrame(service.slug)
   const title = frame ? procedureTitle(service) : service.title
   const crop = artwork || service.composedHero ? service.slug : undefined
   const media = photo && frame ? <div className="procedure-photo" data-crop={crop}>
@@ -89,6 +75,7 @@ export function ProcedureHero({ service, reviews, onNavigate }: {
 
   if (frame) {
     const [left, top, width, height] = service.composedHero ? frame : [840, 0, 1000, 775]
+    const fadeHeight = crop && frame[4]
     const fadeTop = crop === 'body-contouring' || crop === 'post-plastic-surgery'
     return <section className="treatment uppercase" aria-label="Услуга">
       <CatalogueIntro title="Услуга" subtitle="Цены" description="Современные решения для вашей красоты" />
@@ -98,7 +85,9 @@ export function ProcedureHero({ service, reviews, onNavigate }: {
             <img src={photo} alt="" fetchPriority="high" />
           </div>
           {fadeTop && <div className="treatment-fade treatment-top"><BlurLayers smooth /></div>}
-          <div className="treatment-fade"><BlurLayers smooth /></div>
+          <div className="treatment-fade" style={fadeHeight ? { height: fadeHeight + 'em' } : undefined}>
+            <BlurLayers smooth />
+          </div>
         </div>}
         <div className="treatment-copy">
           <div>

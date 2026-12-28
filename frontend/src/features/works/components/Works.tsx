@@ -10,11 +10,14 @@ import { CategoryFilters } from '../../../shared/ui/CategoryFilters'
 import { WorksCarousel } from './WorksCarousel'
 import './Works.css'
 
-export function Works({ showcase = false, serviceId }: { showcase?: boolean; serviceId?: string }) {
+export function Works({ showcase = false, serviceId, hideEmpty = false }: {
+  showcase?: boolean; serviceId?: string; hideEmpty?: boolean
+}) {
   const desktop = useDesktop()
   const mobile = showcase && !desktop
   const { items, error } = usePublishedWorks(serviceId)
   const [selectedCategory, setCategory] = useState<string>()
+  if (hideEmpty && !items?.length && !error) return null
 
   const categories = [...new Set([...designCategories, ...(items ?? []).map((item) => item.category)])]
   const category = selectedCategory && categories.includes(selectedCategory)

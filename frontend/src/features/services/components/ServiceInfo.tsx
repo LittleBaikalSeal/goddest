@@ -15,7 +15,7 @@ export function ServiceInfo({ details, description, slug }: Pick<Service, 'detai
   // The acne import stores the short introduction again at the start of its first section.
   const useLead = slug === 'acne' && duplicateIntro && details[0].paragraphs.length > 1
   const intro = useLead ? firstParagraph : duplicateIntro ? undefined : description
-  const expanded = desktop && (slug === 'acne' || slug === 'hardware')
+  const expanded = desktop && (slug === 'acne' || slug === 'hardware' || slug === 'injections')
   const rows = details.map(({ title, paragraphs }, index) => {
     const body = useLead && index === 0 ? paragraphs.slice(1) : paragraphs
     return (

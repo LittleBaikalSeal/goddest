@@ -7,7 +7,9 @@ const base = new URL(process.env.TEST_URL || 'http://127.0.0.1:5173/')
 const output = process.env.SERVICE_SCREEN_DIR
 if (output) await mkdir(output, { recursive: true })
 const slugs = ['acne', 'injections', 'aesthetics', 'hardware', 'skin-lesion-removal',
-  'trichology', 'body-contouring', 'hair-removal', 'post-plastic-surgery', 'spa']
+  'trichology', 'body-contouring', 'hair-removal', 'post-plastic-surgery', 'spa',
+  'skin-diagnostics', 'consultations', 'botulinum-therapy', '42ebfe3e-54d8-4c43-87e3-fbe32e53e909',
+  'massage-ulyanovsk', 'face-massage', 'hardware-body-contouring', 'pdrn']
 const catalogue = await (await fetch(new URL('/api/v1/catalogue', base))).json()
 const { services } = catalogue
 const { items } = await (await fetch(new URL('/api/v1/reviews', base))).json()
@@ -15,9 +17,12 @@ const browser = await chromium.launch({ args: ['--enable-unsafe-swiftshader'] })
 
 // Accepted S01–S09 mobile composition (docs/acceptance-services/registry.md).
 // Reference CSS radii from the pre-refactor render, 16px combined backdrop blur.
-// Frame coordinates from the ten service layouts, at a 1920px viewport.
-const frames = [[747,437,1141,637],[919,185,762,1072],[742,293,1116,817],[863,293,874,817],
-  [810,277,1106,817],[810,277,1106,817],[810,337,1106,757],[771,337,1106,757],[771,337,1106,757],[797,367,1080,727]]
+// Figma RWpu2v5zr1bjmTnCrLJ7H1 at 1920px, including revised 5141:91439 and 5141:101269.
+// Injections (5141:86462) and PDRN (5165:39667) share the procedure template.
+const frames = [[747,437,1141,637],[919,185,762,1072],[742,293,1116,817],[810,277,1106,817],
+  [810,277,1106,817],[810,277,1106,817],[810,337,1106,757],[771,337,1106,757],[771,337,1106,757],[797,390,1080,682],
+  [740,316,1194,796],[797,392,1080,720],[770,356,1134,716],[886,307,901,901],
+  [797,352,1080,720],[797,352,1080,720],[797,352,1080,720],[797,390,1080,682]]
 const mobileRadii = [2, 3.4641, 4.47214, 5.2915, 6, 6.63325, 7.2111, 7.74597]
 
 async function checkFade(page, layout, desktop, label) {
@@ -80,7 +85,8 @@ async function inspect(page, width, slug) {
     await checkBlurContrast(page, page.locator('.consultation-fade'), '.consultation-fade', '.consultation-fade .progressive-blur-layer, .treatment-fade:last-child .progressive-blur-layer')
   }
   assert.equal(layout.overflow, false, label)
-  assert.equal(await hero.locator('.treatment-copy h2, .consultation-text h2').first().textContent().then(s => s.trim()), slug === 'trichology' ? service.cardTitle : service.title, label)
+  const expectedTitle = ['trichology', 'skin-diagnostics', 'spa', 'pdrn'].includes(slug) ? service.cardTitle : service.title
+  assert.equal(await hero.locator('.treatment-copy h2, .consultation-text h2').first().textContent().then(s => s.trim()), expectedTitle, label)
   assert.equal(await hero.locator('.procedure-characteristics dt').count(), service.characteristics.length, label)
   assert.equal(await hero.locator('.procedure-photo button').count(), 0, label)
   const book = hero.getByRole('link', { name: 'Записаться', exact: true })
@@ -118,12 +124,12 @@ async function inspect(page, width, slug) {
     nodes.map(node => node.dataset.review))).sort(),reviews.map(r=>r.id).sort())
   assert.equal(await page.locator('.spa-certificate').count(),Number(slug === 'spa'))
   if (slug === 'post-plastic-surgery') {
-    assert.equal(await page.locator('#service-info, #prices').count(),0)
-    return
+    assert.equal(await page.locator('#prices').count(), 0)
+    assert.ok(service.description && (await page.locator('#service-info').textContent()).includes(service.description))
   }
   const details = page.locator('#service-info > details')
   const initiallyOpen = await details.evaluate(item => item.open)
-  assert.equal(initiallyOpen, desktop && ['acne', 'hardware'].includes(slug), label)
+  assert.equal(initiallyOpen, desktop && ['acne', 'hardware', 'injections'].includes(slug), label)
   if (initiallyOpen) await details.locator(':scope > summary').click()
   if (desktop) await details.locator(':scope > summary').click()
   else await hero.getByRole('link', { name: 'Подробнее', exact: true }).click()
@@ -145,7 +151,10 @@ async function inspect(page, width, slug) {
   }
   await details.locator(':scope > summary').click()
   assert.equal(await details.evaluate(item => item.open), false)
-  if (service.articleIds.length) assert.ok(await page.evaluate(() => !!(document.querySelector('#promotions')?.compareDocumentPosition(document.querySelector('.related-articles')) & Node.DOCUMENT_POSITION_FOLLOWING)))
+  if (service.articleIds.length) {
+    const previous = slug === 'skin-lesion-removal' ? '#promotions' : '.booking-panel'
+    assert.ok(await page.evaluate(selector => !!(document.querySelector(selector)?.compareDocumentPosition(document.querySelector('.related-articles')) & Node.DOCUMENT_POSITION_FOLLOWING), previous))
+  }
   if (reviews.length && (width === 390 || width === 1920)) {
     await page.locator(desktop ? '#reviews .reviews-all' : '#reviews .reviews-mobile button[aria-label^="Прочитать"]').first().click()
     await page.locator('dialog[open] .review-card').first().waitFor()
@@ -164,6 +173,18 @@ async function matrix(widths) {
   for (const width of widths) {
     await page.setViewportSize({ width, height: width < 960 ? 1600 : 1350 })
     for (const slug of slugs) await inspect(page, width, slug)
+  }
+  const slug = 'post-plastic-surgery'
+  const empty = services.map(item => item.slug === slug
+    ? { ...item, description: '', summary: '', details: [], equipmentIds: [], heroImage: null, characteristics: [] }
+    : item)
+  await page.route('**/api/v1/catalogue', route => route.fulfill({ json: { ...catalogue, services: empty } }))
+  await page.route('**/api/v1/works**', route => route.fulfill({ json: { items: [] } }))
+  for (const width of [390, 1920]) {
+    await page.setViewportSize({ width, height: 1080 })
+    await page.goto(new URL('/services/' + slug, base).href)
+    await page.locator('.booking-panel').waitFor()
+    assert.equal(await page.locator('#service-info, #prices, #works, .procedure-characteristics, .procedure-photo, .treatment-art, a[href="#service-info"]').count(), 0)
   }
   assert.deepEqual(errors, [])
   await page.close()

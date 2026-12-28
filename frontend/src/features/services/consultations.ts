@@ -2,6 +2,7 @@ import { priceText, procedureTitle, showcase, type Service } from './catalogue'
 import { slideArtwork, type CatalogueSlide } from './catalogueSlides'
 
 export { ProcedureHero } from './components/ProcedureHero'
+export { isServiceDesign } from './procedureFrames'
 export { ServiceInfo } from './components/ServiceInfo'
 export { ServiceCatalogueHero } from './components/ServiceCatalogueHero'
 

@@ -91,10 +91,13 @@ async function resolveDetail(group: string, slug: string): Promise<InteriorPageP
     const data = await getCatalogue()
     const service = data.services.find(s=>s.slug===slug)
     if (service) {
-      const { ServicePage } = await import('./pages/ServicePage')
+      const [{ ServicePage }, { isServiceDesign }] = await Promise.all([
+        import('./pages/ServicePage'), import('../features/services/consultations'),
+      ])
+      const treatment = isServiceDesign(service.slug)
       return {
-        title: service.title, active: 'Услуги', booking: 'decorated', layout: 'service',
-        children: <ServicePage data={data} service={service} />,
+        title: service.title, active: 'Услуги', booking: treatment ? 'inline' : 'decorated', layout: 'service',
+        children: <ServicePage data={data} service={service} treatment={treatment} />,
       }
     }
   }

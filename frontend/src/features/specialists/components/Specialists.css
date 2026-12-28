@@ -291,7 +291,7 @@
 @media (width < 960px) {
   .specialist-primary:not([data-with-video]) { left: 50%; }
   .specialists .specialists-wordmark { top: 82px; width: min(100%, 560px); }
-  :where(.home-page .specialists, .interior-page .specialist-showcase) .specialists-stage--home {
+  :where(.home-page .specialists, .interior-page .specialist-showcase, .specialists[data-treatment]) .specialists-stage--home {
     margin: var(--spacing-figma-xl) auto 0;
     max-width: 568px;
     min-height: 558px;

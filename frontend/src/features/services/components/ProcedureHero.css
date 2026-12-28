@@ -72,7 +72,6 @@
 
 @media (width < 960px) {
   #service-info.procedure-info > .info-row > .info-row-details {
-    opacity: 1;
     > .info-rows { margin-inline: calc(-1 * var(--spacing-figma-m)); }
     .info-row > summary { grid-template-columns: minmax(0, 1fr) 38px; padding-inline: var(--spacing-figma-s); }
     .info-row-icon { display: none; }
@@ -97,9 +96,8 @@
   .procedure-mobile .procedure-photo .glass-arrow img { position: static; width: 24px; height: 24px; }
   .procedure-photo[data-crop="hair-removal"] > img { object-position: center bottom; }
   .procedure-photo[data-crop="injections"] > img { object-position: center 62%; }
-  .procedure-photo[data-crop="hardware"] > img { object-position: 25% bottom; }
   .procedure-photo[data-crop="trichology"] > img { object-position: 25% bottom; }
-  .procedure-photo[data-crop="skin-lesion-removal"] > img { object-position: 52% bottom; }
+  .procedure-photo:is([data-crop="hardware"], [data-crop="skin-lesion-removal"]) > img { object-position: 52% bottom; }
   .info-rows.procedure-info { margin-top: calc(var(--spacing-figma-xl) - var(--page-gap)); }
   .procedure-characteristics, .procedure-mobile > .interior-button {
     width: var(--mobile-content-width);
@@ -145,7 +143,16 @@
 .treatment-stage:not([data-crop]) .treatment-frame { border-radius: 88em; }
 .treatment-stage[data-crop="body-contouring"] .treatment-frame img { object-position: center 84%; }
 .treatment-stage[data-crop="post-plastic-surgery"] .treatment-frame img { object-position: center 76.1%; }
-.treatment-stage[data-crop="spa"] .treatment-frame img { width: 103.09%; height: 114.9%; top: -4%; left: 0; }
+.treatment-stage[data-crop="consultations"] .treatment-frame img { object-position: center 33.1%; }
+/* The SPA image fill is rotated inside an unrotated crop rectangle (5165:36396). */
+.treatment-stage[data-crop="spa"] .treatment-frame img {
+  width: 102.254%;
+  height: auto;
+  top: 9.629%;
+  left: -7.064%;
+  transform-origin: top left;
+  rotate: -7.293deg;
+}
 .treatment-fade {
   position: absolute;
   inset: auto 0 0;
@@ -159,7 +166,6 @@
   background: linear-gradient(transparent, var(--color-secondary-background) 92.368%);
 }
 .treatment-top { top: 0; bottom: auto; rotate: 180deg; }
-.treatment-stage:is([data-crop="acne"], [data-crop="injections"]) .treatment-fade { height: 310em; }
 .treatment-copy {
   display: flex;
   flex-direction: column;
@@ -176,6 +182,7 @@
   font: var(--font-weight-figma-regular) clamp(26px, 2.5vw, 48px)/1.166667 var(--font-figma-header), sans-serif;
 }
 .treatment-copy > div { font-size: var(--text-figma-body-medium); }
+.treatment-stage[data-crop="hardware-body-contouring"] h2 { text-wrap: balance; }
 .treatment-price { margin-bottom: min(2.08333vw, 40px); }
 .treatment-copy .procedure-reviews:not(:empty) { margin: min(1.25vw, 24px) 0 0 auto; width: 62%; min-height: min(2.08333vw, 40px); display: grid; }
 .treatment-copy .procedure-characteristics { text-align: left; }
@@ -188,6 +195,13 @@
   .procedure-mobile[data-crop="skin-lesion-removal"] .consultation-text > h2 {
     font-size: min(32px, 6.7vw);
     line-height: 1.2;
+  }
+  /* Fit long words in the mobile column, allowing a break at the PDRN hyphen. */
+  .procedure-mobile[data-crop="botulinum-therapy"] .consultation-text > h2 {
+    font-size: min(36px, var(--mobile-content-width) / 11.6);
+  }
+  .procedure-mobile[data-crop="pdrn"] .consultation-text > h2 {
+    font-size: min(36px, var(--mobile-content-width) / 12.2);
   }
   .procedure-photo[data-crop] > img { height: 88%; top: 0; }
   .procedure-photo[data-crop="injections"] > img { object-fit: contain; height: 100%; }

@@ -18,7 +18,7 @@ import { PricePhoto, PricePhotos } from './PricePhoto'
 import { usePriceNavigation } from './usePriceNavigation'
 import './Prices.css'
 
-type PublicPrices = { mode: 'procedure'; slug: string } | { mode?: 'page' | 'catalogue'; slug?: never }
+type PublicPrices = { mode: 'procedure'; slug: string; treatment?: boolean } | { mode?: 'page' | 'catalogue'; slug?: never }
 type PricesProps = PublicPrices | { mode: 'bonus'; offers: BonusOffer[] }
 type Mode = NonNullable<PricesProps['mode']>
 
@@ -50,7 +50,8 @@ export function Prices(props: PricesProps) {
   return <PriceSection key={props.slug} {...props} />
 }
 
-function PriceSection({ mode = 'page', slug }: PublicPrices) {
+function PriceSection(props: PublicPrices) {
+  const { mode = 'page', slug } = props
   const [list, setList] = useState<PriceList>()
   const [error, setError] = useState(false)
   const [attempt, setAttempt] = useState(0)
@@ -70,7 +71,9 @@ function PriceSection({ mode = 'page', slug }: PublicPrices) {
   const initial = individual && list?.categories.some(c => c.id === visit.category) ? visit.category : ''
   if (individual && list?.items.length === 0) return null
   return <section tabIndex={individual ? -1 : undefined} id={individual && (list || error) ? 'prices' : undefined} className={mode === 'page' ? 'general-prices' : 'service-prices'} aria-label="Цены">
-    {mode === 'procedure' && <SectionMarquee title="Цены" subtitle="Прайс" centered />}
+    {props.mode === 'procedure' && (props.treatment
+      ? <SectionMarquee title="Услуги" subtitle="Другие" centered />
+      : <SectionMarquee title="Цены" subtitle="Прайс" centered />)}
     {mode === 'page' && <PageHeading title="Цены" subtitle="Инфо" />}
     <div className={mode === 'page' ? 'interior-content' : 'catalogue-content'}>
       {error && <CatalogueMessage>Не удалось загрузить прайс.{' '}

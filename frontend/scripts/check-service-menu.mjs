@@ -92,6 +92,15 @@ async function navigation(width) {
   await p.goto(base + '/services')
   await open(p)
   assert.equal(await p.locator('[data-service-link]:visible').count(), menu.length)
+  for (const slug of ['injections', 'pdrn']) {
+    assert.equal(await p.locator('a[data-service-link][href="/services/' + slug + '"]:visible').count(), 1)
+  }
+  assert.equal(menu.flatMap(s => s.menuCategories).filter(c => /pdrn|пдрн/i.test(c.title)).length, 0)
+  for (const title of ['Контурная пластика', 'Массаж лица', 'Коррекция фигуры']) {
+    assert.equal(menu.filter(s => s.title === title).length, 1, title)
+    assert.equal(menu.flatMap(s => s.menuCategories).filter(c => c.title === title).length, 0, title)
+    assert.equal(await p.locator('#desktop-services, #mobile-services').getByRole('link', { name: title, exact: true }).count(), 1, title)
+  }
   await p.keyboard.press('Escape')
   await p.locator('.header-services-panel, dialog.header-mobile').waitFor({ state: 'hidden' })
   if (width >= 1200) {
@@ -100,6 +109,10 @@ async function navigation(width) {
     await p.mouse.click(10, 500)
     await p.locator('.header-services-panel').waitFor({ state: 'hidden' })
     await p.locator('.header-services > a').press('ArrowDown')
+    const firstBranch = menu.findIndex(s => s.menuCategories.length > 0)
+    assert(firstBranch >= 0)
+    for (let i = 0; i < firstBranch; i++) await p.keyboard.press('ArrowDown')
+    await p.locator(`.header-directions a[href="/services/${menu[firstBranch].slug}"]:focus`).waitFor()
     await p.keyboard.press('ArrowRight')
     await p.locator('.header-categories a:focus').waitFor()
     await p.keyboard.press('ArrowLeft')
@@ -131,7 +144,9 @@ async function navigation(width) {
   await choose(p, spa)
   await p.waitForURL(base + '/services/spa')
   await p.waitForFunction(() => scrollY === 0)
-  await choose(p, aesthetics, 3)
+  const cleaning = aesthetics.menuCategories.findIndex(c => c.title === 'Чистка лица')
+  assert(cleaning >= 0)
+  await choose(p, aesthetics, cleaning)
   const { items, categories } = await api('services/aesthetics/prices')
   const index = aesthetics.menuCategories.findIndex(c => c.title === 'Эпигенетика')
   const child = aesthetics.menuCategories[index]
@@ -146,11 +161,19 @@ async function navigation(width) {
   await p.getByLabel('Найти услугу в прайсе').fill('маски')
   await choose(p, aesthetics, index)
   await p.goBack()
-  await selected(p, aesthetics.menuCategories[3].title)
+  await selected(p, aesthetics.menuCategories[cleaning].title)
   await p.goForward()
   await subsection(p, root.title, child.title)
   await p.goto(base + path(spa, 0).replace('/spa?', '/aesthetics?'))
   await selected(p, 'Все')
+  for (const slug of ['injections', 'pdrn']) {
+    const service = menu.find(s => s.slug === slug)
+    await choose(p, service)
+    await p.waitForURL(base + '/services/' + slug)
+    await p.locator('#prices .price-row').first().waitFor()
+    assert.equal(await p.locator('.treatment-copy > div > h2, .procedure-mobile .consultation-text > h2').textContent(),
+      service.cardTitle || service.title)
+  }
   await p.close()
   console.log('Navigation, delayed response, history, stale URL, repeat', width)
 }
