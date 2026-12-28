@@ -211,6 +211,8 @@
 }
 
 @media (width < 960px) {
+  .hero-header-fade { height: calc(100% * 172 / 64); }
+
   .home-header {
     --header-inset: var(--spacing-figma-x0);
     margin-inline: auto;
