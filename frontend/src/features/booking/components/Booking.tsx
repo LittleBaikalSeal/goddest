@@ -2,6 +2,7 @@ import max from '../assets/max.svg'
 import telegram from '../assets/telegram.svg'
 import whatsapp from '../assets/whatsapp.svg'
 import { ContactForm } from './ContactForm'
+import { BlurLayers } from '../../../shared/ui/BlurLayers'
 import { SectionMarquee } from '../../../shared/ui/SectionMarquee'
 import { useContacts } from '../../contacts'
 import bookingWoman from '../assets/booking-woman.png'
@@ -44,7 +45,7 @@ export function Booking({ decorated = false }: { decorated?: boolean }) {
           <div className="booking-art" aria-hidden="true">
             <img src={bookingWoman} width="1674" height="940" alt="" className="booking-woman" loading="lazy" />
             <span className="booking-pattern" />
-            <span className="booking-shade" />
+            <span className="booking-shade"><BlurLayers smooth /></span>
           </div>
         )}
         <div className="booking-intro">

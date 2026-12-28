@@ -49,6 +49,14 @@
 .booking-result { font: 400 16em/1.5 Geologica,sans-serif; }
 
 .booking-panel[data-decorated="true"] { overflow: hidden; }
+.booking-panel[data-decorated="true"] .booking-contacts {
+  flex: 1;
+  justify-content: flex-end;
+}
+.booking-panel[data-decorated="true"] .booking-channels { margin-bottom: auto; }
+.booking-panel[data-decorated="true"] .booking-channels a { backdrop-filter: blur(16px); }
+.booking-panel[data-decorated="true"] .booking-address-prefix { display: none; }
+.booking-shade { display: none; }
 .booking-art { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
 /* Figma exports progressive blur on green. Keep only the light pattern over the photo. */
 .booking-art::after {
@@ -81,7 +89,7 @@
 }
 .booking-panel[data-decorated="true"] .booking-clinic {
   position: relative;
-  /* I5062:52254;5094:82383 — GLASS 16, translucent white, no stroke. */
+  /* The address pills use GLASS 16 on both layouts. */
   background: rgb(255 255 255 / 10%);
   backdrop-filter: blur(16px);
   box-shadow: inset 1px 1px 2px #ffffffaf, inset -1px -1px 2px #ffffff70;
@@ -179,19 +187,19 @@
       width: 691.6px;
       height: 386.14px;
       left: calc(50% - 484.8px);
-      top: calc(124px + var(--portrait-offset));
+      top: calc(170.92px + var(--portrait-offset));
       rotate: 29.97deg;
     }
     .booking-woman {
       width: 774.53px;
       height: auto;
       left: calc(50% - 368.37px);
-      top: calc(84px + var(--portrait-offset));
+      top: calc(138px + var(--portrait-offset));
       transform: none;
       clip-path: inset(0 0 7.8%);
     }
     .booking-art::after {
-      inset: calc(236.54px + var(--portrait-offset)) auto auto calc(50% - 497.66px);
+      inset: calc(290.54px + var(--portrait-offset)) auto auto calc(50% - 497.66px);
       width: 995.52px;
       height: 555.83px;
       rotate: -10.82deg;
@@ -200,19 +208,26 @@
       mask: none;
     }
     .booking-shade {
+      display: block;
       position: absolute;
       inset: auto 0 0;
-      height: 135px;
+      height: 251px;
       border-radius: 0 0 40px 40px;
       z-index: 1;
-      background: linear-gradient(transparent 9.8%, #0006 92.37%);
-      backdrop-filter: blur(16px);
-      mask-image: linear-gradient(transparent, black 80%);
+    }
+    /* Mirrored progressive blur in 5002:52850, clear over the first eighth. */
+    .booking-shade .progressive-blur-layer { top: 12.5%; }
+    .booking-shade::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      opacity: .95;
+      background: linear-gradient(transparent 9.795%, var(--color-primary-brand) 92.368%);
     }
     .booking-intro {
       width: 100%;
-      min-height: 620px;
-      gap: 226px;
+      min-height: 636px;
+      gap: var(--spacing-figma-m);
       padding: var(--spacing-figma-xl);
       text-align: center;
     }
@@ -255,6 +270,13 @@
     .booking-channels a { padding: 2px; }
     .booking-channels img { width: 40px; height: 40px; }
     .booking-channels img[data-channel="WhatsApp"] { padding: 9px; }
+    &[data-decorated="true"] .booking-channels {
+      gap: var(--spacing-figma-m);
+      a { padding: 2.533px; background: rgb(0 0 0 / 10%); backdrop-filter: blur(10.133px); }
+      img { width: 40.533px; height: 40.533px; }
+      /* Keep the portrait clear when a clinic has additional phone numbers. */
+      & + .booking-clinic { margin-top: 230px; }
+    }
     .booking-clinic { width: 100%; padding-right: var(--spacing-figma-l); }
     .booking-map-badge { width: 36px; height: 36px; margin: 0; }
     .booking-clinic-copy { gap: 0; }
