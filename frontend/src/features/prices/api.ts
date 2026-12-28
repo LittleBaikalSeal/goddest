@@ -12,7 +12,6 @@ function isItem(value: unknown): value is PriceItem {
     && typeof value.description === 'string' && typeof value.medicalCode === 'string'
     && (value.durationMin === null || Number.isInteger(value.durationMin))
     && (value.image === null || isMediaUrl(value.image))
-    && (value.serviceImage == null || isMediaUrl(value.serviceImage))
     && typeof value.isNew === 'boolean' && Number.isInteger(value.position)
     && isText(value.priceKind) && ['fixed','from','range','alternatives','unspecified'].includes(value.priceKind)
     && Array.isArray(value.options) && value.options.every(option => isRecord(option)

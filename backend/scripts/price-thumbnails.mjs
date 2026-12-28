@@ -32,9 +32,9 @@ const digest = data => createHash('sha256').update(data).digest()
 async function missing(db) {
   const { items, categories } = await readPrices(db, false)
   const ids = new Set()
-  for (const url of [...items.flatMap(i => [i.image, i.serviceImage]), ...categories.map(c => c.image)]) {
+  for (const { image: url } of [...items, ...categories]) {
     if (!url || url.endsWith('/thumb/1.webp')) continue
-    const match = /^\/api\/v1\/media\/(?:services|prices|price-categories)\/[a-f0-9-]{36}\/([a-f0-9-]{36})\/image\/1\.webp$/.exec(url)
+    const match = /^\/api\/v1\/media\/(?:prices|price-categories)\/[a-f0-9-]{36}\/([a-f0-9-]{36})\/image\/1\.webp$/.exec(url)
     assert.ok(match, 'Unexpected price image URL')
     ids.add(match[1])
   }

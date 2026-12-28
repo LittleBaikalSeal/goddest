@@ -312,7 +312,7 @@ test('7.1: menu uses explicit populated branches, independent positions and per-
   for (const entity of [leaf, child, root, empty]) await remove(categories, entity)
 })
 
-test('7.1: category photos, publication, service cardinality, ownership and retained media', async () => {
+test('7.1: category photos, publication, service links, ownership and retained media', async () => {
   const imageId = await upload('price')
   const category = { ...group(), imageId }
   assert.equal((await request(categories, 'POST', category, null, 2)).status, 422)
@@ -338,25 +338,22 @@ test('7.1: category photos, publication, service cardinality, ownership and reta
   let first = await publish('services', input)
   const card = thumb('services', first, cardImageId)
   const local = async () => (await publicData(service(first) + '/prices')).items[0]
-  assert.equal((await local()).serviceImage, card)
   assert.equal((await local()).image, null)
-  assert.equal((await edit(row(items, item))).serviceImage, card)
+  assert.deepEqual((await edit(row(items, item))).serviceIds, [first.id])
   await statusCode(origin + card, 200)
   const own = await upload('price')
   item = await edit(row(items, item), 'PUT', { ...price, imageId: own }, item)
   assert.equal((await local()).image, thumb('prices', item, own))
-  assert.equal((await local()).serviceImage, card)
+  assert.equal(await categoryImage(), source)
   item = await edit(row(items, item), 'PUT', price, item)
   assert.equal((await local()).image, null)
-  assert.equal((await local()).serviceImage, card)
+  assert.equal(await categoryImage(), source)
   let other = await publish('services', { ...page(area.id, selection), priceItemIds: [], heroImageId: cardImageId })
-  assert.equal((await local()).serviceImage, null)
-  assert.equal((await edit(row(items, item))).serviceImage, null)
   await statusCode(origin + thumb('services', other, cardImageId), 404)
   other = await status('services', other, 'hidden')
-  assert.equal((await local()).serviceImage, card)
+  assert.deepEqual(new Set((await edit(row(items, item))).serviceIds), new Set([first.id, other.id]))
   first = await edit(row('services', first), 'PUT', { ...input, heroImageId: cardImageId, cardImageId: null }, first)
-  assert.equal((await local()).serviceImage, null)
+  assert.equal((await local()).image, null)
   await statusCode(origin + card, 404)
   const update = (patch, ref = root) => edit(row(categories, root), 'PUT', {
     title: root.title, position: 1, parentId: null, ...patch,

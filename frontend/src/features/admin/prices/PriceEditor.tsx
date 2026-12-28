@@ -131,8 +131,15 @@ export function PriceEditor({ prices, services, editing, registerBack, goHome }:
               <PricePhoto image={src}
                 placements={placements} categories={photoCategories.rows} showSource />
             </div>
-            {!src && <small className="admin-muted">Если фото позиции нет, используется фото категории.</small>}
+            <small className="admin-muted">
+              Здесь показан вариант без фильтра. Если своего фото нет, сайт ищет снимок в категории и выше, до основного раздела.
+              В разных разделах фото может отличаться. Если снимков нет, позиция показывается без фото.
+            </small>
           </section>} />
+        {category && <small className="admin-muted">
+          Общее фото для позиций без своего снимка. В подразделах сначала используется их собственное фото.
+          Если убрать это фото, сайт проверит разделы выше.
+        </small>}
         {photoCategories.error && <p role="alert">{photoCategories.error}</p>}
         {category ? <label className="work-field">Основная категория
           <select name="parentId" defaultValue={saved && 'parentId' in saved ? saved.parentId ?? '' : ''}>

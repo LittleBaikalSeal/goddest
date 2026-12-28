@@ -17,7 +17,6 @@ export type PriceOption = {
 }
 
 export type PriceItem = {
-  serviceImage?: string | null
   id: string
   title: string
   description: string

@@ -1,5 +1,4 @@
 import type { PoolClient } from 'pg'
-import { visibleServiceCategories } from '../catalogue/visibility.js'
 import { priceIndex, type PriceCategory, type Rate, type Selection } from './selection.js'
 
 export const visiblePriceCategories = `price_tree AS (
@@ -41,17 +40,14 @@ type Item = Rate & {
   status?: string
   revision?: string
   serviceIds?: string[]
-  serviceImage?: string | null
 }
 
-// Older uploads have only the processed image. Never serve originals or
-// choose a hero image when a service card is missing.
-function thumbnail(owner: 'services' | 'prices' | 'price-categories') {
-  const ref = { services: 's.card_image_id', prices: 'i.image_id', 'price-categories': 'c.image_id' }[owner]
-  const alias = ref.split('.')[0]
+// Older uploads have only the processed image. Never serve originals.
+function thumbnail(owner: 'prices' | 'price-categories') {
+  const alias = owner === 'prices' ? 'i' : 'c'
   return `(SELECT '/api/v1/media/${owner}/'||${alias}.id||'/'||a.id||'/'||v.profile||'/1.webp'
     FROM media_assets a JOIN media_variants v ON a.id=v.asset_id
-    WHERE a.id=${ref} AND a.state='ready' AND a.kind='image'
+    WHERE a.id=${alias}.image_id AND a.state='ready' AND a.kind='image'
       AND v.profile IN ('image','thumb') AND v.recipe=1 AND v.mime='image/webp'
     ORDER BY (v.profile='thumb') DESC LIMIT 1)`
 }
@@ -109,25 +105,15 @@ export async function readPrices(db: PoolClient, admin: boolean, selection?: Sel
      ORDER BY i.position,i.id`, [groups.map(g => g.id)],
   )
   const index = priceIndex(groups, rows)
-  const output = admin ? { categories: index.categories, items: rows } : index.list(selection)
-  // Evaluate service ambiguity across the entire public catalogue, even on a
-  // single service page. Multiple links from one service count just once.
-  const visible = admin ? priceIndex(groups.filter(c => c.status === 'published'), rows) : index
-  const services = await db.query<Selection & { id: string; published: boolean; card: string | null }>(
-    `WITH RECURSIVE ${visibleServiceCategories}
-     SELECT s.id,${serviceSelectionFields},${thumbnail('services')} AS card,
-       (s.status='published' AND s.category_id IN (SELECT id FROM categories)) AS published
-     FROM services s ORDER BY s.position,s.id`,
+  if (!admin) return index.list(selection)
+
+  const services = await db.query<Selection & { id: string }>(
+    `SELECT s.id,${serviceSelectionFields} FROM services s ORDER BY s.position,s.id`,
   )
-  const cards = new Map<string, string | null>()
   const uses = new Map<string, string[]>()
   for (const service of services.rows) {
-    if (service.published) {
-      for (const { id } of visible.select(service)) cards.set(id, cards.has(id) ? null : service.card)
-    }
     // Include draft or hidden dependencies, even direct links to unplaced
     // drafts, so editors can resolve a deletion conflict before publication.
-    if (!admin) continue
     const ids = new Set(service.priceItemIds)
     for (const item of index.select(service)) ids.add(item.id)
     for (const id of ids) {
@@ -136,9 +122,6 @@ export async function readPrices(db: PoolClient, admin: boolean, selection?: Sel
       uses.set(id, links)
     }
   }
-  for (const row of output.items) {
-    row.serviceImage = cards.get(row.id) ?? null
-    if (admin) row.serviceIds = uses.get(row.id) ?? []
-  }
-  return output
+  for (const row of rows) row.serviceIds = uses.get(row.id) ?? []
+  return { categories: index.categories, items: rows }
 }

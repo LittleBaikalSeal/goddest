@@ -167,7 +167,7 @@ export function ServiceEditor({
                 <div>
                   <small className="admin-muted">
                     JPG, PNG или WebP до 15 МБ. Без фото первый блок услуги содержит только текст.
-                    Для главной нужна фотография карточки.
+                    Для главной нужна фотография карточки. Фото для строк прайса выбирайте в самой позиции или в категории прайса.
                   </small>
                   <Photo
                     placement={{ kind: 'procedure' }}

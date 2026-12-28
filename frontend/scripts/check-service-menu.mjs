@@ -224,15 +224,17 @@ async function matrix(width) {
 async function photos() {
   const p = await tab(390)
   const { items } = await api('prices')
-  const good = items.find(i => i.serviceImage).serviceImage
-  const categories = ['parent', 'child', 'other'].map((id, position) => ({
-    id, position, title: id, parentId: id === 'child' ? 'parent' : null,
-    image: id === 'child' ? null : good + '?' + id,
+  const good = '/price-photo.webp'
+  await p.route('**/price-photo.webp*', route => route.fulfill({
+    path: new URL('../src/features/prices/assets/consultation-thumb.webp', import.meta.url).pathname,
   }))
-  const rows = ['own', 'service', 'ancestor', 'broken'].map((id, position) => ({
+  const categories = ['parent', 'child', 'leaf', 'sibling', 'other'].map((id, position) => ({
+    id, position, title: id, parentId: ({ child: 'parent', leaf: 'child', sibling: 'parent' })[id] ?? null,
+    image: ['child', 'leaf'].includes(id) ? null : good + '?' + id,
+  }))
+  const rows = ['own', 'category', 'ancestor', 'broken'].map((id, position) => ({
     ...items[0], id, title: 'Item ' + id, position, image: id === 'own' ? good : id === 'broken' ? '/missing.webp' : null,
-    serviceImage: position <= 1 ? good + '?service' : null,
-    placements: ['other', 'child'].map(categoryId => ({ categoryId, position })),
+    placements: (id === 'category' ? ['sibling'] : ['other', 'sibling', 'leaf']).map(categoryId => ({ categoryId, position })),
   }))
   let attempts = 0
   await p.route('**/missing.webp', route => { attempts++; return route.abort() })
@@ -249,28 +251,41 @@ async function photos() {
     assert.equal(p.url(), base + '/prices')
   }
   await check('own', good)
-  await check('service', good + '?parent')
+  await check('category', good + '?sibling')
   await check('ancestor', good + '?parent')
   await check('broken', good + '?parent')
-  await p.getByLabel('Найти услугу в прайсе').fill('Item')
+  const search = p.getByLabel('Найти услугу в прайсе')
+  await search.fill('sibling')
+  await check('ancestor', good + '?sibling')
+  await search.fill('other')
+  await check('ancestor', good + '?other')
+  await search.fill('Item')
   await check('broken', good + '?parent')
   await p.getByRole('button', { name: 'other', exact: true }).click()
   await check('ancestor', good + '?other')
+  await check('own', good)
   assert.equal(attempts, 1)
   const failed = []
   await p.route('**/failed-*.webp', route => {
     failed.push(new URL(route.request().url()).pathname)
     return route.abort()
   })
-  const broken = { ...rows[0], image: '/failed-own.webp', serviceImage: '/failed-service.webp' }
-  categories[0].image = '/failed-parent.webp'
+  const broken = { ...rows[0], image: '/failed-own.webp' }
+  categories.find(c => c.id === 'parent').image = '/failed-parent.webp'
+  categories.find(c => c.id === 'sibling').image = '/failed-sibling.webp'
   await p.route('**/api/v1/prices', route => route.fulfill({ json: { categories, items: [broken] } }))
   await p.reload()
   const last = p.locator('[data-price-id]')
   await last.scrollIntoViewIfNeeded()
   await last.locator('.price-table-label:first-child').waitFor()
   assert.equal(await last.locator('img').count(), 0)
-  assert.deepEqual(failed, ['/failed-own.webp', '/failed-parent.webp'])
+  assert.deepEqual(failed, ['/failed-own.webp', '/failed-parent.webp', '/failed-sibling.webp'])
+  await search.fill('leaf')
+  await last.locator('.price-table-label:first-child').waitFor()
+  assert.equal(await last.locator('img').count(), 0)
+  await search.fill('Item')
+  await check('own', good + '?other')
+  assert.equal(failed.length, 3)
   await p.close()
   console.log('Photo selection, branch context, failure cache')
 }
