@@ -117,13 +117,13 @@ function PriceTable({ mode, rows, categories = [], category, start = -1 }: {
   const currentPage = Math.min(page ?? 1 + Math.floor(Math.max(0, start) / pageSize), pageCount)
   const visible = catalogue ? rows.slice((currentPage - 1) * pageSize, currentPage * pageSize) : rows
 
-  // Reserve the complete grid only when navigating between pages.
-  const slots = catalogue && (pageCount > 1 || mode === 'bonus') ? pageSize : visible.length
+  // Only the catalogue and bonus carousels reserve space for missing rows.
+  const slots = (mode === 'catalogue' && pageCount > 1) || mode === 'bonus' ? pageSize : visible.length
 
   const columnSize = mobileCatalogue ? slots : Math.ceil(slots / 2)
   if (!rows.length) return <CatalogueMessage>Услуги не найдены.</CatalogueMessage>
   return <>
-    <ul className="price-table" style={{
+    <ul className="price-table" data-mode={mode} style={{
       '--price-rows': columnSize,
     } as CSSProperties}>
       {visible.map((row, index) => {

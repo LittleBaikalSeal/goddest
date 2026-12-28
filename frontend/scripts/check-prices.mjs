@@ -29,6 +29,10 @@ assert.equal(service('hair-removal').amount, 60000)
 assert.equal(service('hair-removal').priceFrom, true)
 const fillers = await individual('injections')
 assert.equal(fillers.length, 194)
+const pdrn = await individual('pdrn')
+assert.equal(pdrn.length, 12)
+assert.equal(new Set(ids(pdrn)).size, pdrn.length)
+assert(pdrn.every(item => prices.has(item.id) && ids(fillers).includes(item.id)))
 assert(fillers.some(item => item.priceKind === 'alternatives'))
 const acne = await individual('acne')
 assert(acne.length === 35 && new Set(ids(acne)).size === acne.length)
@@ -92,6 +96,54 @@ async function inspectTable() {
   return ids(data)
 }
 
+async function serviceFilters(width) {
+  await size(width)
+  const filters = page.locator('#prices [aria-label="Категории услуг"] button')
+  const active = () => filters.evaluateAll(nodes => nodes.filter(b => b.ariaPressed === 'true').map(b => b.textContent))
+  const path = 'services/pdrn/prices'
+  const { categories } = await get(path)
+  const [root] = categories.filter(c => !c.parentId)
+  await open('/services/pdrn')
+  const initial = await inspectTable()
+  assert.deepEqual(await filters.allTextContents(), [root.title])
+  assert.deepEqual(await active(), [root.title])
+  await filters.click()
+  assert.deepEqual(await inspectTable(), initial)
+  await query.fill(pdrn[0].title)
+  assert.deepEqual(await active(), [root.title])
+  await query.fill('')
+  assert.deepEqual(await active(), [root.title])
+  assert.deepEqual(await inspectTable(), initial)
+
+  // Change only the data on the same route. A child is not another filter.
+  const other = { ...root, id: 'other', title: 'Вторая категория' }
+  const child = { ...root, id: 'child', parentId: root.id, title: 'Подраздел' }
+  const items = [child, other].map((c, i) => ({
+    ...pdrn[i], title: 'Тест', medicalCode: '', description: '', durationMin: null, image: null,
+    placements: [{ categoryId: c.id, position: 0 }],
+  }))
+  const pattern = '**/api/v1/' + path
+  await page.route(pattern, route => route.fulfill({ json: { categories: [root, child, other], items } }))
+  await open('/services/pdrn')
+  assert.deepEqual(await inspectTable(), ids(items))
+  assert.deepEqual(await filters.allTextContents(), ['Все', root.title, other.title])
+  assert.deepEqual(await active(), ['Все'])
+  if (width >= 1280) {
+    const aligned = await table.locator('.price-row').evaluateAll(nodes => nodes.every(node => {
+      const row = node.getBoundingClientRect()
+      const children = [...node.querySelectorAll('.price-table-label, .price-table-value, a')].map(e => e.getBoundingClientRect())
+      return Math.abs(row.height - Math.max(...children.map(r => r.height))) < 1 &&
+        children.every(r => Math.abs(r.top + r.height / 2 - row.top - row.height / 2) < 1)
+    }))
+    assert(aligned, 'Compact rows should fit their content and share a vertical centre')
+  }
+  await filters.last().click()
+  assert.deepEqual(await inspectTable(), [items[1].id])
+  await filters.first().click()
+  assert.deepEqual(await inspectTable(), ids(items))
+  await page.unroute(pattern)
+}
+
 async function matrix(width) {
   await size(width)
   await open('/services/spa')
@@ -112,6 +164,8 @@ async function matrix(width) {
   await open('/services/hair-removal')
   assert.match(await cost.innerText(), /от\s+600\s*₽/i)
   await inspectTable()
+  assert.equal(await page.locator('#prices [role=group] button').count(), 1)
+  assert.equal(await page.locator('#prices [role=group] button').getAttribute('aria-pressed'), 'true')
   const choose = pattern => page.getByRole('button', { name: pattern }).first().click()
   await choose(/Лазерная эпиляция/i)
   assert.equal(await page.locator('#prices [role=group]').count(), 1)
@@ -270,6 +324,7 @@ async function allRoutes() {
   }
 }
 try {
+  for (const width of [390, 768, 1920]) await serviceFilters(width)
   for (const width of [1440, 390]) await groups(width)
   for (const width of widths) await matrix(width)
   await page.route('**/api/v1/prices', route => route.fulfill({ status: 503 }))

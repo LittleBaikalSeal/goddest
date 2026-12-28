@@ -7,7 +7,8 @@
   gap: var(--spacing-figma-xl) clamp(24px, 2.5vw, 48px);
   margin-top: 0;
 }
-.price-table li { min-width: 0; align-self: end; }
+.price-table li { min-width: 0; align-self: center; }
+.price-table:is([data-mode="catalogue"], [data-mode="bonus"]) li { align-self: end; }
 .price-table .price-row { display: flex; align-items: center; gap: clamp(8px, .8333vw, 16px); min-width: 0; }
 .price-table .price-row > img { flex: none; height: auto; width: clamp(44px, 4.688vw, 90px); aspect-ratio: 1; object-fit: cover; border-radius: 50%; }
 .price-table-label { min-width: 0; flex: 1; overflow-wrap: anywhere; }
@@ -39,14 +40,15 @@
 }
 
 @media (min-width: 1060px) {
-  .price-table .price-row { min-height: min(6.510417vw, 125px); }
+  .price-table:is([data-mode="catalogue"], [data-mode="bonus"]) .price-row,
+  .price-table .price-row:has(> img) { min-height: min(6.510417vw, 125px); }
 }
 
 .price-table { text-transform: uppercase; }
 .service-prices .price-table-label { display: grid; gap: var(--spacing-figma-s); }
 .service-prices .price-table-value { margin-left: auto; }
 @media (min-width: 1051px) {
-  .service-prices .price-table-label { max-width: 18.125vw; }
+  .service-prices .price-table:not([data-mode="procedure"]) .price-table-label { max-width: 18.125vw; }
   .service-prices .price-table .price-row { gap: min(.8333vw, 16px); }
 }
 .service-prices .catalogue-toolbar > [role="group"] { justify-content: safe center; }
@@ -70,8 +72,11 @@
   .service-prices .price-table {
     margin: 0 var(--catalogue-inset);
     grid-auto-flow: column;
-    grid-template-rows: repeat(var(--price-rows), minmax(min(6.510417vw, 125px), auto));
+    grid-template-rows: repeat(var(--price-rows), auto);
     grid-auto-columns: minmax(0, 1fr);
+  }
+  .service-prices .price-table:not([data-mode="procedure"]) {
+    grid-template-rows: repeat(var(--price-rows), minmax(min(6.510417vw, 125px), auto));
   }
   .service-prices .price-table:empty { display: none; }
   .service-prices .price-table .price-row > img { width: min(4.635417vw, 89px); }
@@ -114,7 +119,7 @@
       gap: var(--spacing-figma-4xl);
       margin: 0;
     }
-    .price-table:has(+ .pagination) { grid-template-rows: repeat(var(--price-rows), minmax(78px, auto)); }
+    .price-table:not([data-mode="procedure"]):has(+ .pagination) { grid-template-rows: repeat(var(--price-rows), minmax(78px, auto)); }
     .price-table .price-row {
       display: grid;
       position: relative;

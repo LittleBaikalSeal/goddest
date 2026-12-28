@@ -15,8 +15,10 @@ export function PriceFilters({ categories, category, query, showAll, onQuery, on
   const roots = categories.filter(c => !c.parentId)
   const names = new Map(roots.map(item => [item.id, item.title]))
   const ids = [...names.keys()]
+  const single = ids.length === 1
   return <CatalogueToolbar label="Найти услугу в прайсе" query={query} onChange={onQuery}>
-    <CategoryFilters label="Категории услуг" categories={showAll ? ['', ...ids] : ids}
-      getLabel={id => names.get(id) ?? 'Все'} active={category} onChange={onCategory} />
+    <CategoryFilters label="Категории услуг" categories={showAll && ids.length > 1 ? ['', ...ids] : ids}
+      getLabel={id => names.get(id) ?? 'Все'} active={single ? ids[0] : category}
+      onChange={id => onCategory(single ? category : id)} />
   </CatalogueToolbar>
 }
