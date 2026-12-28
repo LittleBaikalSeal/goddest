@@ -32,6 +32,7 @@
   isolation: isolate;
   overflow: hidden;
   border-radius: 4% / 7.3%;
+  backface-visibility: hidden;
   pointer-events: none;
 }
 .bonus-gradient {
@@ -42,7 +43,7 @@
   height: 100%;
   border-radius: inherit;
 }
-.bonus-metal::after {
+.bonus-metal::before {
   content: '';
   position: absolute;
   inset: 0;
@@ -52,16 +53,7 @@
 .bonus-face {
   /* Keep each inscription just outside its side of the animated metal. */
   transform: translateZ(.1px);
-  backface-visibility: hidden;
   container-type: inline-size;
-}
-.bonus-face::before {
-  content: '';
-  position: absolute;
-  inset: 75.9% 0 0;
-  background: var(--color-primary-white);
-  mask: url('./assets/card-wordmark.svg') top / 100% auto no-repeat;
-  opacity: .95;
 }
 .bonus-name {
   position: absolute;
@@ -71,28 +63,73 @@
   text-transform: uppercase;
   white-space: nowrap;
 }
-.bonus-back { transform: rotateY(180deg) translateZ(.1px); }
+.bonus-back {
+  transform: rotateY(180deg) translateZ(.1px);
+  color: var(--color-primary-dark);
+}
+.bonus-back .bonus-gradient {
+  /* The Figma layer blur of 71.395 corresponds to a CSS sigma of 35.697 at 765.846px. */
+  filter: blur(4.661cqw) contrast(1.15) brightness(.98);
+}
+.bonus-back::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: #585858cc;
+  mix-blend-mode: soft-light;
+}
+.bonus-card:nth-child(2) .bonus-back::before { background-color: #ffb700cc; }
+.bonus-card:nth-child(3) .bonus-back::before { background-color: #60f; }
+.bonus-wood {
+  position: absolute;
+  inset: 0;
+  background: url('./assets/moss.webp') 46% 34% / 251% auto no-repeat;
+}
+.bonus-back .bonus-wood {
+  inset: 42.48% 0 0;
+  background: url('./assets/back-moss.webp') center / 100% 100% no-repeat;
+}
+.bonus-wordmark {
+  position: absolute;
+  inset: 75.895% -.02% 0 -.13%;
+  background: url('./assets/card-wordmark.svg') top / 100% auto no-repeat;
+  mix-blend-mode: plus-lighter;
+}
+.bonus-back::after {
+  content: '';
+  position: absolute;
+  inset: 7.16% auto auto 4.8%;
+  width: 6.985%;
+  aspect-ratio: 53.492 / 61;
+  background: url('./assets/back-letter.svg') center / contain no-repeat;
+  mix-blend-mode: overlay;
+}
 .bonus-terms {
   position: absolute;
-  left: 6.5%;
-  top: 12%;
-  display: grid;
-  justify-items: start;
-  gap: 3cqw;
-  max-width: 82%;
-  font: var(--font-weight-figma-regular) 4.65cqw/1.2 var(--font-figma-header), sans-serif;
-  letter-spacing: -.035em;
-  text-align: left;
+  top: 7.16%;
+  right: 5.3%;
+  width: 72%;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2.377cqw;
+  text-align: right;
   text-transform: uppercase;
-  color: #201c1a;
+  overflow-wrap: anywhere;
 }
-.bonus-terms > span:last-child { max-width: 14em; text-wrap: balance; }
+.bonus-condition {
+  padding-top: .18cqw;
+  font: var(--font-weight-figma-regular) 5.223cqw/1.25 var(--font-figma-header), sans-serif;
+  mix-blend-mode: color-burn;
+}
 .bonus-cashback {
-  padding: .4em .8em;
-  border: 1px solid currentColor;
+  display: flex;
+  align-items: center;
+  min-height: 5.642cqw;
+  padding-inline: 2.113cqw 2.377cqw;
+  box-shadow: inset 0 0 0 max(1px, .132cqw);
   border-radius: var(--radius-figma-max);
-  font: var(--font-weight-figma-medium) max(10px, 3cqw)/1.25 var(--font-figma-base), sans-serif;
-  letter-spacing: normal;
+  font: var(--font-weight-figma-regular) max(10px, 2.113cqw)/1.5 var(--font-figma-base), sans-serif;
 }
 @media (prefers-reduced-motion: reduce) {
   .bonus-flip { transition: none; }
@@ -222,18 +259,7 @@
   .bonus-referral p { opacity: calc(var(--figma-Opacity-secondary) * .4); }
 }
 
-.bonus-metal::before {
-  /* Tint the wood with the card's base metal, independently of the moving light. */
-  --card-wood: url('./assets/moss.webp') 46% 34% / 251% auto no-repeat;
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: var(--card-wood);
-  background-color: inherit;
-  background-blend-mode: multiply;
-  mask: var(--card-wood);
-}
-.bonus-face::after {
+.bonus-front::after {
   content: '';
   position: absolute;
   inset: 7% auto auto 4.8%;
@@ -242,7 +268,5 @@
   background: url('./assets/letter.svg') center / contain no-repeat;
   mix-blend-mode: overlay;
 }
-.bonus-back::after { left: auto; right: 5%; }
 .bonus-card:nth-child(2) .bonus-name { color: #983d09; }
 .bonus-card:nth-child(3) .bonus-name { color: #48238f; }
-.bonus-back .bonus-terms { max-width: 77%; padding: 2%; background: #ffffffc9; border-radius: .55em; }

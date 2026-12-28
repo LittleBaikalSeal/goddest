@@ -6,7 +6,7 @@ const indexOf = (value: number) => ((value % count) + count) % count
 const wrap = (distance: number) => indexOf(distance + count / 2) - count / 2
 const step = Math.PI / 16
 
-export function mountCarousel(scene: HTMLElement, content: Program['cards']) {
+export function mountCarousel(scene: HTMLElement, content: Program['cards'], onBackChange: (index: number | null) => void) {
   const cards = Array.from(scene.querySelectorAll<HTMLButtonElement>('.bonus-card'))
   const controller = new AbortController()
   const { signal } = controller
@@ -17,6 +17,7 @@ export function mountCarousel(scene: HTMLElement, content: Program['cards']) {
   let target = 1
   let zoom = 0
   let opened = false
+  let visibleBack: number | null = null
   let frame = 0
   let previousFrame = 0
   let wheelTimer: number | undefined
@@ -31,6 +32,13 @@ export function mountCarousel(scene: HTMLElement, content: Program['cards']) {
     const span = stepWidth()
     const radius = width * span / Math.sin(step)
     const selected = indexOf(Math.round(target))
+
+    // Keep the reverse side lit until the closing animation has finished.
+    const back = opened ? selected : zoom > 0 ? visibleBack : null
+    if (back !== visibleBack) {
+      visibleBack = back
+      onBackChange(back)
+    }
 
     cards.forEach((card, i) => {
       const d = wrap(i - position)

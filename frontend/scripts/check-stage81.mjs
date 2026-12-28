@@ -151,27 +151,34 @@ async function loyaltyLayers(width) {
   for (const index of [1, 2, 0]) {
     const card = cards.nth(index)
     await page.waitForFunction(el => el.style.zIndex === '100', await card.elementHandle())
-    const box = await card.boundingBox()
-    // Sample the opaque branch and bare metal away from text, using two extremes of the light field.
-    const sample = (x, y) => page.screenshot({ clip: {
-      x: Math.round(box.x + x * box.width) - 5, y: Math.round(box.y + y * box.height) - 5, width: 10, height: 10,
-    } })
-    const frame = async color => {
-      await card.locator('canvas').evaluate((canvas, color) => {
-        const ctx = canvas.getContext('2d')
-        ctx.fillStyle = color
-        ctx.fillRect(0, 0, canvas.width, canvas.height)
-      }, color)
-      return { wood: await sample(.5, .55), metal: await sample(.25, .12) }
-    }
-    const dark = await frame('black')
-    const light = await frame('white')
-    assert.ok(dark.wood.equals(light.wood), 'Light affected the wood')
-    assert.ok(!dark.metal.equals(light.metal), 'Light hidden on bare metal')
+    await checkCardLight(page, card, '.bonus-metal', .55)
+    await card.press('Enter')
+    await card.locator('.bonus-back canvas').waitFor()
+    await checkCardLight(page, card, '.bonus-back', .65)
     await card.press('ArrowRight')
   }
   console.log('Loyalty layers', width)
   await page.close()
+}
+
+async function checkCardLight(page, card, side, woodY) {
+  const box = await card.boundingBox()
+  // The two crops have different opaque areas. Avoid the text and transparent edges.
+  const sample = (x, y) => page.screenshot({ clip: {
+    x: Math.round(box.x + x * box.width) - 5, y: Math.round(box.y + y * box.height) - 5, width: 10, height: 10,
+  } })
+  const frame = async color => {
+    await card.locator(side + ' canvas').evaluate((canvas, color) => {
+      const ctx = canvas.getContext('2d')
+      ctx.fillStyle = color
+      ctx.fillRect(0, 0, canvas.width, canvas.height)
+    }, color)
+    return { wood: await sample(.5, woodY), metal: await sample(.25, .12) }
+  }
+  const dark = await frame('black')
+  const light = await frame('white')
+  assert.ok(dark.wood.equals(light.wood), side + ': light affected the wood')
+  assert.ok(!dark.metal.equals(light.metal), side + ': light hidden on bare metal')
 }
 
 async function checkStats(stage, person) {

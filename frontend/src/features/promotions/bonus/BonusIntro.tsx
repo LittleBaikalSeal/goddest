@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 import { useDesktop } from '../../../shared/hooks/useDesktop'
 import { GlassArrows } from '../../../shared/ui/glass/GlassArrowButton'
 import { CatalogueIntro } from '../../../shared/ui/PageHeading'
@@ -11,7 +11,7 @@ import chevron from '../../../shared/assets/chevron-up.svg'
 import type { Program } from '../../loyalty'
 import { PortraitFade } from '../../loyalty/site'
 import { Gradient } from './Gradient'
-import { metals } from './cards'
+import { backMetals, metals } from './cards'
 import { mountCarousel } from './carousel'
 import desktopReferral from './assets/referral.webp'
 import mobileReferral from './assets/referral-mobile.webp'
@@ -22,11 +22,12 @@ const originalReferral = '/2bcedca4-635d-4b12-84db-b9ef30bb22ea/image/1.webp'
 
 function CardCarousel({ cards }: Pick<Program, 'cards'>) {
   const desktop = useDesktop()
+  const [visibleBack, setVisibleBack] = useState<number | null>(null)
   const scene = useRef<HTMLDivElement>(null)
   const carousel = useRef<ReturnType<typeof mountCarousel> | null>(null)
   useLayoutEffect(() => {
     if (!scene.current) return
-    const instance = mountCarousel(scene.current, cards)
+    const instance = mountCarousel(scene.current, cards, setVisibleBack)
     carousel.current = instance
     return () => {
       instance.dispose()
@@ -39,14 +40,19 @@ function CardCarousel({ cards }: Pick<Program, 'cards'>) {
       <span className="bonus-flip">
         <span className="bonus-metal" style={{ backgroundColor: metals[index] }}>
           <Gradient className="bonus-gradient" metal={metals[index]} speed={1.75} phase={index * 2.1} />
+          <span className="bonus-wood" />
+          <span className="bonus-wordmark" />
         </span>
-        <span className="bonus-face">
+        <span className="bonus-face bonus-front">
           <span className="bonus-name">{card.name}</span>
         </span>
-        <span className="bonus-face bonus-back">
+        <span className="bonus-face bonus-back" style={{ backgroundColor: backMetals[index] }}>
+          {visibleBack === index && <Gradient className="bonus-gradient" metal={backMetals[index]} speed={1.75} phase={31.9} />}
+          <span className="bonus-wood" />
+          <span className="bonus-wordmark" />
           <span className="bonus-terms">
             <span className="bonus-cashback">Кэшбэк {card.cashback}</span>
-            <span>{card.condition}</span>
+            <span className="bonus-condition">{card.condition}</span>
           </span>
         </span>
       </span>
