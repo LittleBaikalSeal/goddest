@@ -6,7 +6,7 @@
 }
 
 .hero-art {
-  background: radial-gradient(ellipse 170% 100% at 50.86% 100%, #464d46 0%, #677167 50%, #899689 100%);
+  background: radial-gradient(ellipse 85.37% 85.37% at 50.86% 100%, #464d46, #677167, #899689);
 }
 
 .hero-wordmark {
@@ -46,11 +46,12 @@
 }
 
 .hero-glow--left {
-  left: -16.5vw;
-  top: 40.7%;
-  width: 29.38vw;
-  height: auto;
-  transform: rotate(45deg);
+  /* The exported SVG includes padding around the 564px vector. */
+  left: 12.4%;
+  top: 92.17%;
+  width: 43.235%;
+  transform: translate(-50%, -50%) rotate(45deg);
+  filter: blur(min(0.78125vw, 15px));
 }
 
 .hero-top-shade, .hero-bottom-shade { --blur-max: min(1.041667vw, 20px); }
@@ -65,18 +66,13 @@
 }
 
 .hero-lead {
-  gap: clamp(20px, 2.083333vw, 40px);
-  height: 100%;
-}
-
-.hero-lead-column {
-  width: min(524px, 27.291667vw);
+  width: min(588px, 30.625vw);
   height: 100%;
 }
 
 .hero-title {
   font-family: var(--font-figma-header), sans-serif;
-  font-size: clamp(36px, 3.333333vw, 64px);
+  font-size: min(3.333333vw, 64px);
   line-height: 1.125;
   letter-spacing: var(--tracking-figma-heder-h1);
 }
@@ -111,25 +107,24 @@
   }
 
   .hero-content { height: 440px; gap: 24px; }
-  .hero-lead-column, .hero-summary { width: auto; gap: 28px; }
+  .hero-summary { width: auto; gap: 28px; }
 }
 
 @media (width < 960px) {
   .hero {
-    min-height: 750px;
+    min-height: 802px;
     padding: calc(var(--spacing-figma-x0) + var(--mobile-header-height)) calc((100% - var(--home-width)) / 2) var(--spacing-figma-xl);
     border-radius: 0 0 var(--radius-figma-2xl) var(--radius-figma-2xl);
   }
 
-  .hero-art { background: radial-gradient(ellipse 85% 85% at 51% 100%, #464d46, #677167, #899689); }
   .hero-photo {
     width: 740px;
     height: 463px;
     top: auto;
-    bottom: 0;
+    bottom: -1px;
     transform: translateX(calc(-50% + 144px));
   }
-  .hero-wordmark { top: 264px; height: auto; aspect-ratio: 390 / 313.937; }
+  .hero-wordmark { top: 307px; height: auto; aspect-ratio: 390 / 313.937; }
   .hero-glow, .hero-top-shade > span, .hero-actions .arrow-link span { display: none; }
   .hero-bottom-shade { height: 224px; --blur-max: 20px; }
   /* In the reflected mobile mask the first 28px contain only the gradient. */
@@ -152,7 +147,7 @@
   .hero-ticker > div { padding-right: var(--spacing-figma-3xl); }
   .hero-directions br { display: none; }
   .hero-content { height: auto; min-height: 440px; margin: 0; flex: 1; flex-direction: column; align-items: stretch; }
-  .hero-lead, .hero-lead-column, .hero-summary {
+  .hero-lead, .hero-summary {
     width: 100%;
     min-width: 0;
     height: auto;
@@ -162,7 +157,7 @@
     gap: 6px;
   }
   .hero-title { font-size: min(36px, calc((100vw - 48px) / 9.5)); line-height: 40px; }
-  .hero-license { padding-block: var(--spacing-figma-xs); }
+  .hero-license { width: 100%; justify-content: center; padding-block: var(--spacing-figma-xs); }
   .hero-actions { flex-direction: column; width: 100%; }
   .hero-actions .arrow-link {
     height: 56px;
