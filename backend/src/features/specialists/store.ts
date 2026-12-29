@@ -63,10 +63,7 @@ export async function readPeople(db: Pool | PoolClient, admin: boolean, id?: str
       AND ($6::uuid IS NULL OR EXISTS (SELECT FROM specialist_specializations l
         WHERE l.specialist_id=s.id AND l.specialization_id=$6))
       AND ($7::uuid IS NULL OR EXISTS (SELECT FROM service_specialists l JOIN services x ON x.id=l.service_id
-        WHERE l.specialist_id=s.id AND l.service_id=$7 AND ($1 OR (x.status='published' AND x.category_id IN (
-          WITH RECURSIVE visible AS (SELECT id FROM service_categories WHERE status='published' AND parent_id IS NULL
-          UNION ALL SELECT c.id FROM service_categories c JOIN visible p ON c.parent_id=p.id WHERE c.status='published')
-          SELECT id FROM visible)))))
+        WHERE l.specialist_id=s.id AND l.service_id=$7 AND ($1 OR x.status='published')))
     ORDER BY s.position,s.created_at DESC,s.id`, [admin,id,f.status,f.q,f.branchId,f.specializationId,f.serviceId])
   return rows
 }

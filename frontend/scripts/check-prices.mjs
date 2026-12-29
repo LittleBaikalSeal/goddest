@@ -11,7 +11,7 @@ async function get(path) {
   assert.equal(response.status, 200, path)
   return response.json()
 }
-const { services } = await get('catalogue')
+const { services, redirects } = await get('catalogue')
 const globalList = await get('prices')
 const ids = items => items.map(item => item.id)
 const prices = new Set(ids(globalList.items))
@@ -36,18 +36,23 @@ assert(pdrn.every(item => prices.has(item.id) && ids(fillers).includes(item.id))
 assert(fillers.some(item => item.priceKind === 'alternatives'))
 const acne = await individual('acne')
 assert(acne.length === 35 && new Set(ids(acne)).size === acne.length)
-for (const [slug, amount, staff] of [
-  ['integrative', 600000, 1], ['online-integrative', 600000, 1], ['expert', 350000, 2],
-  ['cosmetologist-integrative', 250000, 0], ['initial-yakubovskaya', 200000, 1],
-  ['follow-up-yakubovskaya', 150000, 1], ['initial', 150000, 0],
-  ['follow-up', 100000, 0], ['cosmetologist', 50000, 0], ['massage', 0, 0],
+const consultations = await individual('consultations')
+assert.equal(consultations.length, 10)
+assert.equal(service('consultations').specialistIds.length, 3)
+for (const [slug, amount] of [
+  ['integrative', 600000], ['online-integrative', 600000], ['expert', 350000],
+  ['cosmetologist-integrative', 250000], ['initial-yakubovskaya', 200000],
+  ['follow-up-yakubovskaya', 150000], ['initial', 150000],
+  ['follow-up', 100000], ['cosmetologist', 50000], ['massage', 0],
 ]) {
-  const tariffs = await individual(slug)
-  assert.equal(tariffs.length, 1, slug)
-  assert.equal(tariffs[0].options[0]?.amount ?? null, amount, slug)
-  assert.equal(service(slug).amount, amount, slug)
-  assert.equal(service(slug).specialistIds.length, staff, slug)
+  const redirect = redirects.find(r => r.slug === slug)
+  assert.equal(redirect.targetSlug, 'consultations', slug)
+  const tariff = consultations.find(item => item.id === redirect.priceItemId)
+  assert.equal(tariff.options[0]?.amount, amount, slug)
+  assert.equal(service(slug), undefined, slug)
 }
+assert.equal(service('consultations').cataloguePriceItemId, redirects.find(r => r.slug === 'integrative').priceItemId)
+assert.equal(service('consultations').catalogueAmount, 600000)
 const rsl = (await individual('body-contouring')).find(item => /RSL/i.test(item.title) && (item.durationMin === 60 || /60/.test(item.title)))
 assert(rsl && globalList.items.find(item => item.id === rsl.id).placements.length > 1 && ids(await individual('hardware')).includes(rsl.id))
 assert.equal(services.filter(s => prices.has(s.id)).length, 0)
@@ -313,7 +318,7 @@ async function allRoutes() {
       if (path.startsWith('/services/')) {
         const slug = path.split('/').pop()
         const actual = tab.locator('.treatment-copy h2, .procedure-hero h1, .procedure-mobile .consultation-text h2')
-        assert.equal(await actual.first().textContent(), slug === 'trichology' ? service(slug).cardTitle : service(slug).title, path)
+        assert.equal(await actual.first().textContent(), slug === 'acne' ? service(slug).title : service(slug).cardTitle || service(slug).title, path)
       }
     }
     await tab.close()

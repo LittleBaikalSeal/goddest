@@ -53,14 +53,16 @@ test('Equipment editor saves effects, characteristics and links shown on the pub
     }
     return api(path + '/' + draft.id + '/status', { status: 'published' }, draft.revision)
   }
-  const group = await create('service-categories', { title: token, position: 0, parentId: null })
   const service = await create('services', {
-    title: 'Проверка ' + token, categoryId: group.id, position: 0, showPrice: true, homePosition: null, cataloguePosition: null,
+    title: 'Проверка ' + token, position: 0, showPrice: true, homePosition: null, cataloguePosition: null,
     priceItemIds: [], priceCategoryIds: [], equipmentIds: [],
     medicalCode: '', description: '', summary: '', cardTitle: '', cardImageId: null,
     heroImageId: null, specialistIds: [], details: [],
   })
-  const edit = () => admin.getByRole('button', { name: /\/equipment\/velashape/ }).click()
+  const machines = async () => (await (await fetch(origin + '/api/v1/equipment')).json()).items
+  const machine = async () => (await machines()).find(item => item.slug === 'velashape')
+  const {title} = await machine()
+  const edit = () => button(title).click()
   const select = () => admin.getByRole('checkbox', { name: new RegExp(service.title) })
   await admin.goto(origin + '/admin/')
   await admin.locator('#equipment').click()
@@ -81,16 +83,22 @@ test('Equipment editor saves effects, characteristics and links shown on the pub
   await site.goto(origin + '/equipment/velashape')
   await site.locator('.about-equipment-tags').filter({ hasText: token }).waitFor()
   await site.locator('.about-equipment-copy p').filter({ hasText: token }).waitFor()
-  const link = site.locator('.equipment-services').getByRole('link', { name: service.title })
-  await link.click()
-  await site.waitForURL(origin + '/services/' + service.slug)
+  // The current public design links from a direction to its equipment (stage 8.1).
+  assert.ok((await machine()).services.some(row => row.id === service.id))
+  assert.equal(await site.locator('.equipment-services').count(),0)
+  const detail = origin + '/services/' + service.slug
+  const link = site.locator('[aria-label="Аппараты для услуги"] a[href="/equipment/velashape"]')
+  await site.goto(detail)
+  await link.first().click()
+  await site.waitForURL(origin + '/equipment/velashape')
   await field('Характеристика 1').fill(tag)
   await field('Эффект').fill(effect)
   await select().uncheck()
   const restored = await save()
   assert.ok(!restored.services.some(item => item.id === service.id))
-  await site.goto(origin + '/equipment/velashape')
-  await site.locator('.about-equipment-copy').waitFor()
+  assert.ok(!(await machine()).services.some(row => row.id === service.id))
+  await site.goto(detail)
+  await site.locator('.treatment-copy h2, .procedure-hero h1').first().waitFor()
   assert.equal(await link.count(), 0)
   assert.ok(service.slug === service.id || service.slug === 'body-contouring')
   {
@@ -122,10 +130,6 @@ test('Equipment editor saves effects, characteristics and links shown on the pub
       method: 'DELETE', headers: { ...headers, 'if-match': '"' + cleared.revision + '"' },
     })
     assert.equal(removed.status, 204)
-    const removedGroup = await fetch(origin + '/api/admin/v1/service-categories/' + group.id, {
-      method: 'DELETE', headers: { ...headers, 'if-match': '"' + group.revision + '"' },
-    })
-    assert.equal(removedGroup.status, 204)
   }
   assert.deepEqual(errors, [])
 })

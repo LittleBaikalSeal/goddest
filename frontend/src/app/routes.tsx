@@ -10,7 +10,7 @@ const pages: Record<string, () => Promise<InteriorPageProps>> = {
   },
   [pagePaths.works]: async () => {
     const { WorksGallery } = await import('../features/works/site')
-    return { title: 'Работы — до и после', active: 'Работы', booking: 'decorated', layout: 'works', children: <WorksGallery categories={(await getCatalogue())['service-categories']} /> }
+    return { title: 'Работы — до и после', active: 'Работы', booking: 'decorated', layout: 'works', children: <WorksGallery services={(await getCatalogue()).services} /> }
   },
   [pagePaths.specialists]: async () => {
     const { SpecialistsSitePage } = await import('./pages/SpecialistsSitePage')
@@ -99,6 +99,16 @@ async function resolveDetail(group: string, slug: string): Promise<InteriorPageP
         title: service.title, active: 'Услуги', booking: treatment ? 'inline' : 'decorated', layout: 'service',
         children: <ServicePage data={data} service={service} treatment={treatment} />,
       }
+    }
+    const redirect = data.redirects.find(entry => entry.slug === slug)
+    if (redirect) {
+      const url = new URL(window.location.href)
+      url.pathname = '/services/' + encodeURIComponent(redirect.targetSlug)
+      url.searchParams.delete('priceCategory')
+      url.searchParams.set('priceItem', redirect.priceItemId)
+      url.hash = 'prices'
+      window.location.replace(url)
+      return { title: 'Переход к позиции прайса', children: null }
     }
   }
   if (group === 'promotions') {

@@ -57,15 +57,15 @@ await page.waitForFunction(() => !document.querySelector('.lens canvas').dataset
 await testLens.evaluate(() => window.glassLoss.restoreContext());
 await page.waitForFunction(() => document.querySelector('.lens canvas').dataset.ready === 'true');
 await page.route('**/api/v1/catalogue', route => route.fulfill({ json: {
-  services: [],
-  'service-categories': [{ id: 'consultations', title: 'Консультации' }, { id: 'contour', title: 'Контурная пластика' }],
+  redirects: [],
+  services: [{ id: 'consultations', title: 'Консультации' }, { id: 'contour', title: 'Контурная пластика' }],
 } }));
 let publish;
 const published = new Promise(resolve => { publish = resolve });
 await page.route('**/api/v1/works', async route => {
   await published;
   await route.fulfill({ json: Array.from({length: 8}, (_, index) => ({
-    id: `glass-test-${index}`, categoryId: 'consultations', category: 'Консультации', title: `Проверка стекла ${index + 1}`,
+    id: `glass-test-${index}`, serviceIds: ['consultations'], categoryId: 'consultations', category: 'Консультации', title: `Проверка стекла ${index + 1}`,
     before: '/src/features/works/assets/after.png', after: '/src/features/works/assets/before.png',
   })) });
 });
@@ -146,9 +146,8 @@ await checkGlass(activeCard, true);
 await checkWorkContrast(page, activeCard);
 
 async function checkFilters() {
-  await catalogue.getByRole('button', { name: 'Контурная пластика', exact:true }).click();
-  await catalogue.getByText('Работы в этой категории скоро появятся.').waitFor();
-  assert.equal(await catalogue.getByRole('slider').count(), 0);
+  await catalogue.getByRole('button', { name: 'Все', exact:true }).waitFor()
+  assert.equal(await catalogue.getByRole('button', { name: 'Контурная пластика', exact:true }).count(), 0)
   await catalogue.getByRole('button', { name: 'Консультации', exact:true }).click();
 }
 const nextPage = catalogue.getByRole('button', { name: 'Следующая страница' });

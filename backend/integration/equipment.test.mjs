@@ -18,11 +18,8 @@ test('Equipment maintains versions, validates links and respects catalogue visib
   const { items } = await (await request('equipment')).json()
   const original = items.find(row => row.slug === 'clion')
   assert.ok(original.revision)
-  const group = await (await request('service-categories', 'POST', {
-    title: randomUUID(), position: 0, parentId: null,
-  })).json()
   const service = {
-    title: randomUUID(), categoryId: group.id, position: 0, showPrice: true, homePosition: null, cataloguePosition: null,
+    title: randomUUID(), position: 0, showPrice: true, homePosition: null, cataloguePosition: null,
     priceItemIds: [], priceCategoryIds: [], equipmentIds: [],
     medicalCode: '', description: '', summary: '', cardTitle: '', cardImageId: null,
     heroImageId: null, specialistIds: [], details: [], characteristics: [{ name: 'A', value: 'B' }],
@@ -33,7 +30,7 @@ test('Equipment maintains versions, validates links and respects catalogue visib
   const publish = async (path, row) => (await request(path + '/' + row.id + '/status', 'PATCH', {
     status: 'published',
   }, row.revision)).json()
-  const published = await publish('services', draft)
+  const published = draft
   const put = (fields, revision) => request('equipment/' + original.id, 'PUT', fields, revision)
   const edited = { tags: ['A', 'B'], effect: randomUUID(), serviceIds: [published.id] }
   assert.equal((await put(edited)).status, 428)
@@ -48,7 +45,7 @@ test('Equipment maintains versions, validates links and respects catalogue visib
   assert.equal(updated.services[0].slug, published.slug)
   assert.equal((await put(edited, original.revision)).status, 412)
   assert.deepEqual((await publicItem()).services, [])
-  const root = await publish('service-categories', group)
+  await publish('services',await (await request('services/' + draft.id)).json())
   assert.deepEqual((await publicItem()).services, updated.services)
   const serviceVersion = async () => (await request('services/' + published.id)).json()
   const linked = await serviceVersion()
@@ -68,7 +65,6 @@ test('Equipment maintains versions, validates links and respects catalogue visib
   assert.notEqual(unlinked.revision, linked.revision)
   assert.deepEqual(unlinked.equipmentIds, [])
   assert.equal((await request('services/' + published.id, 'DELETE', undefined, unlinked.revision)).status, 204)
-  assert.equal((await request('service-categories/' + root.id, 'DELETE', undefined, root.revision)).status, 204)
 })
 
 test('equipment excludes hidden content, retains links when saving legacy forms and rejects duplicate IDs', async () => {

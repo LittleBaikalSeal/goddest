@@ -9,9 +9,11 @@ import { priceIndex, servicePrice } from '../src/features/prices/selection.js'
 import { priceItem } from '../src/features/prices/write.js'
 
 test('demo preflight rejects any changed page slug or edited initial root before replacing placements', () => {
-  const pages = [
+  const rates = [
     'integrative', 'online-integrative', 'expert', 'cosmetologist-integrative', 'initial-yakubovskaya',
     'follow-up-yakubovskaya', 'initial', 'follow-up', 'cosmetologist', 'massage', ...initialPricePageIds,
+  ]
+  const pages = [
     'skin-diagnostics', 'hair-removal', 'massage-ulyanovsk', 'aesthetics', 'spa', 'acne',
     'injections', 'hardware', 'skin-lesion-removal', 'trichology', 'body-contouring',
   ].map(slug => ({ slug }))
@@ -20,10 +22,11 @@ test('demo preflight rejects any changed page slug or edited initial root before
     ['service:epigenetics', 'Эпигенетика'],
     ['service:cleansing', 'Чистка лица'],
   ].map(([source_key, title], position) => ({ source_key, title, position, parent_id: null, status: 'published' }))
-  const placements = pages.slice(0, 13).map(({ slug }, placement_position) => ({
+  const placements = rates.map((slug, placement_position) => ({
     source_key: 'service:' + slug, placement_position,
   }))
   checkInitialCatalogue(roots.toReversed(), pages.toReversed(), placements.toReversed())
+  assert.throws(() => checkInitialCatalogue(roots, [...pages, {slug:rates[0]}], placements), /Service addresses/)
   for (const [i, placement] of placements.entries()) {
     const changed = placements.with(i, { ...placement, placement_position: 99 })
     assert.throws(() => checkInitialCatalogue(roots, pages, changed), /initial placement/)

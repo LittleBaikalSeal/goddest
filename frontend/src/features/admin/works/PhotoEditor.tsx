@@ -1,7 +1,7 @@
 import { HelpHeading } from '../help/HelpHeading'
 import { useRef, useState, type PointerEvent } from 'react'
 import {
-  constrainTransform, defaultTransform, frameAspectRatio, maxZoom, minimumScale,
+  constrainTransform, defaultTransform, frameAspectRatio, maxZoom, minimumScale, offsetRanges,
   type ImageTransform,
 } from '../../../../../shared/work-frame.mjs'
 import { FramedPhoto, type FramedImage } from '../../works'
@@ -71,7 +71,9 @@ export function PhotoEditor({ photos, onChange }: {
   }
 
   const imageTransform = selected.transform
-  const offsetLimit = 1 + imageTransform.scale * Math.max(selected.width / selected.height, selected.height / selected.width) / 2
+  const { horizontal, vertical } = offsetRanges(selected, imageTransform)
+  const lockedX = horizontal.min === horizontal.max
+  const lockedY = vertical.min === vertical.max
 
   function selectMode(next: Mode) {
     points.current.clear()
@@ -153,14 +155,22 @@ export function PhotoEditor({ photos, onChange }: {
             <span className="pointer-events-none absolute right-2 bottom-2 rounded-full bg-black/70 px-3 py-1 text-xs">До</span>
           </div>
           <Range label={mode === 'split' ? 'Положение разделителя' : 'Прозрачность «После»'}
-            value={mode === 'split' ? split : opacity} min={0} max={100} step={1}
+            value={mode === 'split' ? split : opacity} min={0} max={100}
             onChange={mode === 'split' ? setSplit : setOpacity} display={`${mode === 'split' ? split : opacity}%`} />
-          <div className="grid grid-cols-2 gap-x-4 gap-y-3">
-            <Range label="Смещение по горизонтали" value={imageTransform.offsetX} min={-offsetLimit} max={offsetLimit} step={0.005} onChange={(offsetX) => update({ offsetX })} display={`${Math.round(imageTransform.offsetX * 100)}%`} />
-            <Range label="Смещение по вертикали" value={imageTransform.offsetY} min={-offsetLimit} max={offsetLimit} step={0.005} onChange={(offsetY) => update({ offsetY })} display={`${Math.round(imageTransform.offsetY * 100)}%`} />
-            <Range label="Масштаб" value={imageTransform.scale} min={minimumScale(selected, imageTransform.rotation)} max={maxZoom} step={0.01} onChange={(scale) => update({ scale })} display={`${Math.round(imageTransform.scale * 100)}%`} />
-            <Range label="Поворот" value={imageTransform.rotation} min={-180} max={180} step={1} onChange={(rotation) => update({ rotation })} display={`${imageTransform.rotation}°`} />
+          <div className="grid grid-cols-2 items-end gap-x-4 gap-y-3">
+            <Range label="Смещение по горизонтали" value={imageTransform.offsetX} {...horizontal}
+              keyStep={0.005} onChange={(offsetX) => update({ offsetX })} display={percent(imageTransform.offsetX)} />
+            <Range label="Смещение по вертикали" value={imageTransform.offsetY} {...vertical}
+              keyStep={0.005} onChange={(offsetY) => update({ offsetY })} display={percent(imageTransform.offsetY)} />
+            <Range label="Масштаб" value={imageTransform.scale} min={minimumScale(selected, imageTransform.rotation)} max={maxZoom}
+              keyStep={0.01} onChange={(scale) => update({ scale })} display={percent(imageTransform.scale)} />
+            <Range label="Поворот" value={imageTransform.rotation} min={-180} max={180}
+              keyStep={1} onChange={(rotation) => update({ rotation })} display={Math.round(imageTransform.rotation * 100) / 100 + '°'} />
           </div>
+          {(lockedX || lockedY) && <p role="status" className="admin-muted text-sm">
+            Чтобы сдвинуть фото {lockedX && lockedY ? 'по любой оси' : lockedX ? 'по горизонтали' : 'по вертикали'},
+            {imageTransform.scale < maxZoom ? ' увеличьте масштаб.' : ' перетащите его ближе к центру кадра.'}
+          </p>}
           <button type="button" className="work-button" onClick={() => onChange(side, () => defaultTransform)}>
             Сбросить «{sideTitle[side]}»
           </button>
@@ -184,16 +194,38 @@ function distance(a: Point, b: Point) {
   return Math.hypot(a.x - b.x, a.y - b.y)
 }
 
-function Range({ label, value, min, max, step, display, onChange }: {
-  label: string; value: number; min: number; max: number; step: number; display: string; onChange: (value: number) => void
+function percent(value: number) {
+  return Math.round(value * 10000) / 100 + '%'
+}
+
+function Range({ label, value, min, max, keyStep, display, onChange }: {
+  label: string; value: number; min: number; max: number; keyStep?: number
+  display: string; onChange: (value: number) => void
 }) {
+  // Chromium serializes range values with 15 significant digits. Match the DOM
+  // bounds to that precision, but use the exact crop limits at both endpoints.
+  const lower = Number(min.toPrecision(15))
+  const upper = Number(max.toPrecision(15))
   return (
     <label className="grid gap-1 text-sm">
-      <span className="flex flex-wrap justify-between gap-x-2">
+      <span className={`flex flex-wrap justify-between gap-x-2 ${keyStep ? 'max-md:flex-col' : ''}`}>
         {label} <span aria-hidden="true" className="admin-muted tabular-nums">{display}</span>
       </span>
-      <input className="min-h-8 w-full accent-[var(--admin-action)]" type="range" min={min} max={max} step={step} value={value}
-        aria-valuetext={display} onChange={(event) => onChange(event.currentTarget.valueAsNumber)} />
+      <input className="min-h-8 w-full accent-[var(--admin-action)]" type="range" min={lower} max={upper} step={keyStep ? 'any' : 1} value={value}
+        disabled={min === max}
+        onKeyDown={event => {
+          if (!keyStep) return
+          const direction = Number(event.key === 'ArrowRight' || event.key === 'ArrowUp') -
+            Number(event.key === 'ArrowLeft' || event.key === 'ArrowDown')
+          if (!direction) return
+          event.preventDefault()
+          const next = Math.max(min, Math.min(max, value + direction * keyStep))
+          if ((next - value) * direction > 1e-12) onChange(next)
+        }}
+        aria-valuetext={display} onChange={(event) => {
+          const next = event.currentTarget.valueAsNumber
+          onChange(next === lower ? min : next === upper ? max : next)
+        }} />
     </label>
   )
 }

@@ -22,7 +22,7 @@ const reject = (sql, code = '23514', values) => assert.rejects(query(sql, values
 
 test('schema, FK coverage, application grants and internal health', async () => {
   const count = await query("SELECT count(*) FROM pg_tables WHERE schemaname='public' AND tablename<>'pgmigrations'")
-  assert.equal(Number(count.rows[0].count), 45)
+  assert.equal(Number(count.rows[0].count), 52)
   const priceTables = ['price_categories', 'price_items', 'price_item_categories', 'price_item_options',
     'service_price_categories', 'service_price_items']
   for (const table of priceTables) {
@@ -79,14 +79,13 @@ test('commit, rollback including audit, and concurrent optimistic edits', async 
   assert.deepEqual((await Promise.all([update(),update()])).sort(), [0,1])
 })
 
-test('service category tree, stable slug and legacy service amounts retained for reconciliation',async()=>{
+test('archived categories, stable slug and legacy service amounts retained for reconciliation',async()=>{
   const child=randomUUID()
-  await query("INSERT INTO service_categories(id,title,slug,status,published_at) VALUES ($1,'Test',$1::uuid::text,'published',now())",[id])
-  await query("INSERT INTO service_categories(id,title,slug,parent_id) VALUES ($1,'Test',$1::uuid::text,$2)",[child,id])
-  await reject('UPDATE service_categories SET parent_id=$1 WHERE id=$2','23514',[child,id])
-  await query("UPDATE service_categories SET status='hidden' WHERE id=$1",[id])
-  await reject("UPDATE service_categories SET slug='changed' WHERE id=$1",'23514',[id])
-  await query("INSERT INTO services(id,title,slug,category_id,amount) VALUES ($1,'Test',$1::uuid::text,$1,0),($2,'Other',$2::uuid::text,$1,500)",[id,child])
+  await reject("DELETE FROM service_categories WHERE false",'42501')
+  await reject("SELECT FROM retired_services",'42501')
+  await query("INSERT INTO services(id,title,slug,amount) VALUES ($1,'Test',$1::uuid::text,0),($2,'Other',$2::uuid::text,500)",[id,child])
+  await query("UPDATE services SET status='published',published_at=now() WHERE id=$1",[id])
+  await reject("UPDATE services SET slug='changed' WHERE id=$1",'23514',[id])
   for(const set of ["amount=-1","amount=9007199254740992","amount=100,old_amount=99","amount=NULL,old_amount=123","details='[{}]'"])
     await reject('UPDATE services SET '+set+' WHERE id=$1','23514',[id])
   const revision=async()=>(await query('SELECT revision FROM services WHERE id=$1',[id])).rows[0].revision
@@ -99,19 +98,18 @@ test('service category tree, stable slug and legacy service amounts retained for
 test('draft work, protected preview, private bucket and object for restore drill', async () => {
   const photo = randomUUID()
   const service = randomUUID()
-  await query("INSERT INTO service_categories(id,title,slug) VALUES ($1,'Test',$1::uuid::text)",[service])
-  await query("INSERT INTO services(id,title,slug,category_id) VALUES ($1,'Test',$1::uuid::text,$1)",[service])
+  await query("INSERT INTO services(id,title,slug) VALUES ($1,'Test',$1::uuid::text)",[service])
   await query("INSERT INTO works(id,title) VALUES ($1,'Draft')", [id])
   await query("INSERT INTO work_services(work_id,service_id) VALUES ($1,$2)",[id,service])
-  const publish = "UPDATE works SET category_id=$2,status='published',published_at=now() WHERE id=$1"
-  await reject(publish,'23514',[id,service])
+  const publish = "UPDATE works SET status='published',published_at=now() WHERE id=$1"
+  await reject(publish,'23514',[id])
   for (const [side, asset] of [['before', id], ['after', photo]]) {
     for (const prefix of ['originals','variants']) {
       const key = prefix + '/' + asset
       const bytes = Buffer.from('backup fixture ' + key)
       const sha = createHash('sha256').update(bytes).digest()
       await s3.putObject(bucket, key, bytes)
-      const anonymous = await fetch('http://minio:9000/' + bucket + '/' + key)
+      const anonymous = await fetch('http://' + storage.endPoint + ':' + storage.port + '/' + bucket + '/' + key)
       assert.equal(anonymous.status, 403)
       if (prefix === 'originals') {
         await query(`INSERT INTO media_assets(id,object_key,sha256,bytes,kind,state,width,height,mime)
@@ -123,11 +121,11 @@ test('draft work, protected preview, private bucket and object for restore drill
     }
     await query(`INSERT INTO work_photos(work_id,side,asset_id,preview_recipe,transform)
       VALUES ($1,$2,$3,1,'{"offsetX":0,"offsetY":0,"scale":1,"rotation":0}')`,[id,side,asset])
-    if (side==='before') await reject(publish,'23514',[id,service])
+    if (side==='before') await reject(publish,'23514',[id])
   }
-  await query(publish,[id,service])
+  await query(publish,[id])
   await reject('DELETE FROM work_photos WHERE work_id=$1','23514',[id])
-  await reject('DELETE FROM work_services WHERE work_id=$1','23514',[id])
+  assert.equal((await query('DELETE FROM work_services WHERE work_id=$1',[id])).rowCount,1)
   await reject('DELETE FROM media_variants WHERE asset_id=$1','23503',[id])
   await reject('DELETE FROM media_assets WHERE id=$1','23503',[id])
   await reject("INSERT INTO videos(title,asset_id) VALUES ('Video',$1)",'23503',[id])

@@ -15,6 +15,8 @@ export type Offer = {
   image: string
   heroImage: string
   combined: boolean
+  serviceIds: string[]
+  hasServiceLinks: boolean
 }
 
 function isOffer(value: unknown): value is Offer {
@@ -23,6 +25,7 @@ function isOffer(value: unknown): value is Offer {
     (value.amount === null || Number.isSafeInteger(value.amount)) &&
     (value.oldAmount === null || Number.isSafeInteger(value.oldAmount)) &&
     isText(value.startsOn) && (value.expires === null || isText(value.expires)) &&
+    Array.isArray(value.serviceIds) && value.serviceIds.every(isText) && typeof value.hasServiceLinks === 'boolean' &&
     isText(value.image) && isText(value.heroImage) && typeof value.combined === 'boolean'
 }
 

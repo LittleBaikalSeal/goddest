@@ -3,7 +3,8 @@ import { MobileCarousel } from '../../../shared/ui/MobileCarousel'
 import { BeforeAfterSlider } from './BeforeAfterSlider'
 import { InteriorLink } from '../../../shared/ui/InteriorLink'
 import { useState } from 'react'
-import { designCategories, workCategoryLabel } from '../data'
+import { useServices } from '../../services'
+import { workDirections } from '../data'
 import { usePublishedWorks } from '../usePublishedWorks'
 import { SectionMarquee } from '../../../shared/ui/SectionMarquee'
 import { CategoryFilters } from '../../../shared/ui/CategoryFilters'
@@ -16,15 +17,13 @@ export function Works({ showcase = false, serviceId, hideEmpty = false }: {
   const desktop = useDesktop()
   const mobile = showcase && !desktop
   const { items, error } = usePublishedWorks(serviceId)
-  const [selectedCategory, setCategory] = useState<string>()
+  const services = useServices()
+  const [selected, setSelected] = useState('')
   if (hideEmpty && !items?.length && !error) return null
 
-  const categories = [...new Set([...designCategories, ...(items ?? []).map((item) => item.category)])]
-  const category = selectedCategory && categories.includes(selectedCategory)
-    ? selectedCategory
-    : items?.[0]?.category ?? designCategories[0]
-
-  const visible = items?.filter((item) => item.category === category) ?? []
+  const directions = workDirections(items, services)
+  const direction = directions.has(selected) ? selected : ''
+  const visible = items?.filter(item => !direction || item.serviceIds.includes(direction)) ?? []
 
   return (
     <section
@@ -50,16 +49,16 @@ export function Works({ showcase = false, serviceId, hideEmpty = false }: {
               )}
             </MobileCarousel>
           ) : <div className="works-gallery flex flex-col gap-figma-xl">
-            {!showcase && <div className="works-filters flex justify-center">
+            {!showcase && directions.size > 0 && <div className="works-filters flex justify-center">
               <CategoryFilters
                 label="Категории работ"
-                getLabel={workCategoryLabel}
-                categories={categories}
-                active={category}
-                onChange={setCategory}
+                getLabel={id => directions.get(id) ?? 'Все'}
+                categories={['', ...directions.keys()]}
+                active={direction}
+                onChange={setSelected}
               />
             </div>}
-            <WorksCarousel showcase={showcase} key={items === null ? undefined : category} items={showcase ? items ?? [] : visible} loading={items === null} />
+            <WorksCarousel showcase={showcase} key={items === null ? undefined : direction} items={showcase ? items ?? [] : visible} loading={items === null} />
           </div>}
 
           <div className="works-footer flex items-center justify-between gap-8">

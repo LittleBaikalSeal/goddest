@@ -17,17 +17,13 @@ export const fields = links.extend({
 }).refine(data => data.text || data.photos.length || data.video || data.vkVideo, 'Добавьте текст, фото или видео.')
 
 export async function readReviews(db: PoolClient, admin: boolean, id?: string) {
-  const { rows } = await db.query(`WITH RECURSIVE visible AS (
-    SELECT id FROM service_categories WHERE parent_id IS NULL AND status='published'
-    UNION ALL SELECT c.id FROM service_categories c JOIN visible p ON p.id=c.parent_id WHERE c.status='published'
-  )
-  SELECT r.id,r.clinic_key IS NOT NULL AS "fromClinicSite",r.demo_key IS NOT NULL AS "isDemo",r.author,r.body AS text,r.rating::float8 AS rating,
+  const { rows } = await db.query(`SELECT r.id,r.clinic_key IS NOT NULL AS "fromClinicSite",r.demo_key IS NOT NULL AS "isDemo",r.author,r.body AS text,r.rating::float8 AS rating,
     coalesce(r.date_label,to_char(r.reviewed_at AT TIME ZONE 'UTC','YYYY-MM-DD')) AS date,
     coalesce(s.provider,r.manual_provider) AS source,coalesce(b.address,'') AS branch,b.id AS "branchId",
     r.published_at AS "publishedAt",r.pin_position AS "pinPosition",
     ${admin ? `r.revision,r.status,r.video_cover_id AS "videoCoverId",coalesce(r.source_id::text,'manual') AS "sourceId",` : ''}
     ARRAY(SELECT l.service_id FROM review_services l JOIN services x ON x.id=l.service_id
-      WHERE l.review_id=r.id AND ($1 OR (x.status='published' AND x.category_id IN (SELECT id FROM visible)))
+      WHERE l.review_id=r.id AND ($1 OR x.status='published')
       ORDER BY l.service_id) AS "serviceIds",
     ARRAY(SELECT l.specialist_id FROM review_specialists l JOIN specialists x ON x.id=l.specialist_id
       WHERE l.review_id=r.id AND ($1 OR x.status='published') ORDER BY l.specialist_id) AS "specialistIds",

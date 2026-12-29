@@ -49,15 +49,12 @@ test('articles: sections, visibility, pin replacement, media and catalogue', asy
   const draft = await request('POST',null,{...data,imageId:null},201)
   await request('PATCH',draft,publish,422)
   assert.equal((await fetch(api+'/'+draft.slug)).status,404)
-  const category = randomUUID()
   const serviceIds = [randomUUID(),randomUUID()].sort()
   t.after(async () => {
-    await media.pool.query('DELETE FROM services WHERE category_id=$1',[category])
-    await media.pool.query('DELETE FROM service_categories WHERE id=$1',[category])
+    await media.pool.query('DELETE FROM services WHERE id=ANY($1::uuid[])',[serviceIds])
   })
-  await media.pool.query("INSERT INTO service_categories(id,title,slug,status,published_at) VALUES($1,'Test',$1::uuid::text,'published',now())",[category])
   for (const id of serviceIds) await media.pool.query(
-    "INSERT INTO services(id,title,slug,category_id,status,published_at) VALUES($1,'Test',$1::uuid::text,$2,'published',now())",[id,category])
+    "INSERT INTO services(id,title,slug,status,published_at) VALUES($1,'Test',$1::uuid::text,'published',now())",[id])
   await request('PUT',draft,{...data,serviceIds:[...serviceIds,serviceIds[0]]},422)
   await request('PUT',draft,{...data,serviceIds:['00000000-0000-4000-8000-000000000000']},422)
   const edited = await request('PUT',draft,{...data,serviceIds})

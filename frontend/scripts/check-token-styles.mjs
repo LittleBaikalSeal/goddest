@@ -21,13 +21,13 @@ const fixtures = {
   },
   '/api/v1/branches': { items: [] },
   '/api/v1/catalogue': {
-    'service-categories': [{ id: 'consultations', title: 'Консультации' }],
+    redirects: [],
     services: [{ id:'acne', slug:'acne', title:'Лечение акне', heroImage:'/before.png',
       amount:600000,oldAmount:null,specialistIds:[], details:[] }],
   },
   '/api/v1/specialists': { items: [] },
   '/api/v1/works': Array.from({ length: 5 }, (_, i) => ({
-    id: String(i), categoryId: 'consultations', category: 'Консультации', title: 'Работа ' + i,
+    id: String(i), serviceIds: ['acne'], categoryId: 'consultations', category: 'Консультации', title: 'Работа ' + i,
     before: '/before.png', after: '/after.png',
   })),
   '/api/v1/reviews': Array.from({ length: 5 }, (_, i) => ({

@@ -9,16 +9,11 @@ import { databaseConfig, storageConfig } from '../dist/config.js'
 import { createPool, transaction } from '../dist/db/pool.js'
 import { recordChange } from '../dist/db/audit.js'
 import { schemaReady } from '../dist/db/schema.js'
-import { initialPricePageIds, initialPricingSql } from '../migrations/1797465619000-service-pricing.mjs'
+import { pricePlan } from './price-import.mjs'
+import { savePrice } from '../dist/features/prices/write.js'
 import { renderImage, maxImageBytes } from '../dist/features/media/images.js'
 import { save, tables, catalogue } from '../dist/features/catalogue/store.js'
 import { initialServiceContent } from './import-service-content.mjs'
-import {
-  consultations,
-  consultationSlugs,
-  consultationCode,
-  acnePrices,
-} from '../../frontend/src/features/prices/data.ts'
 import { acneDetail } from '../../frontend/src/features/services/acneDetail.ts'
 
 const hooks = registerHooks({
@@ -28,8 +23,8 @@ const hooks = registerHooks({
       : next(url, ctx)
   },
 })
-const { serviceDetails, consultationInfo } = await import('../../frontend/src/features/services/detailData.ts')
-const { categories, consultations: cards } = await import('../../frontend/src/features/services/data.ts')
+const { serviceDetails } = await import('../../frontend/src/features/services/detailData.ts')
+const { consultations: cards } = await import('../../frontend/src/features/services/data.ts')
 const { catalogueSlides } = await import('../../frontend/src/features/services/catalogueSlides.ts')
 hooks.deregister()
 const pair = new URL('../../frontend/src/features/services/assets/consultation-pair.webp', import.meta.url).href
@@ -76,20 +71,6 @@ function add(key, slug, data, id = randomUUID()) {
   rows.push({ key, id, slug: slug || id, data })
   return id
 }
-function groups(key, titles) {
-  return [...titles, 'Процедуры'].map((title, position) =>
-    add(key, position === 0 ? 'consultations' : position === titles.length ? 'procedures' : 'section-' + position, {
-      title,
-      position,
-      parentId: null,
-    }),
-  )
-}
-function cents(value) {
-  if (!value) return null
-  assert.match(value, /^\d+( \d{3})* ₽$/)
-  return Number(value.replaceAll(' ', '').slice(0, -1)) * 100
-}
 async function check(key, sha) {
   const hash = createHash('sha256')
   for await (const chunk of await storage.getObject(bucket, key)) hash.update(chunk)
@@ -100,31 +81,45 @@ async function requireEmptyCatalogue(db) {
     assert.equal((await db.query('SELECT FROM ' + table + ' LIMIT 1')).rowCount, 0, table)
 }
 
-// Verify the source amounts and final references before committing. A second
-// invocation never overwrites later editorial changes.
+// Empty installations only. Seed the reviewed rates directly, without
+// transient service pages, and keep their stable source keys for later imports.
+async function seedRates(db, specialists) {
+  const groups = new Map()
+  const items = pricePlan().items.filter(item => item.key.startsWith('service:'))
+  async function publish(resource, key, data) {
+    const table = resource === 'price-items' ? 'price_items' : 'price_categories'
+    const id = randomUUID()
+    await savePrice(db,resource,id,data,true)
+    const result = await db.query(`UPDATE ${table} SET source_key=$2,status='published',published_at=now()
+      WHERE id=$1 RETURNING revision`,[id,key])
+    await recordChange(db,{...audit,action:table+'.import',entity:table,entityId:id,
+      newRevision:result.rows[0].revision,fields:Object.keys(data)})
+    return id
+  }
+  for (const [title,key] of [['Консультации','service:consultations'],['Эпигенетика','service:epigenetics'],
+    ['Чистка лица','service:cleansing']]) {
+    groups.set(key,await publish('price-categories',key,{title,position:groups.size,parentId:null}))
+  }
+  for (const [position,{key,placements,...item}] of items.entries()) {
+    // Preserve the reviewed historical discount on the original seed only.
+    if (item.position===214) item.options[0].oldAmount=850000
+    await publish('price-items',key,{...item,position,
+      specialistIds:specialists[key.slice('service:'.length)] ?? [],
+      placements:placements.map(p=>({categoryId:groups.get(p.category),position}))})
+  }
+}
+
 async function checkInitialCatalogue(db) {
   const data = await catalogue(db, true)
-  const prices = await db.query(`SELECT l.service_id, p.source_key,
-      o.amount::float8 AS amount, o.old_amount::float8 AS previous
-    FROM service_price_items l JOIN price_items p ON p.id=l.price_item_id
-    LEFT JOIN price_item_options o ON o.price_item_id=p.id`)
-  assert.equal(prices.rowCount, 13)
+  assert.equal((await db.query('SELECT FROM service_price_items')).rowCount,0)
+  assert.equal((await db.query('SELECT FROM price_item_specialists')).rowCount,6)
   assert.equal(data.services.filter(s => s.homePosition !== null).length, 5)
-  assert.equal(data.services.filter(s => s.cataloguePosition !== null).length, 3)
-  for (const { key, id, slug, data: expected } of rows) {
+  assert.equal(data.services.filter(s => s.cataloguePosition !== null).length, 2)
+  for (const { key, id, data: expected } of rows) {
     const row = data[key].find((r) => r.id === id)
     assert.equal(row.status, 'published')
-    for (const field in expected) {
-      if (field !== 'oldAmount') assert.deepEqual(row[field], expected[field], field)
-    }
-    if ('amount' in expected) {
-      const price = prices.rows.find(p => p.service_id === id)
-      assert.equal(price.source_key, 'service:' + slug)
-      assert.equal(price.amount, expected.amount)
-      assert.equal(price.previous, expected.oldAmount)
-    } else if (key === 'services') {
-      assert.equal(row.amount, null)
-    }
+    for (const field in expected) assert.deepEqual(row[field], expected[field], field)
+    assert.equal(row.amount, null)
     await recordChange(db, {
       ...audit,
       action: tables[key] + '.import',
@@ -136,12 +131,11 @@ async function checkInitialCatalogue(db) {
   }
 }
 
-function serviceFields({ amount, oldAmount, ...fields }) {
+function serviceFields(fields) {
   return {
     ...fields,
     showPrice: true,
-    homePosition: null,
-    cataloguePosition: null,
+
     priceItemIds: [],
     priceCategoryIds: [],
     equipmentIds: [],
@@ -174,42 +168,6 @@ try {
       'follow-up-yakubovskaya': [yak],
       expert: [doctor('Бизяева', 'ДВ'), doctor('Красноярская', 'ЮС')],
     }
-    const groupsList = groups('service-categories', categories)
-    for (const [position, slug] of consultationSlugs.entries()) {
-      const [title, amount, medicalCode = consultationCode] = consultations[position]
-      add('services', slug, {
-        title,
-        position,
-        medicalCode,
-        amount: cents(amount),
-        oldAmount: null,
-        categoryId: groupsList[0],
-        cardTitle: position === 0 ? catalogueSlides[0].title : '',
-        summary: '',
-        description: '',
-        cardImageId: position === 0 ? asset(catalogueSlides[1].artwork[0].image) : null,
-        heroImageId: asset(pair),
-        details: consultationInfo.map(([title, text]) => ({ title, paragraphs: [text] })),
-        specialistIds: specialists[slug] ?? [],
-      })
-    }
-    for (const [i, [title, amount, medicalCode, old]] of acnePrices.slice(1).entries()) {
-      add('services', null, {
-        title,
-        position: 20 + i,
-        medicalCode,
-        amount: cents(amount),
-        oldAmount: cents(old),
-        categoryId: groupsList.at(-1),
-        cardTitle: '',
-        summary: '',
-        description: '',
-        cardImageId: null,
-        heroImageId: asset(pair),
-        specialistIds: [],
-        details: [],
-      }, initialPricePageIds[i])
-    }
     const home = ['skin-diagnostics', 'hair-removal', 'massage-ulyanovsk', 'hair-removal', 'aesthetics', 'spa']
     const procedures = { ...serviceDetails, 'skin-diagnostics': cards[0], 'massage-ulyanovsk': cards[2] }
     let order = 0
@@ -221,7 +179,8 @@ try {
       add('services', slug, {
         title: p.title,
         position: card ? home.indexOf(slug) : 10 + order,
-        categoryId: groupsList.at(-1),
+        homePosition: card ? home.indexOf(slug) : null,
+        cataloguePosition: slug === 'acne' ? 1 : slug === 'trichology' ? 2 : null,
         medicalCode: '',
         cardTitle: slide?.title ?? '',
         summary: card?.description ?? slide?.description ?? '',
@@ -247,7 +206,7 @@ try {
       files.push({ id, path, width, height, bytes, original, outputs })
     }
     await transaction(pool, async (db) => {
-      await db.query('LOCK TABLE services,service_categories,price_categories,price_items IN SHARE ROW EXCLUSIVE MODE')
+      await db.query('LOCK TABLE services,price_categories,price_items IN SHARE ROW EXCLUSIVE MODE')
       await requireEmptyCatalogue(db)
       for (const f of files) {
         const { id, path, width, height, bytes, original, outputs } = f
@@ -270,7 +229,7 @@ try {
         await db.query('UPDATE ' + entity + " SET status='published',published_at=now() WHERE id=$1", [id])
       }
       await linkEquipment(db)
-      await db.query(initialPricingSql(false))
+      await seedRates(db, specialists)
       await checkInitialCatalogue(db)
     })
   }
@@ -280,7 +239,7 @@ try {
       'thumb'=ANY(a.requested_profiles) AS expects_thumb,t.object_key AS thumb,t.sha256 AS thumb_digest FROM media_assets a
     JOIN media_variants v ON v.asset_id=a.id AND v.profile='image' AND v.recipe=1
     LEFT JOIN media_variants t ON t.asset_id=a.id AND t.profile='thumb' AND t.recipe=1
-    WHERE EXISTS (SELECT FROM services WHERE a.id IN (card_image_id,hero_image_id))`)
+    WHERE EXISTS (SELECT FROM services WHERE a.id IN (card_image_id,hero_image_id,catalogue_image_id))`)
   for (const f of media.rows) {
     await check(f.object_key, f.sha256)
     await check(f.variant, f.digest)

@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
+import {randomUUID} from 'node:crypto'
 import sharp from 'sharp'
 import { auth, media, origin } from './admin-http.mjs'
 
@@ -28,10 +29,15 @@ test('promotion publication, clinic dates, prices, optional hero, order and visi
   const data = { title:'Акция',cardTitle:null,description:'Описание',amount:12345,oldAmount:15000,
     imageId:null,heroImageId:null,position:0,startsOn:today,expires:today }
   assert.equal((await fetch(admin)).status,401)
-  await request('','POST',{ ...data,serviceIds:[] },null,422)
+  const service = randomUUID()
+  await media.pool.query("INSERT INTO services(id,slug,title) VALUES ($1,$1::uuid::text,'Test')",[service])
+  t.after(() => media.pool.query('DELETE FROM services WHERE id=$1',[service]))
+  await request('','POST',{ ...data,serviceIds:[service,service] },null,422)
+  await request('','POST',{ ...data,serviceIds:[randomUUID()] },null,422)
   await request('','POST',{ ...data,oldAmount:12345 },null,422)
   await request('','POST',{ ...data,expires:'2000-01-01' },null,422)
-  const draft = await request('','POST',data,null,201)
+  const draft = await request('','POST',{...data,serviceIds:[service]},null,201)
+  assert.deepEqual(draft.serviceIds,[service])
   ids.push(draft.id)
   const path = '/' + draft.id
   const publish = {status:'published'}
@@ -53,6 +59,11 @@ test('promotion publication, clinic dates, prices, optional hero, order and visi
   await invisible()
   const live = await request(path+'/status','PATCH',publish,updated)
   const row = await listed()
+  assert.deepEqual(row.serviceIds,[])
+  assert.equal(row.hasServiceLinks,true)
+  await media.pool.query("UPDATE services SET status='published',published_at=now() WHERE id=$1",[service])
+  assert.deepEqual((await listed()).serviceIds,[service])
+  await media.pool.query("UPDATE services SET status='hidden' WHERE id=$1",[service])
   assert.equal(row.image,row.heroImage)
   assert.equal(row.amount,12345)
   assert.equal(row.expires,today)
@@ -62,7 +73,8 @@ test('promotion publication, clinic dates, prices, optional hero, order and visi
   const dates = await media.pool.query(`SELECT starts_at=$2::date::timestamp AT TIME ZONE 'Europe/Ulyanovsk' AND
     ends_at=($2::date+1)::timestamp AT TIME ZONE 'Europe/Ulyanovsk' AS valid FROM promotions WHERE id=$1`,[row.id,today])
   assert(dates.rows[0].valid)
-  const withHero = await request(path,'PUT',{...data,imageId,heroImageId,expires:null},live)
+  const withHero = await request(path,'PUT',{...data,imageId,heroImageId,expires:null,serviceIds:[]},live)
+  assert.equal((await listed()).hasServiceLinks,false)
   const hero = (await listed()).heroImage
   assert.notEqual(hero,row.image)
   for (const url of [row.image,hero]) assert.equal((await fetch(origin+url)).status,200)

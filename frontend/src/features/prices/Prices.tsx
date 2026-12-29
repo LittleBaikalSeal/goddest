@@ -68,7 +68,9 @@ function PriceSection(props: PublicPrices) {
 
   const individual = mode === 'procedure'
   const visit = usePriceNavigation(individual, !!list || error)
-  const initial = individual && list?.categories.some(c => c.id === visit.category) ? visit.category : ''
+  const item = individual && visit.item ? list?.items.find(i => i.id === visit.item) : undefined
+  const initial = item?.placements[0]?.categoryId ??
+    (individual && list?.categories.some(c => c.id === visit.category) ? visit.category : '')
   if (individual && list?.items.length === 0) return null
   return <section tabIndex={individual ? -1 : undefined} id={individual && (list || error) ? 'prices' : undefined} className={mode === 'page' ? 'general-prices' : 'service-prices'} aria-label="Цены">
     {props.mode === 'procedure' && (props.treatment
@@ -83,19 +85,20 @@ function PriceSection(props: PublicPrices) {
         }}>Повторить</button>
       </CatalogueMessage>}
       {!error && !list && <CatalogueMessage>Загружаем прайс…</CatalogueMessage>}
-      {list && <PricePhotos><PriceResults key={visit.key} initial={initial} mode={mode} list={list} /></PricePhotos>}
+      {list && <PricePhotos><PriceResults key={visit.key} initial={initial} itemId={item?.id} mode={mode} list={list} /></PricePhotos>}
     </div>
   </section>
 }
 
-function PriceResults({ mode, list, initial }: { initial: string; mode: NonNullable<PublicPrices['mode']>; list: PriceList }) {
+function PriceResults({ mode, list, initial, itemId }: { initial: string; itemId?: string; mode: NonNullable<PublicPrices['mode']>; list: PriceList }) {
   const individual = mode === 'procedure'
   const paths = useMemo(() => pricePaths(list.categories), [list.categories])
   const root = individual ? paths.get(initial)?.[0].id : list.categories[0]?.id
   const { query, terms, category, setCategory, setQuery } = useCatalogueSearch(root ?? '')
   const [target, setTarget] = useState(initial)
   const rows = priceRows(list, paths, category, terms, target)
-  const start = target && target !== root ? rows.findIndex(row => row.path.some(c => c.id === target)) : -1
+  const start = target && itemId ? rows.findIndex(row => row.id === itemId)
+    : target && target !== root ? rows.findIndex(row => row.path.some(c => c.id === target)) : -1
   if (!list.items.length) return <CatalogueMessage>Прайс пока пуст.</CatalogueMessage>
   return <>
     <PriceFilters categories={list.categories} category={category} showAll={individual}

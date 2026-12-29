@@ -1,3 +1,4 @@
+import type { Specialist } from '../specialists/api'
 import { HelpHeading } from '../help/HelpHeading'
 import { useCallback, useEffect, useState } from 'react'
 import { categoryRows, formatPrice, matchesPrice } from '../../prices'
@@ -7,7 +8,7 @@ import { getPrices, paths, type Category, type Item, type Prices, type ServiceLi
 import { PriceEditor, type Editing } from './PriceEditor'
 
 export default function PricesAdmin({ goHome, registerBack }: Props) {
-  const [data, setData] = useState<{ prices: Prices; services: ServiceLink[] }>()
+  const [data, setData] = useState<{ prices: Prices; services: ServiceLink[]; people: Specialist[] }>()
   const [error, setError] = useState('')
   const [version, reload] = useState(0)
   const [editing, edit] = useState<Editing>()
@@ -33,9 +34,9 @@ export default function PricesAdmin({ goHome, registerBack }: Props) {
   useEffect(() => {
     const controller = new AbortController()
     const { signal } = controller
-    Promise.all([getPrices(signal), list<ServiceLink>('services', signal)])
-      .then(([prices, services]) => {
-        if (!signal.aborted) setData({ prices, services })
+    Promise.all([getPrices(signal), list<ServiceLink>('services', signal), list<Specialist>('specialists', signal)])
+      .then(([prices, services, people]) => {
+        if (!signal.aborted) setData({ prices, services, people })
       }).catch(e => {
         if (!signal.aborted) setError(e instanceof Error ? e.message : 'Не удалось загрузить прайс.')
       })

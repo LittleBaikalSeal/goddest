@@ -1,20 +1,27 @@
+import { isPageVideo, type PageVideo } from '../../shared/api/pageVideos'
 import { useEffect, useState } from 'react'
 
-export type Category = { id: string; title: string; position: number; parentId: string | null }
 export type Service = {
   id: string
   slug: string
   title: string
   position: number
-  categoryId: string
   medicalCode: string
   amount: number | null
   oldAmount: null
   priceFrom: boolean
   homePosition: number | null
   cataloguePosition: number | null
+  catalogueTitle: string
+  cataloguePriceItemId: string | null
+  catalogueImage: string | null
+  cataloguePairedPortraits: boolean
+  catalogueAmount: number | null
+  cataloguePriceFrom: boolean
+  catalogueMedicalCode: string
   menuPosition: number | null
   menuCategories: { id: string; title: string }[]
+  videos?: PageVideo[]
   articleIds: string[]
   equipmentIds: string[]
   cardTitle: string
@@ -32,7 +39,7 @@ export type Service = {
 }
 export type Catalogue = {
   services: Service[]
-  'service-categories': Category[]
+  redirects: { slug: string; targetSlug: string; priceItemId: string }[]
 }
 
 // Routes are full page loads. Share one snapshot between the page, carousel and footer.
@@ -41,7 +48,11 @@ export function getCatalogue() {
   snapshot ??= fetch('/api/v1/catalogue')
     .then(async (response) => {
       if (!response.ok) throw new Error('Не удалось загрузить каталог')
-      return (await response.json()) as Catalogue
+      const data = (await response.json()) as Catalogue
+      for (const service of data.services) {
+        if (service.videos) service.videos = service.videos.filter(isPageVideo)
+      }
+      return data
     })
     .catch((error) => {
       snapshot = undefined
@@ -51,7 +62,7 @@ export function getCatalogue() {
 }
 
 export function useCatalogue() {
-  const [catalogue, setCatalogue] = useState<Catalogue>({ services: [], 'service-categories': [] })
+  const [catalogue, setCatalogue] = useState<Catalogue>({ services: [], redirects: [] })
   useEffect(() => {
     let active = true
     void getCatalogue()
@@ -90,7 +101,7 @@ export function rubles(amount: number | null) {
   return amount === null ? undefined : rubleAmount(amount) + ' ₽'
 }
 
-export function procedureTitle(service: Service) {
+export function procedureTitle(service: Pick<Service, 'slug' | 'cardTitle' | 'title'>) {
   return service.slug === 'acne' ? service.title : service.cardTitle || service.title
 }
 

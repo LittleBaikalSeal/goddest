@@ -121,7 +121,7 @@ async function check(width) {
   await back()
   for (const [term, chapter] of [
     ['Где показывать услугу','Услуги'], ['Итоговый прайс услуги','Услуги'],
-    ['Основная категория','Категории услуг'], ['Основная категория','Категории прайса'],
+    ['Оформление слайда каталога','Услуги'], ['Специалисты позиции','Прайс'], ['Основная категория','Категории прайса'],
     ['Фото позиции','Прайс'], ['Фото категории','Категории прайса'],
     ['Добавить филиал','Контакты'], ['Смещение по горизонтали','Работы'], ['Смещение по вертикали','Работы'],
     ['Приглашение друзей','Программа лояльности'], ['Источник отзыва','Отзывы'],
@@ -184,7 +184,27 @@ async function check(width) {
   }
   console.log(width,'all sections and editors OK')
   const context = page.locator('.admin-panel .admin-help-button').first()
-  for (const [id, title] of [['services','Категории услуг'],['prices','Категории прайса']]) {
+  {
+    await page.locator('#services').click()
+    await button('Добавить услугу').waitFor()
+    assert.equal(await button('Категории').count(),0)
+    await button('Добавить услугу').click()
+    await page.getByText('Где показывать услугу',{exact:true}).click()
+    await page.getByText('Оформление слайда каталога',{exact:true}).click()
+    const field = page.locator('input[name=catalogueTitle]')
+    await field.fill('Проверка слайда')
+    await context.click()
+    assert.equal(await heading.innerText(),'Услуги')
+    await close()
+    assert.equal(await field.inputValue(),'Проверка слайда')
+    await back()
+    await button('Выйти без сохранения').click()
+    await button('Добавить услугу').waitFor()
+    await back()
+    await page.locator('#index').waitFor()
+  }
+  {
+    const id = 'prices', title = 'Категории прайса'
     await page.locator('#'+id).click()
     await button('Категории').click()
     await context.click()
@@ -331,6 +351,48 @@ async function check(width) {
   assert(x.x + x.width <= y.x)
   await shot('work')
   await fit('work alignment')
+  const workScale = page.getByRole('slider',{name:'Масштаб'})
+  const rotation = page.getByRole('slider',{name:'Поворот'})
+  assert(await horizontal.isDisabled())
+  assert(await vertical.isEnabled())
+  await page.getByText('Чтобы сдвинуть фото по горизонтали, увеличьте масштаб.').waitFor()
+  await page.locator('input[aria-describedby=work-title-hint]').fill('Проверка кадра')
+  const validCrop = () => workScale.evaluate(input => input.form.checkValidity())
+  assert(await validCrop())
+  const trackTop = () => workScale.evaluate(el => el.getBoundingClientRect().top + scrollY)
+  const initialTop = await trackTop()
+  // Fractional lower bounds once left the native range value just below min.
+  await rotation.fill('3')
+  assert(await validCrop())
+  await rotation.fill('10')
+  await workScale.press('ArrowRight')
+  await horizontal.press('Home')
+  assert(await validCrop())
+  await workScale.fill('2.1205')
+  assert.equal(await trackTop(),initialTop)
+  await button('Сбросить «До»').click()
+  await workScale.press('ArrowRight')
+  await horizontal.press('ArrowLeft')
+  await vertical.press('ArrowDown')
+  assert(Math.abs(Number(await horizontal.inputValue()) + .005) < 1e-8)
+  assert(Math.abs(Number(await vertical.inputValue()) + .005) < 1e-8)
+  await rotation.press('ArrowRight')
+  await workScale.press('ArrowRight')
+  await horizontal.press('End')
+  const offset = Number(await horizontal.inputValue())
+  assert(offset > 0)
+  for (const control of [horizontal, vertical, workScale, rotation]) {
+    assert.equal(await control.getAttribute('step'), 'any')
+    assert(await control.evaluate(input => input.validity.valid))
+  }
+  await context.click()
+  await guide.waitFor()
+  await close()
+  assert.equal(Number(await horizontal.inputValue()), offset)
+  await button('Редактировать «После»').click()
+  assert(await horizontal.isDisabled())
+  await button('Редактировать «До»').click()
+  assert.equal(Number(await horizontal.inputValue()), offset)
   await back()
   await button('Выйти без сохранения').click()
   await button('Добавить работу').waitFor()

@@ -31,16 +31,14 @@ async function upload(data, purpose = 'review', user = 1) {
 }
 
 test('manual reviews: drafts, ordered media, private access, visibility, links and revision', async t => {
-  const id = randomUUID(), category = randomUUID(), service = randomUUID(), person = randomUUID()
+  const id = randomUUID(), service = randomUUID(), person = randomUUID()
   const path = '/' + id
-  await pool.query("INSERT INTO service_categories(id,title,slug,status,published_at) VALUES($1,'Test',$1::uuid::text,'published',now())",[category])
   t.after(async () => {
     await pool.query('DELETE FROM reviews WHERE id=$1',[id])
     await pool.query('DELETE FROM specialists WHERE id=$1',[person])
     await pool.query('DELETE FROM services WHERE id=$1',[service])
-    await pool.query('DELETE FROM service_categories WHERE id=$1',[category])
   })
-  await pool.query("INSERT INTO services(id,title,slug,category_id,status,published_at) VALUES($1,'Test',$1::uuid::text,$2,'published',now())",[service,category])
+  await pool.query("INSERT INTO services(id,title,slug,status,published_at) VALUES($1,'Test',$1::uuid::text,'published',now())",[service])
   const jpg = await sharp({create:{width:60,height:100,channels:3,background:'blue'}}).jpeg().toBuffer()
   const portrait = await upload(jpg,'portrait')
   await pool.query(`INSERT INTO specialists(id,surname,given,portrait_id,portrait_width,face_center,status,published_at)
@@ -79,7 +77,7 @@ test('manual reviews: drafts, ordered media, private access, visibility, links a
     assert.equal(range.status,206)
     assert.equal((await range.arrayBuffer()).byteLength,10)
   }
-  await pool.query("UPDATE service_categories SET status='hidden' WHERE id=$1",[category])
+  await pool.query("UPDATE services SET status='hidden' WHERE id=$1",[service])
   await pool.query("UPDATE specialists SET status='hidden' WHERE id=$1",[person])
   assert.deepEqual((await published(id)).serviceIds,[])
   assert.deepEqual((await published(id)).specialistIds,[])

@@ -1,9 +1,9 @@
+import { visiblePlacement } from './page-videos.js'
 import { pipeline } from 'node:stream/promises'
 import type { Request, Response } from 'express'
 import { showDemoReviews } from '../../config.js'
 import { recordChange } from '../../db/audit.js'
 import { transaction } from '../../db/pool.js'
-import { visibleServiceCategories } from '../catalogue/visibility.js'
 import { populatedPriceCategories, visiblePriceCategories } from '../prices/read.js'
 import type { Media } from './files.js'
 import { missing, type Actor } from './uploads.js'
@@ -47,6 +47,7 @@ export async function privateFile(media: Media, req: Request, res: Response, act
        WHERE a.id=$1 AND a.state='ready' AND v.profile=$3 AND v.recipe=1
          AND (a.uploader_id IS NOT DISTINCT FROM $2 OR
            (v.profile='image' AND (EXISTS (SELECT FROM videos WHERE cover_id=a.id)
+             OR EXISTS (SELECT FROM service_videos WHERE video_cover_id=a.id)
              OR EXISTS (SELECT FROM equipment_videos WHERE video_cover_id=a.id)
              OR EXISTS (SELECT FROM article_blocks WHERE video_cover_id=a.id)
              OR EXISTS (SELECT FROM reviews WHERE video_cover_id=a.id)
@@ -67,7 +68,7 @@ export async function privateFile(media: Media, req: Request, res: Response, act
              (v.profile='playback' AND a.id=x.asset_id)) OR
            (v.profile='image' AND (EXISTS (SELECT FROM branch_media WHERE asset_id=a.id) OR
              EXISTS (SELECT FROM promotions WHERE a.id IN (image_id,hero_image_id)) OR
-             EXISTS (SELECT FROM loyalty_program WHERE image_id=a.id) OR EXISTS (SELECT FROM loyalty_offers WHERE image_id=a.id) OR EXISTS (SELECT FROM services WHERE a.id IN (card_image_id,hero_image_id)))))`,
+             EXISTS (SELECT FROM loyalty_program WHERE image_id=a.id) OR EXISTS (SELECT FROM loyalty_offers WHERE image_id=a.id) OR EXISTS (SELECT FROM services WHERE a.id IN (card_image_id,hero_image_id,catalogue_image_id)))))`,
   original ? [id, actor.telegramId] : [id, actor.telegramId, profile])
   if (!result.rowCount) throw missing()
   if (original) {
@@ -89,10 +90,11 @@ const visible = new Map([
       (SELECT FROM review_media m WHERE m.review_id=r.id AND m.asset_id=v.asset_id
         AND v.profile=CASE m.kind WHEN 'photo' THEN 'work-preview' ELSE 'playback' END))`],
   ['works', `SELECT FROM works w JOIN work_photos p ON p.work_id=w.id
-    WHERE w.id=$4 AND w.status='published' AND w.category_id IN (SELECT id FROM categories)
+    WHERE w.id=$4 AND w.status='published'
     AND p.asset_id=v.asset_id AND v.profile=p.preview_profile AND v.recipe=p.preview_recipe
-    AND EXISTS (SELECT FROM work_services ws JOIN services s ON s.id=ws.service_id
-      WHERE ws.work_id=w.id AND s.status='published' AND s.category_id IN (SELECT id FROM categories))`],
+    AND (NOT EXISTS (SELECT FROM work_services WHERE work_id=w.id) OR EXISTS (SELECT FROM work_services l
+      JOIN services s ON s.id=l.service_id WHERE l.work_id=w.id AND s.status='published'))
+    AND (SELECT count(*) FROM work_photos WHERE work_id=w.id)=2`],
   ['specialists', `SELECT FROM specialists WHERE id=$4 AND status='published' AND (
     (is_doctor AND video_cover_id=v.asset_id AND v.profile='image') OR (portrait_id=v.asset_id AND v.profile='portrait') OR (v.profile='image' AND EXISTS (
       SELECT FROM specialist_diplomas d WHERE d.specialist_id=$4 AND d.asset_id=v.asset_id)))`],
@@ -104,9 +106,11 @@ const visible = new Map([
   ['price-categories', `WITH RECURSIVE ${populatedPriceCategories}
     SELECT FROM price_categories c WHERE c.id=$4 AND c.image_id=v.asset_id AND v.profile IN ('image','thumb')
       AND c.id IN (SELECT id FROM populated)`],
-  ['services', `SELECT FROM services WHERE id=$4 AND status='published' AND category_id IN (SELECT id FROM categories)
+  ['services', `SELECT FROM services WHERE id=$4 AND status='published'
     AND ((v.asset_id=card_image_id AND v.profile IN ('image','thumb'))
-      OR (v.asset_id=hero_image_id AND v.profile='image'))`],
+      OR (v.asset_id IN (hero_image_id,catalogue_image_id) AND v.profile='image')
+      OR (v.profile='image' AND EXISTS (SELECT FROM service_videos l JOIN videos x ON x.id=l.video_id
+        WHERE l.service_id=$4 AND l.video_cover_id=v.asset_id AND ${visiblePlacement})))`],
   ['promotions', `SELECT FROM promotions WHERE id=$4 AND status='published' AND starts_at<=now() AND (ends_at IS NULL OR ends_at>now())
     AND v.asset_id IN (image_id,hero_image_id) AND v.profile='image'`],
   ['loyalty', `SELECT FROM loyalty_program WHERE id=$4 AND status='published' AND image_id=v.asset_id AND v.profile='image'`],
@@ -120,11 +124,17 @@ const visible = new Map([
       OR (v.profile='portrait' AND a.author_portrait_id=v.asset_id))`],
   ['equipment', `SELECT FROM equipment_videos l JOIN videos x ON x.id=l.video_id
     WHERE l.equipment_id=$4 AND l.video_cover_id=v.asset_id AND v.profile='image'
-      AND x.status='published' AND x.published_at<=now()
-      AND NOT EXISTS (SELECT FROM specialists s WHERE s.video_id=x.id AND (s.status<>'published' OR NOT s.is_doctor))
-      AND NOT EXISTS (SELECT FROM articles a WHERE a.video_id=x.id AND (a.status<>'published' OR a.published_at>now()))`],
+      AND ${visiblePlacement}`],
   ['videos', `SELECT FROM videos WHERE id=$4 AND status='published' AND published_at<=now()
     AND NOT EXISTS (SELECT FROM specialists s WHERE s.video_id=$4 AND (s.status<>'published' OR NOT s.is_doctor))
+    AND (EXISTS (SELECT FROM specialists t WHERE t.video_id=$4 AND t.status='published' AND t.is_doctor)
+      OR EXISTS (SELECT FROM articles p WHERE p.video_id=$4 AND p.status='published' AND p.published_at<=now())
+      OR EXISTS (SELECT FROM services s WHERE s.video_id=$4 AND s.status='published')
+      OR EXISTS (SELECT FROM equipment_videos WHERE video_id=$4 AND published_at<=now())
+      OR EXISTS (SELECT FROM service_videos l JOIN services s ON s.id=l.service_id
+        WHERE l.video_id=$4 AND l.published_at<=now() AND s.status='published')
+      OR EXISTS (SELECT FROM article_blocks b JOIN articles a ON a.id=b.article_id
+        WHERE b.video_id=$4 AND a.status='published' AND a.published_at<=now()))
     AND ((asset_id=v.asset_id AND v.profile='playback') OR (cover_id=v.asset_id AND v.profile='image'))`],
 ])
 
@@ -132,8 +142,7 @@ export async function publicFile(media: Media, req: Request, res: Response) {
   const { owner, ownerId, id, profile, recipe, ext } = req.params
   const link = visible.get(String(owner))
   if (!link || recipe !== '1' || ext !== (profile === 'playback' ? 'mp4' : 'webp')) throw missing()
-  const { rows: [file] } = await media.pool.query<FileInfo>(`WITH RECURSIVE ${visibleServiceCategories}
-    SELECT v.object_key,v.mime,v.bytes,v.sha256 FROM media_variants v JOIN media_assets a ON a.id=v.asset_id
+  const { rows: [file] } = await media.pool.query<FileInfo>(`SELECT v.object_key,v.mime,v.bytes,v.sha256 FROM media_variants v JOIN media_assets a ON a.id=v.asset_id
     WHERE a.state='ready' AND v.asset_id=$1 AND v.profile=$2 AND v.recipe=$3 AND EXISTS (${link})`,
   [id, profile, recipe, ownerId, ...(owner === 'reviews' ? [showDemoReviews(process.env)] : [])])
   if (!file || file.mime !== (ext === 'mp4' ? 'video/mp4' : 'image/webp')) throw missing()

@@ -1,9 +1,10 @@
 import { HelpHeading } from './help/HelpHeading'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import { LinkedContent, type LinkOption } from './LinkedContent'
 import type { Offer } from '../promotions'
 import { rubles } from '../services'
 import { OrderedList } from './OrderedList'
-import { inputAmount, money, states, write, type Version } from './content'
+import { inputAmount, list, money, states, write, type Version } from './content'
 import { Actions, Photo } from './ContentControls'
 import { useEditorBack, type Props } from './useEditorBack'
 import { UploadProgress } from './MediaControls'
@@ -13,6 +14,7 @@ type Promotion = Version & Pick<Offer, 'slug' | 'cardTitle' | 'description' | 'a
   startsOn: string | null
   imageId: string | null
   heroImageId: string | null
+  serviceIds: string[]
   expired: boolean
   upcoming: boolean
 }
@@ -39,6 +41,17 @@ function PromotionEditor({ initial, position, ...props }: Props & { initial?: Pr
   const [error, setError] = useState('')
   const back = useEditorBack(props, dirty, busy)
   const media = useMediaUpload()
+  const [services, setServices] = useState<LinkOption[]>()
+  useEffect(() => {
+    const controller = new AbortController()
+    const { signal } = controller
+    list<LinkOption>('services', signal).then(rows => {
+      if (!signal.aborted) setServices(rows)
+    }).catch(() => {
+      if (!signal.aborted) setError('Не удалось загрузить список услуг. Откройте редактор заново.')
+    })
+    return () => controller.abort()
+  }, [])
 
   async function run(action: () => Promise<void>) {
     setBusy(true)
@@ -54,11 +67,13 @@ function PromotionEditor({ initial, position, ...props }: Props & { initial?: Pr
   }
 
   async function submit(form: FormData) {
+    if (!services) throw new Error('Для сохранения нужен список услуг. Откройте редактор заново.')
     const value = (name: string) => String(form.get(name) ?? '').trim()
     setSaved(await write<Promotion>('promotions', saved, {
       title: value('title'), cardTitle: value('cardTitle') || null, description: value('description'),
       amount: money(value('amount'), true), oldAmount: money(value('oldAmount'), true),
       startsOn: value('startsOn') || null, expires: value('expires') || null,
+      serviceIds: form.getAll('services'),
       imageId, heroImageId, position: saved?.position ?? position,
     }))
     setDirty(false)
@@ -88,6 +103,8 @@ function PromotionEditor({ initial, position, ...props }: Props & { initial?: Pr
         <Photo placement={{ kind: 'promo', slug: saved?.slug, fallback: !heroImageId }} label="Изображение карточки" id={imageId} change={file => photo(setImage, file)} />
         <Photo placement={{ kind: 'promoHero', slug: saved?.slug }} label="Изображение на странице акции" id={heroImageId} change={file => photo(setHero, file)} />
         <p className="admin-muted text-sm">Если второе изображение не выбрано, на странице появится изображение карточки.</p>
+        {services && <LinkedContent title="Связанные услуги" name="services" items={services} ids={initial?.serviceIds ?? []} />}
+        <p className="admin-muted text-sm">Выбор ограничивает показ только в блоках акций на страницах услуг.</p>
         <Actions saved={saved} dirty={dirty}
           publish={() => void run(async () => {
             if (saved) setSaved(await write('promotions', saved, { status: saved.status === 'published' ? 'hidden' : 'published' }, true))

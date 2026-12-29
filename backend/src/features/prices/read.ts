@@ -75,8 +75,8 @@ const placementQuery = `LEFT JOIN (
 // produce an exact service price, and they always have exactly one option.
 export async function publishedRates(db: PoolClient) {
   const groups = await categories(db, false, false)
-  const { rows } = await db.query<Rate>(
-    `SELECT i.id,i.price_kind AS "priceKind",links.placements,
+  const { rows } = await db.query<Rate & { medicalCode: string }>(
+    `SELECT i.id,i.medical_code AS "medicalCode",i.price_kind AS "priceKind",links.placements,
         CASE WHEN amounts.minimum IS NULL THEN '[]'::jsonb
           ELSE jsonb_build_array(jsonb_build_object('amount',amounts.minimum)) END AS options
      FROM price_items i ${placementQuery}
@@ -93,7 +93,8 @@ export async function readPrices(db: PoolClient, admin: boolean, selection?: Sel
     `SELECT i.id,i.title,i.description,i.position,i.medical_code AS "medicalCode",i.duration_min AS "durationMin",
        i.is_new AS "isNew",i.price_kind AS "priceKind",coalesce(links.placements,'[]') AS placements,
        coalesce(pricing.options,'[]') AS options,
-       ${admin ? 'i.status,i.revision,i.image_id AS "imageId"' :
+       ${admin ? `i.status,i.revision,i.image_id AS "imageId",
+         ARRAY(SELECT specialist_id FROM price_item_specialists WHERE price_item_id=i.id ORDER BY position,specialist_id) AS "specialistIds"` :
          `${thumbnail('prices')} AS image`}
      FROM price_items i ${placementQuery}
      LEFT JOIN (
@@ -107,14 +108,15 @@ export async function readPrices(db: PoolClient, admin: boolean, selection?: Sel
   const index = priceIndex(groups, rows)
   if (!admin) return index.list(selection)
 
-  const services = await db.query<Selection & { id: string }>(
-    `SELECT s.id,${serviceSelectionFields} FROM services s ORDER BY s.position,s.id`,
+  const services = await db.query<Selection & { id: string; cataloguePriceItemId: string | null }>(
+    `SELECT s.id,s.catalogue_price_item_id AS "cataloguePriceItemId",${serviceSelectionFields} FROM services s ORDER BY s.position,s.id`,
   )
   const uses = new Map<string, string[]>()
   for (const service of services.rows) {
     // Include draft or hidden dependencies, even direct links to unplaced
     // drafts, so editors can resolve a deletion conflict before publication.
     const ids = new Set(service.priceItemIds)
+    if (service.cataloguePriceItemId) ids.add(service.cataloguePriceItemId)
     for (const item of index.select(service)) ids.add(item.id)
     for (const id of ids) {
       const links = uses.get(id) ?? []

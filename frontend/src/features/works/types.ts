@@ -1,7 +1,8 @@
 export type Work = {
   id: string
-  categoryId: string
-  category: string
+  categoryId: string | null
+  category: string | null
+  serviceIds: string[]
   title: string
   service?: string
   description?: string

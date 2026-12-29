@@ -29,6 +29,7 @@ const option = z.strictObject({
   label: text.max(200),
 })
 export const priceItem = z.strictObject({
+  specialistIds: ids.optional(),
   title: text.min(1).max(2000),
   description: text,
   medicalCode: text.max(64),
@@ -82,6 +83,15 @@ export async function savePrice(
        is_new=$7,image_id=$8,price_kind=$9 WHERE id=$1`,
   [id, item.title, item.description, item.position, item.medicalCode, item.durationMin, item.isNew, item.imageId, item.priceKind])
 
+  if (item.specialistIds !== undefined) {
+    const people = await db.query('SELECT id FROM specialists WHERE id=ANY($1::uuid[]) ORDER BY id FOR KEY SHARE',
+      [item.specialistIds])
+    if (people.rowCount !== item.specialistIds.length)
+      throw new ContentError(422, 'VALIDATION_FAILED', 'Проверьте выбранных специалистов.')
+    await db.query('DELETE FROM price_item_specialists WHERE price_item_id=$1', [id])
+    await db.query(`INSERT INTO price_item_specialists(price_item_id,specialist_id,position)
+      SELECT $1,id,n-1 FROM unnest($2::uuid[]) WITH ORDINALITY t(id,n)`, [id, item.specialistIds])
+  }
   if (!create) {
     await db.query('DELETE FROM price_item_options WHERE price_item_id=$1', [id])
     await db.query('DELETE FROM price_item_categories WHERE price_item_id=$1', [id])
@@ -107,6 +117,8 @@ export async function checkPriceDeletion(db: PoolClient, id: string) {
        UNION SELECT c.parent_id FROM price_categories c JOIN ancestors a ON a.id=c.id WHERE c.parent_id IS NOT NULL
      )
      SELECT 1 WHERE EXISTS (SELECT FROM service_price_items WHERE price_item_id=$1)
+       OR EXISTS (SELECT FROM services WHERE catalogue_price_item_id=$1)
+       OR EXISTS (SELECT FROM service_redirects WHERE price_item_id=$1)
        OR EXISTS (SELECT FROM service_price_categories WHERE category_id IN (SELECT id FROM ancestors))`, [id],
   )
   if (links.rowCount) throw new ContentError(409, 'IN_USE', 'Позиция используется в услугах. Снимите привязку или скройте позицию.')

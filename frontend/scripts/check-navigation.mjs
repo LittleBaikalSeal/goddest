@@ -5,10 +5,10 @@ const base = new URL(process.env.TEST_URL || 'http://127.0.0.1:5173/')
 const browser = await chromium.launch({ args: ['--enable-unsafe-swiftshader'] })
 const image = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100"/>')
 const massage = {
-  slug: 'massage-ulyanovsk', id: 'm', categoryId: 'c', title: 'Массаж в Ульяновске', cardTitle: 'Массаж',
+  slug: 'massage-ulyanovsk', id: 'm', title: 'Массаж в Ульяновске', cardTitle: 'Массаж',
   amount: null, oldAmount: null, homePosition: 0, equipmentIds: [], specialistIds: [], summary: 'Описание массажа', cardImage: image, details: [],
 }
-const consultation = { ...massage, homePosition: null, slug: 'massage', id: 'other', title: 'Консультация массажиста' }
+const consultation = { ...massage, homePosition: null, slug: 'consultations', id: 'other', title: 'Консультации', cardTitle: '' }
 const schedule = start => Object.fromEntries(Array.from({ length: 7 }, (_, index) => [index + 1, [[start, '20:00']]]))
 const branch = {
   id: 'one', slug: 'ablukova', address: 'Клиника 1', phone: '+70000000000', hours: schedule('10:00'),
@@ -35,7 +35,7 @@ async function check(width) {
     const path = url.pathname.slice('/api/v1/'.length)
     if (path === 'catalogue') {
       await pending
-      return route.fulfill({ json: { services, 'service-categories': [{ id: 'c', title: 'Категория' }] } })
+      return route.fulfill({ json: { services, redirects: [] } })
     }
     if (path === 'prices' || path.endsWith('/prices')) return route.fulfill({ json: { categories: [], items: [] } })
     if (path === 'branches') return route.fulfill({ json: { items: branches } })
@@ -58,12 +58,12 @@ async function check(width) {
   await go('/prices')
   assert.equal(await link.getAttribute('href'), '/services/massage-ulyanovsk')
   await link.click()
-  await page.getByRole('heading', { name: massage.title, exact: true }).waitFor()
+  await page.getByRole('heading', { name: massage.cardTitle, exact: true }).waitFor()
   await page.getByRole('link', { name: 'Подробнее', exact: true }).click()
   await inViewport('#service-info')
   await page.locator('#service-info > details[open]').waitFor()
   services = [consultation]
-  await go('/services/massage')
+  await go('/services/consultations')
   await page.getByRole('heading', { name: consultation.title, exact: true }).waitFor()
   assert.equal(await link.count(), 0)
   const catalogue = page.waitForResponse('**/api/v1/catalogue')

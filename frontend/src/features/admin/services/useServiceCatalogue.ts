@@ -4,7 +4,7 @@ import { list, reordered } from '../content'
 import { getPrices, type Prices } from '../prices/model'
 import type { Equipment } from '../../about'
 import type { Specialist } from '../specialists/api'
-import { errorText, type Data, type Row, type Tab } from './model'
+import { errorText, type Data, type Row } from './model'
 
 export function useServiceCatalogue() {
   const [data, setData] = useState<Data>()
@@ -44,12 +44,12 @@ export function useServiceCatalogue() {
     reload((v) => v + 1)
   }, [])
 
-  async function move(tab: Tab, rows: Row[], i: number, j: number) {
-    const updates = reordered(rows, i, j)
+  async function move(rows: Row[], i: number, j: number) {
+    const updates = reordered(rows.map(row => ({ ...row, position: row.menuPosition ?? row.position })), i, j)
     setBusy(true)
     setError('')
     try {
-      const response = await adminRequest('/v1/' + tab + '/order', {
+      const response = await adminRequest('/v1/services/order', {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ rows: updates }),

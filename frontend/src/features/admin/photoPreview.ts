@@ -3,14 +3,14 @@ export type Placement =
   | { kind: 'promo' | 'promoHero'; slug?: string; fallback?: boolean }
   | { kind: 'article'; fallback: boolean; videoFallback: boolean }
   | { kind: 'review'; index: number; count: number; video: boolean }
-  | { kind: 'price' | 'procedure' | 'cover' | 'still' | 'room' | 'referral' | 'bonus' }
+  | { kind: 'price' | 'procedure' | 'cover' | 'still' | 'pageVideo' | 'room' | 'referral' | 'bonus' }
 
 // Desktop design dimensions before the carousel applies perspective.
 export const frames = {
   service: ['Главная', 532, 683, 96],
   price: ['Прайс', 90, 90, 45],
   procedure: ['Страница услуги', 992, 751, 88],
-  serviceHero: ['Страница услуги', 1920, 775, 0],
+  serviceHero: ['Слайд каталога', 1920, 775, 0],
   catalogue: ['Каталог услуг', 1920, 775, 0],
   promo: ['Центральная карточка', 658, 538, 64],
   side: ['Боковая карточка', 526, 450, 64],
@@ -19,6 +19,7 @@ export const frames = {
   home: ['Главная', 764, 558, 96],
   cover: ['Страница статьи', 1840, 800, 96],
   pinned: ['Закреплённая статья', 1840, 800, 96],
+  pageVideo: ['Обложка видео', 908 * 2 / 3, 908, 96],
   still: ['Обложка видео', 316, 316, 158],
   room: ['Галерея', 1144, 583.259, 96],
   roomSide: ['Соседнее фото', 509.84, 509.84, 96],
@@ -52,6 +53,7 @@ export function previewCopy(form: HTMLFormElement | null) {
   const value = (name: string) => form?.querySelector<HTMLInputElement | HTMLTextAreaElement>(`[name="${name}"]`)?.value.trim()
   return {
     title: value('title'), cardTitle: value('cardTitle'), description: value('description'),
+    catalogueTitle: value('catalogueTitle'), cataloguePriceItemId: value('cataloguePriceItemId'),
     summary: value('summary'), headline: value('headline'), text: value('text'),
     amount: value('amount'), expires: value('expires'),
   }
@@ -66,6 +68,7 @@ const phoneFrames: Partial<Record<View, [width: number, height: number, radius: 
   article: [852, 444, 96],
   pinned: [358, 430, 32],
   cover: [358, 720, 32],
+  pageVideo: [342, 513, 32],
   still: [140, 140, 70],
   room: [238, 238 / 1.96, 24],
   roomSide: [119, 119, 24],

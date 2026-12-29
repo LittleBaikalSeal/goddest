@@ -40,7 +40,7 @@ const groups = {
   pdrn: ['customer:2026-12-01:pdrn'],
 }
 
-const fields = ['title','position','categoryId','summary','cardTitle','description','details','characteristics',
+const fields = ['title','position','summary','cardTitle','description','details','characteristics',
   'showPrice','medicalCode','priceItemIds','priceCategoryIds','hiddenMenuCategoryIds','specialistIds','equipmentIds',
   'cardImageId','heroImageId','homePosition','cataloguePosition','menuPosition']
 const editable = s => Object.fromEntries(fields.map(k=>[k,s[k]]))
@@ -82,29 +82,27 @@ async function stage(row, undo, actor) {
 }
 
 async function inputs(db, pages) {
-  const {services,'service-categories':categories} = await catalogue(db,true)
+  const {services} = await catalogue(db,true)
   const prices = (await db.query("SELECT id,source_key FROM price_categories WHERE status='published'")).rows
-  const named = (rows,slug) => {
-    const row = rows.find(bySlug(slug))
-    assert(row?.status==='published',slug)
-    return row
-  }
   const price = key => {
     const rows = prices.filter(c=>c.source_key===key)
     assert.equal(rows.length,1,key)
     return rows[0].id
   }
-  const procedures = named(categories,'procedures')
   const selectedGroups = Object.fromEntries(pages.filter(p=>Object.hasOwn(groups,p.slug))
     .map(p=>[p.slug,groups[p.slug].map(price)]))
-  if (pages.every(p=>extraPages.includes(p.slug))) return { services, procedures, groups:selectedGroups }
-  const consultation = named(categories,'consultations')
-  const visits = services.filter(s=>s.categoryId===consultation.id && s.status==='published' && s.slug!=='consultations')
+  if (pages.every(p=>extraPages.includes(p.slug))) return { services, groups:selectedGroups }
+  const visits = (await db.query(`SELECT i.id,ARRAY(SELECT specialist_id FROM price_item_specialists
+    WHERE price_item_id=i.id ORDER BY position) AS "specialistIds"
+    FROM price_items i JOIN price_item_categories pc ON pc.price_item_id=i.id
+    JOIN price_categories c ON pc.category_id=c.id
+    WHERE c.source_key='service:consultations' AND i.source_key LIKE 'service:%' AND i.status='published'
+    ORDER BY pc.position,i.id`)).rows
   const devices = (await db.query("SELECT id,slug FROM equipment WHERE slug IN ('rsl','velashape') ORDER BY position,id")).rows
   assert.equal(devices.length,2)
-  const consultations = [...new Set(visits.flatMap(s=>s.priceItemIds))]
+  const consultations = visits.map(row=>row.id)
   assert(consultations.length)
-  return {services,faceId:price(face),consultation,procedures,consultations,
+  return {services,faceId:price(face),consultations,
     specialists:[...new Set(visits.flatMap(s=>s.specialistIds))],devices:devices.map(d=>d.id),
     groups:selectedGroups}
 }
@@ -133,7 +131,7 @@ function newService(ctx,slug,patch,position) {
   const visit = slug==='consultations'
   assert(Object.hasOwn(groups,slug) && patch.title)
   return {
-    ...patch,position,categoryId:(visit ? ctx.consultation : ctx.procedures).id,
+    ...patch,position,
     showPrice:true,medicalCode:'',cardTitle:patch.cardTitle ?? '',priceItemIds:visit ? ctx.consultations : [],
     priceCategoryIds:ctx.groups[slug],hiddenMenuCategoryIds:ctx.groups[slug],
     specialistIds:visit ? ctx.specialists : [],equipmentIds:slug==='hardware-body-contouring' ? ctx.devices : [],
@@ -222,7 +220,7 @@ async function guard(db,plan,applied) {
     if (!expected) {
       assert(!s && !ctx.services.some(x=>x.id===r.id),r.slug)
       const input = newService(ctx,r.slug,{title:r.next.title},r.next.position)
-      for (const k of ['priceItemIds','priceCategoryIds','specialistIds','equipmentIds','categoryId']) assert.deepEqual(input[k],r.next[k])
+      for (const k of ['priceItemIds','priceCategoryIds','specialistIds','equipmentIds']) assert.deepEqual(input[k],r.next[k])
     } else {
       const revision = applied && r.changed.length ? events.find(e=>e.entity_id===r.id)?.new_revision : r.revision
       assert(s?.id===r.id && s.revision===revision && s.status==='published','Конфликт версий '+r.slug)

@@ -40,8 +40,8 @@ const line = (placements, amount) => ({
   priceKind: 'fixed', options: [option(amount)], placements, isNew: false, position: 0,
 })
 const place = (categoryId, position = 0) => ({ categoryId, position })
-const page = (categoryId, selection) => ({
-  title: randomUUID(), categoryId, position: 0, medicalCode: '', description: '', summary: '', cardTitle: '',
+const page = selection => ({
+  title: randomUUID(), position: 0, medicalCode: '', description: '', summary: '', cardTitle: '',
   heroImageId: null, cardImageId: null, specialistIds: [], details: [], equipmentIds: [], characteristics: [],
   homePosition: null, cataloguePosition: null, ...selection,
 })
@@ -57,7 +57,6 @@ async function upload(purpose) {
 test('S03/S05/S07/S08: shared tariff, separate showcases, scope, publication and media', async () => {
   await statusCode(admin + 'prices', 401)
   assert.equal((await request(items, 'POST', {}, null, 3)).status, 403)
-  const groupRow = await publish('service-categories', group())
   let root = await publish(categories, group())
   const middle = await publish(categories, group(root.id))
   const leaf = await publish(categories, group(middle.id))
@@ -79,12 +78,12 @@ test('S03/S05/S07/S08: shared tariff, separate showcases, scope, publication and
   const booking = { priceCategoryIds: [root.id, middle.id], priceItemIds: [rsl.id], showPrice: true }
   const cardImageId = await upload('card')
   const content = {
-    ...page(groupRow.id, booking), cardImageId, heroImageId: cardImageId,
+    ...page(booking), cardImageId, heroImageId: cardImageId,
     homePosition: 2, cataloguePosition: 1, characteristics: [{ name: 'Формат', value: 'Сеанс' }],
   }
   let first = await publish('services', content)
   const second = await publish('services', {
-    ...page(groupRow.id, { ...booking, priceCategoryIds: [extra.id], priceItemIds: [] }),
+    ...page({ ...booking, priceCategoryIds: [extra.id], priceItemIds: [] }),
     homePosition: 1, cataloguePosition: 2, cardImageId,
   })
   assert.equal(first.slug, first.id)
@@ -96,7 +95,7 @@ test('S03/S05/S07/S08: shared tariff, separate showcases, scope, publication and
   const prices = await local()
   assert.deepEqual(prices.items.map(i => i.id), [rsl.id])
   assert.equal(prices.items[0].image, photo)
-  for (const hidden of ['revision', 'imageId', 'serviceIds', 'status', 'slug', 'sourceKey']) {
+  for (const hidden of ['revision', 'imageId', 'serviceIds', 'specialistIds', 'status', 'slug', 'sourceKey']) {
     assert.equal(hidden in prices.items[0], false)
   }
   await statusCode(origin + photo, 200)
@@ -154,7 +153,6 @@ test('S03/S05/S07/S08: shared tariff, separate showcases, scope, publication and
   assert.equal((await publicData('showcases')).home.some(s => s.id === first.id), false)
   await remove('services', first)
   await remove('services', second)
-  await remove('service-categories', groupRow)
   await remove(items, lower)
   await remove(items, rsl)
   assert.equal((await media.pool.query('SELECT media_in_use($1) AS retained', [imageId])).rows[0].retained, false)
@@ -165,9 +163,8 @@ test('S03/S05/S07/S08: shared tariff, separate showcases, scope, publication and
 
 test('S10: options, incomplete discounts, SQL integrity, conflict, failed and successful batch order', async () => {
   const cat = await publish(categories, group())
-  const category = await publish('service-categories', group())
   const selection = { priceCategoryIds: [cat.id], priceItemIds: [], showPrice: true }
-  const subject = await publish('services', page(category.id, selection))
+  const subject = await publish('services', page(selection))
   const valid = { ...line([place(cat.id)], 600000), title: 'П'.repeat(520) }
   const missing = await create(items, { ...valid, placements: [] })
   await status(items, missing, 'published', 422)
@@ -250,18 +247,16 @@ test('S10: options, incomplete discounts, SQL integrity, conflict, failed and su
     await remove(items, changed)
   }
   await remove(categories, cat)
-  await remove('service-categories', category)
 })
 
 test('7.1: menu uses explicit populated branches, independent positions and per-service exclusions', async () => {
-  const section = await publish('service-categories', group())
   let root = await publish(categories, group())
   const child = await publish(categories, group(root.id))
   const leaf = await publish(categories, group(child.id))
   const empty = await publish(categories, group())
   const tariff = await publish(items, line([place(leaf.id)], 60000))
   const selection = { priceCategoryIds: [child.id, root.id, empty.id], priceItemIds: [tariff.id], showPrice: true }
-  const input = { ...page(section.id, selection), cataloguePosition: 0, homePosition: 1 }
+  const input = { ...page(selection), cataloguePosition: 0, homePosition: 1 }
   const settings = { menuPosition: 9, hiddenMenuCategoryIds: [root.id] }
   for (const invalid of [
     { menuPosition: -1 }, { menuPosition: 100000 }, { hiddenMenuCategoryIds: [leaf.id] },
@@ -307,7 +302,6 @@ test('7.1: menu uses explicit populated branches, independent positions and per-
   const hidden = await status('services', second, 'hidden')
   assert.deepEqual((await selected()).map(s => s.id), [direct.id])
   for (const entity of [direct, hidden, first]) await remove('services', entity)
-  await remove('service-categories', section)
   await remove(items, tariff)
   for (const entity of [leaf, child, root, empty]) await remove(categories, entity)
 })
@@ -332,9 +326,8 @@ test('7.1: category photos, publication, service links, ownership and retained m
   await statusCode(origin + source.replace('/thumb/', '/original/'), 404)
   await statusCode(origin + source.replace(root.id, child.id), 404)
   const cardImageId = await upload('card')
-  const area = await publish('service-categories', group())
   const selection = { showPrice: true, priceCategoryIds: [root.id], priceItemIds: [item.id] }
-  const input = { ...page(area.id, selection), cardImageId }
+  const input = { ...page(selection), cardImageId }
   let first = await publish('services', input)
   const card = thumb('services', first, cardImageId)
   const local = async () => (await publicData(service(first) + '/prices')).items[0]
@@ -348,7 +341,7 @@ test('7.1: category photos, publication, service links, ownership and retained m
   item = await edit(row(items, item), 'PUT', price, item)
   assert.equal((await local()).image, null)
   assert.equal(await categoryImage(), source)
-  let other = await publish('services', { ...page(area.id, selection), priceItemIds: [], heroImageId: cardImageId })
+  let other = await publish('services', { ...page(selection), priceItemIds: [], heroImageId: cardImageId })
   await statusCode(origin + thumb('services', other, cardImageId), 404)
   other = await status('services', other, 'hidden')
   assert.deepEqual(new Set((await edit(row(items, item))).serviceIds), new Set([first.id, other.id]))
@@ -376,7 +369,6 @@ test('7.1: category photos, publication, service links, ownership and retained m
   await statusCode(origin + fallback, 404)
   assert.equal((await media.pool.query('SELECT media_in_use($1) AS retained', [legacy])).rows[0].retained, false)
   for (const entity of [first, other]) await remove('services', entity)
-  await remove('service-categories', area)
   await remove(items, item)
   for (const entity of [child, root]) await remove(categories, entity)
 })

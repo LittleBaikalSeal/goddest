@@ -1,5 +1,6 @@
 import { HelpHeading } from './help/HelpHeading'
-import { RecoveredVideos, VideoEditor, type ClipOption, type Source } from './VideoEditor'
+import { PageVideosEditor } from './PageVideosEditor'
+import { videoRows, videoFields, type Placement } from './pageVideos'
 import { useEffect, useState, type FormEvent } from 'react'
 import { matchesSearch, searchTerms, searchText } from '../../../../shared/search.mjs'
 import { LinkedContent, type LinkOption as Service } from './LinkedContent'
@@ -7,16 +8,12 @@ import type { Equipment } from '../about'
 import { list, write } from './content'
 import { useEditorBack, type Props } from './useEditorBack'
 
-type Machine = Equipment & { revision: string; clips: Source[]; articleIds: string[] }
+type Machine = Equipment & { revision: string; clips: Placement[]; articleIds: string[] }
 
-type Options = { services: Service[]; videos: ClipOption[]; articles: Service[] }
+type Options = { services: Service[]; articles: Service[] }
 
-function EquipmentEditor({ item, services, articles, videos, registerBack, goHome }: Props & Options & { item: Machine }) {
-  const [clips, setClips] = useState<Source[]>(item.clips)
-  function update(next: Source[]) {
-    setClips(next)
-    setDirty(true)
-  }
+function EquipmentEditor({ item, services, articles, registerBack, goHome }: Props & Options & { item: Machine }) {
+  const [clips, setClips] = useState(() => videoRows(item.clips))
   const [busy, setBusy] = useState(false)
   const [dirty, setDirty] = useState(false)
   const [error, setError] = useState('')
@@ -34,7 +31,7 @@ function EquipmentEditor({ item, services, articles, videos, registerBack, goHom
     setError('')
     try {
       await write('equipment', item, { tags, effect: form.get('effect'), serviceIds: form.getAll('services'),
-        articleIds: form.getAll('articles'), clips: clips.map(c => ({...c,kind:'video'})) })
+        articleIds: form.getAll('articles'), clips: videoFields(clips) })
       goHome()
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : 'Не удалось сохранить.')
@@ -58,13 +55,8 @@ function EquipmentEditor({ item, services, articles, videos, registerBack, goHom
         <LinkedContent title="Связанные услуги" name="services" items={services} ids={item.services.map(s => s.id)} />
         <LinkedContent title="Статьи" name="articles" items={articles} ids={item.articleIds} />
         <h2>Видеоролики</h2>
-        <RecoveredVideos editor={'equipment:'+item.id} setBusy={setBusy}
-          occupied={([i],id) => !!clips[i] || clips.some(c => c.assetId === id)}
-          append={(_,source) => update([...clips,source])} />
-        {clips.map((clip,i) => <VideoEditor key={i} editor={'equipment:'+item.id+':'+i}
-          value={clip} setBusy={setBusy} library={videos} change={source => update(clips.with(i,source))}
-          remove={() => update(clips.filter((_,index) => index !== i))} />)}
-        <button className="work-button" type="button" onClick={() => update([...clips,{}])}>Добавить видео</button>
+        <PageVideosEditor editor={'equipment:'+item.id} rows={clips} setBusy={setBusy}
+          change={next => { setClips(next); setDirty(true) }} />
         {error && <p role="alert">{error}</p>}
         <button className="work-button admin-action" disabled={!dirty}>Сохранить</button>
       </fieldset>
@@ -93,9 +85,9 @@ export default function EquipmentAdmin({ registerBack, goHome }: Props) {
     const controller = new AbortController()
     const { signal } = controller
     void Promise.all([list<Machine>('equipment', signal), list<Service>('services', signal),
-      list<Service>('articles', signal), list<ClipOption>('equipment/videos', signal)])
-      .then(([items, services, articles, videos]) => {
-        if (!signal.aborted) setData({ items, services, articles, videos })
+      list<Service>('articles', signal)])
+      .then(([items, services, articles]) => {
+        if (!signal.aborted) setData({ items, services, articles })
       })
       .catch(() => {
         if (!signal.aborted) setError('Не удалось загрузить аппараты и услуги.')
@@ -103,7 +95,7 @@ export default function EquipmentAdmin({ registerBack, goHome }: Props) {
     return () => controller.abort()
   }, [attempt])
 
-  if (item && data) return <EquipmentEditor item={item} services={data.services} articles={data.articles} videos={data.videos} registerBack={registerBack} goHome={refresh} />
+  if (item && data) return <EquipmentEditor item={item} services={data.services} articles={data.articles} registerBack={registerBack} goHome={refresh} />
   return <section className="admin-card admin-panel">
     <button className="work-button" onClick={goHome}>← Назад</button>
     <HelpHeading><h1>Аппараты</h1></HelpHeading>

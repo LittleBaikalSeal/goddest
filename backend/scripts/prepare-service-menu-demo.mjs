@@ -37,15 +37,15 @@ try {
       console.log('Demo already configured')
       return
     }
-    assert.equal((await db.query('SELECT FROM services')).rowCount, 24)
+    assert.equal((await db.query('SELECT FROM services')).rowCount, directions.length + 2)
     assert.equal((await db.query('SELECT FROM price_items')).rowCount, 476)
     const update = await db.query(`UPDATE services SET menu_position=n-1,
       catalogue_position=CASE WHEN services.id=$2 AND catalogue_position=2 THEN 3 ELSE catalogue_position END
       FROM unnest($1::uuid[]) WITH ORDINALITY t(service_id,n)
       WHERE services.id=t.service_id AND menu_position IS NULL AND status='published'`, [directions, trichology])
     assert.equal(update.rowCount, directions.length)
-    await db.query(`INSERT INTO services(id,slug,title,category_id,position,slug_locked,status,published_at,catalogue_position)
-      VALUES ($1,$1::uuid::text,'Контурная пластика','68d17f70-0460-41c7-997a-52277bb8c814',25,true,'published',now(),2)`, [contour])
+    await db.query(`INSERT INTO services(id,slug,title,position,slug_locked,status,published_at,catalogue_position)
+      VALUES ($1,$1::uuid::text,'Контурная пластика',25,true,'published',now(),2)`, [contour])
     for (const [service, keys] of assignments) {
       const links = await db.query(`INSERT INTO service_price_categories(service_id,category_id,position)
         SELECT $1,id,n-1 FROM unnest($2::text[]) WITH ORDINALITY t(key,n)

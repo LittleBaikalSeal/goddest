@@ -7,7 +7,7 @@ const origin = 'http://127.0.0.1'
 const browser = await chromium.launch()
 const category = { id: 'group', title: 'Группа' }
 const photo = '/fixture.svg'
-const work = { id: 'test', title: 'Работа', categoryId: category.id, category: category.title, before: photo, after: photo }
+const work = { id: 'test', title: 'Работа', serviceIds: [], categoryId: category.id, category: category.title, before: photo, after: photo }
 
 try {
   const page = await browser.newPage({ reducedMotion: 'reduce', serviceWorkers: 'block' })
@@ -17,7 +17,7 @@ try {
     if (url.origin !== origin || route.request().method() !== 'GET') return route.abort()
     if (url.pathname === photo) return route.fulfill({ contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100"/>' })
     if (url.pathname === '/api/v1/works') return route.fulfill({ json: { items: [work] } })
-    if (url.pathname === '/api/v1/catalogue') return route.fulfill({ json: { services: [], 'service-categories': [category] } })
+    if (url.pathname === '/api/v1/catalogue') return route.fulfill({ json: { services: [], redirects: [] } })
     if (url.pathname.startsWith('/api/')) return route.fulfill({ json: { items: [], pinned: null, total: 0 } })
     const file = route.request().isNavigationRequest() ? '/index.html' : url.pathname
     return route.fulfill({ path: fileURLToPath(new URL('../dist' + file, import.meta.url)) })

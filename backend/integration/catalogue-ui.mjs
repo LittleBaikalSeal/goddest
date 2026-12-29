@@ -96,10 +96,9 @@ test('Services and prices from mobile Mini App to public site', async (t) => {
   }
   const tariff = await addItem(title, '1234,56')
   assert.equal(tariff.options[0].amount, 123456)
-  await category('services')
+  await section('services')
   await button('Добавить услугу').click()
   await field('Название').fill(service)
-  await admin.getByLabel(/^Категория/).selectOption({ label: token })
   const codeField = field('Медицинский код')
   await codeField.fill('B01.008.003')
   await fold('Фотографии')
@@ -252,9 +251,6 @@ test('Services and prices from mobile Mini App to public site', async (t) => {
   }
   await remove()
   assert.equal((await fetch(origin + '/api/v1/services/' + item.slug)).status, 404)
-  await button('Категории').click()
-  await admin.getByRole('button', { name: token + ' Опубликовано' }).click()
-  await remove()
   await section('prices')
   await findItem(title)
   await source.getByText('Фотография категории').waitFor()

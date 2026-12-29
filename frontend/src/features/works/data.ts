@@ -1,6 +1,8 @@
-export const designCategories = ['Консультации', 'Контурная пластика', 'Биоревитализанты', 'Плазмотерапия']
+import type { Service } from '../services'
+import type { Work } from './types'
 
-
-export function workCategoryLabel(category: string) {
-  return category === 'all' ? 'Все работы' : category
+export function workDirections(items: Work[] | null, services: Service[]) {
+  const used = new Set(items?.flatMap(work => work.serviceIds))
+  const directions = services.filter(service => used.has(service.id))
+  return new Map(directions.map(({ id, title }) => [id, title]))
 }

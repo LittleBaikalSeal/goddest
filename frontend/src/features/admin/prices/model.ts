@@ -4,7 +4,7 @@ import { adminRequest } from '../api'
 import { inputAmount, money, states, type Version } from '../content'
 
 export type Category = PriceCategory & Version & { imageId: string | null }
-export type Item = Omit<PriceItem, 'image'> & Version & { imageId: string | null; serviceIds: string[] }
+export type Item = Omit<PriceItem, 'image'> & Version & { imageId: string | null; serviceIds: string[]; specialistIds: string[] }
 export type Prices = { items: Item[]; categories: Category[] }
 export type Selection = {
   showPrice: boolean

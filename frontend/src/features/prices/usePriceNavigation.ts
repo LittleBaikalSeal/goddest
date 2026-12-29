@@ -6,7 +6,7 @@ function path(url: URL) {
 
 function destination() {
   const url = new URL(window.location.href)
-  return { category: url.searchParams.get('priceCategory') ?? '', anchor: url.hash === '#prices' }
+  return { category: url.searchParams.get('priceCategory') ?? '', item: url.searchParams.get('priceItem'), anchor: url.hash === '#prices' }
 }
 
 // Route changes normally load a new document. Only the already mounted

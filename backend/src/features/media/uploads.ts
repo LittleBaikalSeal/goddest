@@ -13,7 +13,7 @@ import { reviewLimits } from '../reviews/media.js'
 import { inspectVideo, requireVideoSpace } from './video.js'
 
 export type Actor = { actor: 'telegram' | 'development' | 'bot'; telegramId?: string; requestId: string }
-export const editorKey = z.string().max(120).regex(/^(doctor|article|block|equipment|review):(new|[0-9a-f-]{36})(:[0-9]+){0,2}$/)
+export const editorKey = z.string().max(120).regex(/^(doctor|article|block|equipment|service|review):(new|[0-9a-f-]{36})(:[0-9]+){0,2}$/)
 const params = z.strictObject({
   purpose: z.enum(['work', 'review', 'portrait', 'card', 'price', 'article', 'interior', 'video', 'review-video']),
   editor: editorKey.optional(),

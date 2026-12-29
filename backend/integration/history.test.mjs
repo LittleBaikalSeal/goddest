@@ -35,17 +35,17 @@ test('only owners can read the feed and the private chapter, with no mutation ro
     for (const method of ['POST','PUT','PATCH','DELETE']) await api(path,method,{},null,404)
   }
   assert.match(await api('history/help'),/Как найти действие сотрудника/)
-  await api('service-categories','POST',{title:'Сотрудник '+suffix,parentId:null,position:1},null,201,member)
+  await api('price-categories','POST',{title:'Сотрудник '+suffix,parentId:null,position:1},null,201,member)
   const page=await history({q:'Сотрудник '+suffix})
   const filter=page.filters.employee.find(e=>e.label==='София '+suffix)
   assert.ok(filter)
-  assert.equal((await history({employee:filter.value,section:'service_categories'})).items[0].employee,'София '+suffix)
+  assert.equal((await history({employee:filter.value,section:'price_categories'})).items[0].employee,'София '+suffix)
   const renamed=auth(id,'Вера '+suffix)
-  await api('service-categories','POST',{title:'Смена имени '+suffix,parentId:null,position:1},null,201,renamed)
+  await api('price-categories','POST',{title:'Смена имени '+suffix,parentId:null,position:1},null,201,renamed)
   await store.revoke(1,invite.id)
   await api('history','GET',undefined,null,403,renamed)
   await api('history/help','GET',undefined,null,403,member)
-  const sameEmployee=await history({employee:filter.value,section:'service_categories'})
+  const sameEmployee=await history({employee:filter.value,section:'price_categories'})
   assert.deepEqual(sameEmployee.items.map(item=>item.employee),['Вера '+suffix,'София '+suffix])
   const access=await history({section:'adminAccess'})
   assert(access.items.some(x=>x.title==='София' && x.description==='Доступ администратора отозван'))
@@ -141,11 +141,10 @@ test('large feed on disposable transaction',async t=>{
 })
 
 test('named relationships, batch ordering and concurrent changes are revision-safe',async()=>{
-  const group = await api('service-categories','POST',{title:'Эпиляция '+suffix,parentId:null,position:0},null,201)
   const rates = await api('price-categories','POST',{title:'Зоны '+suffix,parentId:null,position:0},null,201)
   const person = await api('specialists','POST',{surname:'Петрова',given:'Кира',description:'',portraitId:null,
     videoAssetId:null,homePortrait:null,position:0,faceCenter:50,portraitWidth:2,specializationIds:[],branchIds:[]},null,201)
-  const fields={title:'Лазерная эпиляция '+suffix,categoryId:group.id,position:1,medicalCode:'',description:'',
+  const fields={title:'Лазерная эпиляция '+suffix,position:1,medicalCode:'',description:'',
     summary:'',cardTitle:'',heroImageId:null,cardImageId:null,specialistIds:[],details:[],equipmentIds:[],
     homePosition:null,cataloguePosition:null,showPrice:true,priceCategoryIds:[],priceItemIds:[]}
   const page=await api('services','POST',fields,null,201)
@@ -191,11 +190,11 @@ test('only changed price alternatives and safe media facts are retained',async()
 
 test('references distinguish namesakes and branches without a name',async()=>{
   const category = {title:'Уход '+suffix,parentId:null,position:0}
-  const first = await api('service-categories','POST',category,null,201)
-  const second = await api('service-categories','POST',category,null,201)
+  const first = await api('price-categories','POST',category,null,201)
+  const second = await api('price-categories','POST',category,null,201)
   const child = {...category,title:'Подкатегория '+suffix,parentId:first.id}
-  const row = await api('service-categories','POST',child,null,201)
-  await api('service-categories/'+row.id,'PUT',{...child,parentId:second.id},row)
+  const row = await api('price-categories','POST',child,null,201)
+  await api('price-categories/'+row.id,'PUT',{...child,parentId:second.id},row)
   const change = (await history({q:child.title,action:'update'})).items[0]
   assert.deepEqual(change.details,[{label:'Основная категория',note:'Изменено'}])
 
@@ -258,7 +257,7 @@ test('valid long titles, exact kopecks and sensitive title values',async()=>{
   assert.equal(change.details[0].after.replace(/\s/g,''),'90071992547409,88₽')
 
   for (const prefix of ['password=', 'Bearer ', 'example.invalid/file?X-Amz-Signature=']) {
-    const category = await api('service-categories','POST',{title:prefix+'privateMarker',position:0,parentId:null},null,201)
+    const category = await api('price-categories','POST',{title:prefix+'privateMarker',position:0,parentId:null},null,201)
     const {rows:[event]} = await pool.query('SELECT changes FROM admin_audit WHERE entity_id=$1',[category.id])
     assert.equal(event.changes.history.title,null)
     assert(!JSON.stringify(event).includes('privateMarker'))

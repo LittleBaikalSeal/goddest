@@ -5,7 +5,6 @@ export const topics = {
   publishing: 'Сохранение, публикация и удаление',
   media: 'Фотографии и видео',
   services: 'Услуги',
-  serviceCategories: 'Категории услуг',
   prices: 'Прайс',
   priceCategories: 'Категории прайса',
   specialists: 'Специалисты',

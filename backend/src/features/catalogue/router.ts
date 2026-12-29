@@ -1,3 +1,4 @@
+import { syncPublication } from '../articles/clips.js'
 import { saveOrder } from '../../db/order.js'
 import { randomUUID } from 'node:crypto'
 import { Router, json, type Request, type Response } from 'express'
@@ -14,7 +15,6 @@ import { catalogue, save, selectionBySlug, tables, type Resource } from './store
 const missing = () => new ContentError(404, 'NOT_FOUND', 'Запись не найдена.')
 const publication = z.strictObject({ status: z.enum(['draft', 'published', 'hidden']) })
 const filter = z.strictObject({
-  categoryId: z.uuid().optional(),
   specialistId: z.uuid().optional(),
   branchId: z.uuid().optional(),
   q: z.string().trim().max(120).optional(),
@@ -80,7 +80,6 @@ export function catalogueRouter(pool: Pool | undefined, admin: boolean) {
       const data = await read()
       const items = data[key].filter(
         r =>
-          (!f.categoryId || r.categoryId === f.categoryId) &&
           (!f.specialistId || r.specialistIds?.includes(f.specialistId)) &&
           (!f.branchId || r.branchIds?.includes(f.branchId)) &&
           (!f.q || (r.title + ' ' + (r.medicalCode ?? '')).toLowerCase().includes(f.q.toLowerCase())),
@@ -88,7 +87,7 @@ export function catalogueRouter(pool: Pool | undefined, admin: boolean) {
       res.json({ items })
     })
     if (!admin) router.get(path + '/:id', async (req, res) => {
-      const item = (await read())[key].find(r => (key === 'services' ? r.slug : r.id) === req.params.id)
+      const item = (await read())[key].find(r => r.slug === req.params.id)
       if (!item) throw missing()
       res.json(item)
     })
@@ -151,6 +150,8 @@ function writeResource(pool: Pool, key: Key) {
           throw new ContentError(412, 'STALE_REVISION', 'Запись уже изменена. Откройте её заново.')
       }
       const before = create ? undefined : await auditState(db,table,id)
+      const videos = key === 'services' && (remove || publish)
+        ? (await db.query('SELECT video_id FROM service_videos WHERE service_id=$1',[id])).rows : []
       if (remove) {
         if (key === 'price-items') await checkPriceDeletion(db, id)
         await db.query(`DELETE FROM ${table} WHERE id=$1`, [id])
@@ -165,6 +166,7 @@ function writeResource(pool: Pool, key: Key) {
       } else {
         await savePrice(db, key, id, req.body, create, user.telegramId)
       }
+      await syncPublication(db,videos.map(v => v.video_id))
       const row = remove ? null : (await adminRows(db, key)).find(r => r.id === id)
       if (current?.revision !== row?.revision)
         await recordChange(db, { before,

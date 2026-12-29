@@ -44,10 +44,11 @@ export function PromotionContent({ offer, children, active, fullTitle, numericDa
 }
 
 type PromotionsProps =
-  | { mode?: 'default' | 'home' | 'services' | 'service' | 'catalogue' | 'about'; exclude?: never }
-  | { mode: 'related'; exclude: Offer }
+  | { mode?: 'default' | 'home' | 'services' | 'catalogue' | 'about'; exclude?: never; serviceId?: never }
+  | { mode: 'service'; serviceId?: string; exclude?: never }
+  | { mode: 'related'; exclude: Offer; serviceId?: never }
 
-export function Promotions({ mode: requestedMode = 'default', exclude }: PromotionsProps) {
+export function Promotions({ mode: requestedMode = 'default', exclude, serviceId }: PromotionsProps) {
   const desktop = useDesktop()
   const mode = !desktop && requestedMode === 'about' ? 'home' : requestedMode
   const bare = mode === 'catalogue' || mode === 'about'
@@ -56,7 +57,8 @@ export function Promotions({ mode: requestedMode = 'default', exclude }: Promoti
   const pricePage = !desktop && mode === 'default'
   const showGlow = mode === 'about' || (desktop && showcase)
   const { items, error } = usePromotions()
-  const promotions = items?.filter(item => item.id !== exclude?.id) ?? []
+  const promotions = items?.filter(item => item.id !== exclude?.id &&
+    (!serviceId || !item.hasServiceLinks || item.serviceIds.includes(serviceId))) ?? []
   const { position: dragPosition, deck, gestures, step } = useCarouselDrag(promotions.length,
     () => window.matchMedia('(max-width: 959px)').matches ? -1 : -0.265,
     {

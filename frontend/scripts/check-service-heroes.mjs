@@ -230,7 +230,7 @@ async function checkNewService() {
     id: 'test-review', author: 'Тест', date: '2026-01-02', source: 'manual', branch: '', branchId: null,
     text: 'Тестовый отзыв', photos: [], serviceIds: [id], specialistIds: [], rating: 4.5,
   }
-  const work = { id: 'work', categoryId: service.categoryId, category: 'Тест', title: 'Результат', before: photo, after: photo }
+  const work = { id: 'work', serviceIds: [service.id], categoryId: null, category: null, title: 'Результат', before: photo, after: photo }
   await page.route('**/api/v1/works?serviceId=' + id, route => route.fulfill({ json: { items: [work] } }))
   for (const width of [390, 1920]) {
     await page.setViewportSize({ width, height: 1080 })

@@ -25,6 +25,7 @@ type Props = {
   maxBytes?: number
   remove?: () => void
   recoverOnly?: boolean
+  poster?: 'still' | 'pageVideo'
 }
 
 const phases = {
@@ -32,7 +33,7 @@ const phases = {
   ready: 'Видео готово', failed: 'Ошибка обработки',
 }
 
-export function VideoEditor({ editor, value, change, setBusy, library, maxBytes = videoLimit, remove, recoverOnly }: Props) {
+export function VideoEditor({ editor, value, change, setBusy, library, maxBytes = videoLimit, remove, recoverOnly, poster = 'still' }: Props) {
   const [mode, setMode] = useState<'vk' | 'file'>()
   const [preview, setPreview] = useState('')
   const [error, setError] = useState('')
@@ -119,8 +120,9 @@ export function VideoEditor({ editor, value, change, setBusy, library, maxBytes 
     {active && <>
       {asset && <p role="status">{pending?.length ? 'Текущее видео' : 'Видео готово'}</p>}
       <button type="button" className="work-button" onClick={() => vk ? setPreview(vk) : play(asset!)}>Предпросмотр видео</button>
-      {image?.src && <img className="review-admin-photo" src={image.src} alt="Обложка видео" />}
-      <MediaField placement={{kind:'still'}} label={cover ? 'Заменить обложку видео' : 'Обложка видео'}
+      {image?.src && <img className={poster === 'pageVideo' ? 'mx-auto aspect-2/3 w-[min(100%,30dvh)] rounded-3xl object-cover' : 'review-admin-photo'}
+        src={image.src} alt="Обложка видео" />}
+      <MediaField placement={{kind:poster}} label={cover ? 'Заменить обложку видео' : 'Обложка видео'}
         onFiles={([input]) => void run(async () => change({ ...value, coverId: (await upload(input,'article')).assetId }))} />
       {value.coverId && <button type="button" className="work-button"
         onClick={() => change({ ...value, coverId:null })}>Убрать обложку</button>}

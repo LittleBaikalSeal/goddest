@@ -4,7 +4,8 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useDesktop } from '../../../shared/hooks/useDesktop'
 import { CatalogueIntro } from '../../../shared/ui/PageHeading'
 import { CatalogueMessage, CatalogueToolbar } from '../../../shared/ui/CatalogueToolbar'
-import type { Category } from '../../services'
+import { workDirections } from '../data'
+import type { Service } from '../../services'
 import type { Work } from '../types'
 import { usePublishedWorks } from '../usePublishedWorks'
 import { WorksCarousel } from './WorksCarousel'
@@ -14,16 +15,17 @@ import { DetailsDialog } from '../../../shared/ui/SectionActions'
 import { CategoryFilters } from '../../../shared/ui/CategoryFilters'
 import './WorksGallery.css'
 
-export function WorksGallery({ categories }: { categories: Category[] }) {
+export function WorksGallery({ services }: { services: Service[] }) {
   const desktop = useDesktop()
   const { items, error } = usePublishedWorks()
   const gallery = useRef<HTMLElement>(null)
   const filters = useRef<HTMLDivElement>(null)
-  const { category, setCategory, query, setQuery, terms } = useCatalogueSearch(
-    items?.[0]?.categoryId ?? categories[0]?.id ?? '',
-  )
-  const visible = (items ?? []).filter(item => (!category || item.categoryId === category) &&
-    (!terms.length || matchesSearch(searchText(item.title, item.category, item.service, item.description), terms)))
+  const { category: selected, setCategory, query, setQuery, terms } = useCatalogueSearch('')
+  const matches = (items ?? []).filter(item =>
+    !terms.length || matchesSearch(searchText(item.title, item.category, item.service, item.description), terms))
+  const directions = workDirections(matches, services)
+  const category = directions.has(selected) ? selected : ''
+  const visible = matches.filter(item => !category || item.serviceIds.includes(category))
   const resultsKey = category + terms.join(' ')
 
   useEffect(() => {
@@ -41,9 +43,8 @@ export function WorksGallery({ categories }: { categories: Category[] }) {
 
     tabs.addEventListener('wheel', scrollFilters, { passive: false })
     return () => tabs.removeEventListener('wheel', scrollFilters)
-  }, [desktop])
+  }, [desktop, directions.size])
 
-  // The first published work may belong to a category beyond the visible tabs.
   useLayoutEffect(() => {
     if (desktop || !gallery.current) return
     const tabs = filters.current
@@ -60,7 +61,9 @@ export function WorksGallery({ categories }: { categories: Category[] }) {
       <CatalogueIntro spacious title="Работы" subtitle="До - после" description="Реальные результаты наших пациентов" />
       <section ref={gallery} className="catalogue-content works-catalogue" aria-label="Фотографии работ" aria-busy={items === null && !error}>
         <CatalogueToolbar label="Найти работу" query={query} onChange={setQuery}>
-          <CategoryFilters ref={filters} label="Категории работ" getLabel={id => categories.find(c => c.id === id)!.title} categories={categories.map(c => c.id)} active={category} onChange={setCategory} />
+          {directions.size > 0 && <CategoryFilters ref={filters} label="Категории работ"
+            getLabel={id => directions.get(id) ?? 'Все'} categories={['', ...directions.keys()]}
+            active={category} onChange={setCategory} />}
         </CatalogueToolbar>
         {error && <CatalogueMessage>Не удалось обновить работы. Повторим загрузку автоматически.</CatalogueMessage>}
         {visible.length > 0 && (desktop ? (
@@ -69,7 +72,7 @@ export function WorksGallery({ categories }: { categories: Category[] }) {
           <MobileWorks key={resultsKey} items={visible} />
         ))}
         {!visible.length && !error && <CatalogueMessage>{items === null ? 'Загружаем работы…' :
-          terms.length ? 'По вашему запросу работ не найдено.' : 'Работы в этой категории скоро появятся.'}</CatalogueMessage>}
+          terms.length ? 'По вашему запросу работ не найдено.' : 'Фотографии работ скоро появятся.'}</CatalogueMessage>}
         {/* Reserve the first row until we know whether the catalogue has any works. */}
         {desktop && items === null && !error && (
           <div className="works-grid" aria-hidden="true">

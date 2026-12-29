@@ -1,5 +1,5 @@
 import { Specialists } from '../../features/specialists/site'
-import { EquipmentCarousel } from '../../features/about'
+import { EquipmentCarousel, PageVideos } from '../../features/about'
 import { Booking, bookingSectionEnabled } from '../../features/booking'
 import { Articles } from '../../features/articles/showcase'
 import { ServiceReviews } from '../../features/reviews/showcase'
@@ -34,7 +34,9 @@ export function ServicePage({ data, service, treatment }: { data: Catalogue; ser
           {!!service.equipmentIds.length && <EquipmentCarousel ids={service.equipmentIds} />}
           {treatment && bookingSectionEnabled && <Booking decorated />}
           {!!service.specialistIds.length && <Specialists ids={service.specialistIds} treatment={treatment} />}
-          {!treatment && <Promotions mode="service" />}
+          {!treatment && <Promotions mode="service" serviceId={service.id} />}
+          {!!service.videos?.length && <PageVideos kind="service" key={service.id}
+            cover={service.heroImage ?? service.cardImage} videos={service.videos} />}
           {!!service.articleIds?.length && <Articles variant="service" ids={service.articleIds} />}
         </>
       )}

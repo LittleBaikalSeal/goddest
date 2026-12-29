@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, useState } from 'react'
-import { slideArtwork } from '../services'
+import { procedureTitle, slideArtwork } from '../services'
 import { PhotoViewport } from './PhotoControls'
 import { usePhotoGestures, type PhotoPosition } from './usePhotoGestures'
 import { frames, previewFrame, viewsFor, type Placement, type View, type previewCopy } from './photoPreview'
@@ -82,9 +82,11 @@ export function SitePhotoPreview({ placement, ratio, paint, copy, position, chan
   const cover = view === 'cover' || view === 'pinned'
   const product = 'slug' in placement ? placement.slug : undefined
 
-  const heading = ((promo || view === 'service') && copy.cardTitle) ||
-    (view === 'referral' ? copy.headline : copy.title) || label
-  const description = view === 'service' ? copy.summary : view === 'referral' ? copy.text : copy.description
+  const heading = hero
+    ? copy.catalogueTitle || procedureTitle({ slug: product ?? '', cardTitle: copy.cardTitle ?? '', title: copy.title || label })
+    : ((promo || view === 'service') && copy.cardTitle) || (view === 'referral' ? copy.headline : copy.title) || label
+  const description = hero ? (copy.cataloguePriceItemId ? '' : copy.summary)
+    : view === 'service' ? copy.summary : view === 'referral' ? copy.text : copy.description
 
   useLayoutEffect(() => {
     stage.current?.querySelectorAll('canvas').forEach(paint)
@@ -107,7 +109,7 @@ export function SitePhotoPreview({ placement, ratio, paint, copy, position, chan
         {hero ? <ServiceArt placement={placement} /> : desktop && view === 'review' && placement.kind === 'review'
           ? <ReviewGrid {...placement} /> : <canvas />}
         {view === 'promo' && <div className="blur-layer"><canvas /></div>}
-        {view === 'still' && <span className="play">▶</span>}
+        {(view === 'still' || view === 'pageVideo') && <span className="play">▶</span>}
         {(hero || promo || article || cover || view === 'service' || view === 'promoHero' || view === 'referral') &&
           <div className="caption">
             {promo && copy.expires && <time>До {copy.expires.split('-').reverse().join('.')}</time>}

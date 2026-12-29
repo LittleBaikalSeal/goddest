@@ -22,25 +22,18 @@ export const fields = z.strictObject({
   before: photo, after: photo,
 })
 
-const categories = `WITH RECURSIVE visible AS (
-  SELECT id FROM service_categories WHERE parent_id IS NULL AND status='published'
-  UNION ALL SELECT c.id FROM service_categories c JOIN visible p ON p.id=c.parent_id WHERE c.status='published'
-)`
-
 type Filter = { id?: string; categoryId?: string; serviceId?: string; q?: string; status?: string }
 export async function readWorks(db: PoolClient, admin: boolean, filter: Filter = {}) {
-  const { rows } = await db.query(`${categories}
-    SELECT w.id,w.title,w.description,w.category_id AS "categoryId",c.title AS category,
-      links.names AS service,
-      ${admin ? `w.status,w.position,w.revision,w.created_at AS "createdAt",w.updated_at AS "updatedAt",
-        links.ids AS "serviceIds",` : ''}
+  const { rows } = await db.query(`SELECT w.id,w.title,w.description,w.category_id AS "categoryId",c.title AS category,
+      links.names AS service,links.ids AS "serviceIds",
+      ${admin ? `w.status,w.position,w.revision,w.created_at AS "createdAt",w.updated_at AS "updatedAt",` : ''}
       photos.pair->'before' AS before,photos.pair->'after' AS after
-    FROM works w LEFT JOIN service_categories c ON w.category_id=c.id
+    FROM works w LEFT JOIN work_categories c ON w.category_id=c.id
     CROSS JOIN LATERAL (
       SELECT coalesce(array_agg(s.id ORDER BY l.position), '{}') AS ids,
         coalesce(string_agg(s.title, ', ' ORDER BY l.position),'') AS names
       FROM work_services l JOIN services s ON s.id=l.service_id
-      WHERE l.work_id=w.id AND ($1 OR (s.status='published' AND s.category_id IN (SELECT id FROM visible)))
+      WHERE l.work_id=w.id AND ($1 OR s.status='published')
     ) links
     CROSS JOIN LATERAL (
       SELECT jsonb_object_agg(p.side,jsonb_build_object('transform',p.transform) ||
@@ -50,8 +43,8 @@ export async function readWorks(db: PoolClient, admin: boolean, filter: Filter =
       FROM work_photos p JOIN media_variants v ON v.asset_id=p.asset_id AND v.profile=p.preview_profile AND v.recipe=p.preview_recipe
       JOIN media_assets a ON a.id=p.asset_id AND a.state='ready' WHERE p.work_id=w.id
     ) photos
-    WHERE ($1 OR (w.status='published' AND w.category_id IN (SELECT id FROM visible)
-      AND cardinality(links.ids)>0 AND photos.pair ?& ARRAY['before','after']))
+    WHERE ($1 OR (w.status='published' AND (cardinality(links.ids)>0 OR NOT EXISTS (SELECT FROM work_services WHERE work_id=w.id))
+      AND photos.pair ?& ARRAY['before','after']))
       AND ($2::uuid IS NULL OR w.id=$2) AND ($3::uuid IS NULL OR w.category_id=$3)
       AND ($4::uuid IS NULL OR $4=ANY(links.ids)) AND ($5::text IS NULL OR w.status=$5)
       AND ($6::text IS NULL OR strpos(lower(concat_ws(' ',w.title,w.description,c.title,links.names)),lower($6))>0)
@@ -66,11 +59,11 @@ function invalid(message: string): never {
 
 export async function checkPublication(db: PoolClient, work: z.output<typeof fields>) {
   if (!work.before || !work.after) invalid('Для публикации нужны обе фотографии.')
-  if (!work.categoryId || !work.serviceIds.length) invalid('Выберите категорию и услугу.')
-  const visible = await db.query(`${categories} SELECT FROM services
-    WHERE id=ANY($1::uuid[]) AND status='published' AND category_id IN (SELECT id FROM visible)
-      AND $2 IN (SELECT id FROM visible)`, [work.serviceIds, work.categoryId])
-  if (!visible.rowCount) invalid('Выберите опубликованные категорию и услугу.')
+  if (work.serviceIds.length) {
+    const visible = await db.query("SELECT FROM services WHERE id=ANY($1::uuid[]) AND status='published' LIMIT 1",
+      [work.serviceIds])
+    if (!visible.rowCount) invalid('Выберите опубликованную услугу или снимите привязки для показа в общем списке.')
+  }
 }
 
 export async function saveWork(db: PoolClient, id: string, data: z.output<typeof fields>, actor: Actor,

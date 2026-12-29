@@ -1,3 +1,4 @@
+import type { Specialist } from '../specialists/api'
 import { HelpHeading } from '../help/HelpHeading'
 import { useEffect, useState } from 'react'
 import { PricePhoto } from '../../prices'
@@ -43,8 +44,8 @@ function usePhotoCategories(categories: Category[], initial?: Item, saved?: Item
   return { rows, error: current?.error }
 }
 
-export function PriceEditor({ prices, services, editing, registerBack, goHome }: Props & {
-  prices: Prices; services: ServiceLink[]; editing: Editing
+export function PriceEditor({ prices, services, people, editing, registerBack, goHome }: Props & {
+  prices: Prices; services: ServiceLink[]; people: Specialist[]; editing: Editing
 }) {
   const { tab } = editing
   const category = tab === 'price-categories'
@@ -55,6 +56,7 @@ export function PriceEditor({ prices, services, editing, registerBack, goHome }:
   const [isNew, setNew] = useState(item?.isNew ?? false)
   const [kind, setKind] = useState(item?.priceKind ?? 'fixed')
   const [drafts, setDrafts] = useState(() => item?.options.length ? item.options.map(option => optionDraft(option)) : [optionDraft()])
+  const [specialistIds, setSpecialists] = useState(item?.specialistIds ?? [])
   const [placements, setPlacements] = useState(item?.placements ?? [])
   const [imageId, setImage] = useState(saved?.imageId ?? null)
   const [error, setError] = useState('')
@@ -82,7 +84,7 @@ export function PriceEditor({ prices, services, editing, registerBack, goHome }:
   async function save(form: FormData) {
     const common = { title, imageId, position: Number(form.get('position')) }
     const fields = category ? { ...common, parentId: form.get('parentId') || null } : {
-      ...common, medicalCode, isNew, priceKind: kind,
+      ...common, medicalCode, isNew, specialistIds, priceKind: kind,
       options: readOptions(kind, drafts),
       description: form.get('description'),
       durationMin: form.get('durationMin') ? Number(form.get('durationMin')) : null,
@@ -166,6 +168,18 @@ export function PriceEditor({ prices, services, editing, registerBack, goHome }:
             setDrafts(rows)
             setDirty(true)
           }} />
+          <details className="admin-fold">
+            <summary>Специалисты позиции <small>{specialistIds.length}</small></summary>
+            <div>
+              <small className="admin-muted">Кто проводит именно эту процедуру или консультацию. Список на странице услуги задаётся отдельно.</small>
+              {people.map(person => <label key={person.id} className="flex min-h-11 items-center gap-2">
+                <input type="checkbox" checked={specialistIds.includes(person.id)}
+                  onChange={event => setSpecialists(event.target.checked
+                    ? [...specialistIds, person.id] : specialistIds.filter(id => id !== person.id))} />
+                {person.surname} {person.given}
+              </label>)}
+            </div>
+          </details>
           <h2>Категории прайса</h2>
           <small className="admin-muted">Для публикации нужна хотя бы одна категория. На сайте видны только открытые разделы.</small>
           {placements.map(({ categoryId, position }) => <div key={categoryId} className="admin-item grid gap-2">

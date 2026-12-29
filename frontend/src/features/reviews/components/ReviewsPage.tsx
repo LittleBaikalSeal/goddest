@@ -20,15 +20,14 @@ import './Reviews.css'
 import './ReviewsPage.css'
 
 export function ReviewsPage() {
-  const { services, 'service-categories': categories } = useCatalogue()
+  const { services } = useCatalogue()
   const desktop = useDesktop()
   const pageSize = desktop ? 9 : 2
   const specialistProfiles = useSpecialists()
   const { items, error, retry } = usePublishedReviews()
   const [query, setQuery] = useState('')
   const [person, setPerson] = useState('')
-  const [service, setService] = useState('')
-  const [category, setCategory] = useState('')
+  const [selectedService, setService] = useState('')
   const dialog = useRef<HTMLDialogElement>(null)
   const [selected, setSelected] = useState<Review | null>(null)
   const [photo, setPhoto] = useState('')
@@ -41,7 +40,6 @@ export function ReviewsPage() {
     setPage(1)
   }
 
-  const categoryServices = !desktop && category ? services.filter(item => item.categoryId === category) : null
   const terms = searchTerms(query)
   const indexed = useMemo(() => {
     const people = new Map(specialistProfiles.map(p => [p.id, p.surname + ' ' + p.given]))
@@ -52,12 +50,18 @@ export function ReviewsPage() {
         ...review.specialistIds.map(id => people.get(id)), ...review.serviceIds.map(id => titles.get(id))),
     }))
   }, [items, specialistProfiles, services])
-  const matching = indexed.filter(({ review, text }) =>
-    (!categoryServices || categoryServices.some(item => review.serviceIds.includes(item.id))) &&
-    (!person || review.specialistIds.includes(person)) &&
-    (!service || review.serviceIds.includes(service)) &&
-    matchesSearch(text, terms)
-  ).map(({ review }) => review)
+  const results = indexed.filter(({ text }) => matchesSearch(text, terms)).map(({ review }) => review)
+  const serviceIds = new Set(results.filter(r => !person || r.specialistIds.includes(person)).flatMap(r => r.serviceIds))
+  const directions = services.filter(s => serviceIds.has(s.id))
+  const service = directions.some(s => s.id === selectedService) ? selectedService : ''
+  const byService = results.filter(r => !service || r.serviceIds.includes(service))
+  const specialistIds = new Set(byService.flatMap(r => r.specialistIds))
+  const people = specialistProfiles.filter(p => specialistIds.has(p.id) || p.id === person)
+  const matching = byService.filter(review => !person || review.specialistIds.includes(person))
+  function selectService(id: string) {
+    setService(id)
+    setPage(1)
+  }
   if (desktop) matching.sort(pinnedFirst)
   const last = Math.max(1, Math.ceil(matching.length / pageSize))
   const current = Math.min(page, last)
@@ -100,22 +104,21 @@ export function ReviewsPage() {
     <section className="catalogue-content review-catalogue" aria-label="Опубликованные отзывы" aria-busy={!items && !error}>
       <CatalogueToolbar wideSearch={desktop} label="Найти отзыв" query={query} onChange={value => { setQuery(value); setPage(1) }}>
         <div className="review-filters" role={desktop ? undefined : 'group'} aria-label={desktop ? undefined : 'Фильтры отзывов'}>
-          {!desktop && categories.length > 0 && <CategoryFilters label="Категории услуг" categories={['', ...categories.map(c => c.id)]}
-            getLabel={id => categories.find(c => c.id === id)?.title ?? 'Все'} active={category}
-            onChange={id => { setCategory(id); setService(''); setPage(1) }} />}
-          <label className="catalogue-select"><span>Специалист</span><select data-muted={!person} value={person} onChange={event => { setPerson(event.target.value); setPage(1) }}>
-            <option value="">Все</option>
-            {specialistProfiles.map(p => <option key={p.id} value={p.id}>{p.surname} {p.given}</option>)}
-          </select></label>
-          <label className="catalogue-select"><span>Услуга</span><select data-muted={!service} value={service} onChange={event => {
-            const value = event.target.value
-            if (value) setCategory('')
-            setService(value)
-            setPage(1)
-          }}>
-            <option value="">Все</option>
-            {services.map(s => <option key={s.id} value={s.id}>{s.title}</option>)}
-          </select></label>
+          {!desktop && directions.length > 0 && <CategoryFilters label="Направления услуг" categories={['', ...directions.map(c => c.id)]}
+            getLabel={id => directions.find(c => c.id === id)?.title ?? 'Все'} active={service}
+            onChange={selectService} />}
+          {people.length > 0 && <label className="catalogue-select"><span>Специалист</span>
+            <select data-muted={!person} value={person} onChange={event => { setPerson(event.target.value); setPage(1) }}>
+              <option value="">Все</option>
+              {people.map(p => <option key={p.id} value={p.id}>{p.surname} {p.given}</option>)}
+            </select>
+          </label>}
+          {directions.length > 0 && <label className="catalogue-select"><span>Услуга</span>
+            <select data-muted={!service} value={service} onChange={event => selectService(event.target.value)}>
+              <option value="">Все</option>
+              {directions.map(s => <option key={s.id} value={s.id}>{s.title}</option>)}
+            </select>
+          </label>}
         </div>
       </CatalogueToolbar>
       {error && <CatalogueMessage>Не удалось обновить отзывы. <button className="button-feedback underline" onClick={retry}>Повторить</button></CatalogueMessage>}

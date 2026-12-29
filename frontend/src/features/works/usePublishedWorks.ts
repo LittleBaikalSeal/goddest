@@ -16,7 +16,9 @@ function isPhoto(value: unknown): value is Work['before'] {
 }
 
 function isWork(value: unknown): value is Work {
-  return isRecord(value) && isText(value.id) && isText(value.categoryId) && isText(value.category) && isText(value.title) &&
+  return isRecord(value) && isText(value.id) && isText(value.title) &&
+    (value.categoryId === null || isText(value.categoryId)) && (value.category === null || isText(value.category)) &&
+    Array.isArray(value.serviceIds) && value.serviceIds.every(isText) &&
     (value.service === undefined || typeof value.service === 'string') &&
     (value.description === undefined || typeof value.description === 'string') &&
     isPhoto(value.before) && isPhoto(value.after)

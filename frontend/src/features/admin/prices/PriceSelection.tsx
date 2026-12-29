@@ -60,14 +60,32 @@ function itemTitle(item: Item) {
   return [item.title, item.medicalCode, formatPrice(item), states[item.status]].filter(Boolean).join(' · ')
 }
 
-function ItemPicker({ items, selected, add }: {
+export function SlidePrice({ items, value, change }: {
+  items: Item[]; value: string | null; change: (id: string | null) => void
+}) {
+  const item = items.find(row => row.id === value)
+  return <>
+    <strong>Цена и медицинский код слайда</strong>
+    <input type="hidden" name="cataloguePriceItemId" value={value ?? ''} />
+    {value ? <>
+      <p className="wrap-anywhere">{item ? itemTitle(item) : 'Недоступная позиция'}</p>
+      <button type="button" className="work-button" onClick={() => change(null)}>Использовать данные страницы</button>
+    </> : <>
+      <small className="admin-muted">Сейчас используются данные страницы. Для отдельного предложения выберите позицию.</small>
+      <ItemPicker items={items} selected={[]} add={change} label="Найти позицию для слайда" />
+    </>}
+  </>
+}
+
+function ItemPicker({ items, selected, add, label = 'Найти позицию прайса' }: {
+  label?: string
   items: Item[]; selected: string[]; add: (id: string) => void
 }) {
   const [query, search] = useState('')
   const [limit, setLimit] = useState(10)
   const matches = query.trim() ? items.filter(row => !selected.includes(row.id) && matchesPrice(row, query)) : []
   return <>
-    <input type="search" className="work-input w-full" aria-label="Найти позицию прайса" placeholder="Название, код или цена"
+    <input type="search" className="work-input w-full" aria-label={label} placeholder="Название, код или цена"
       value={query} onChange={event => {
         event.stopPropagation()
         search(event.target.value)

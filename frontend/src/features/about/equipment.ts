@@ -1,12 +1,12 @@
-import { vkVideo } from '../../../../shared/vk-video.mjs'
+import { isPageVideo, type PageVideo } from '../../shared/api/pageVideos'
 import { fetchList } from '../../shared/api/fetchList'
-import { isMediaUrl, isRecord, isText } from '../../shared/api/validation'
+import { isRecord, isText } from '../../shared/api/validation'
 
 type Destination = { id: string; slug: string; title: string }
 
 export type Equipment = Destination & {
   articleIds?: string[]
-  videos?: { id: string; title: string; url: string; description?: string; published?: string; cover: string | null }[]
+  videos?: PageVideo[]
   tags: string[]
   effect: string
   services: Destination[]
@@ -20,10 +20,7 @@ function destination(value: unknown): value is Destination {
 function isEquipment(item: unknown): item is Equipment {
   return isRecord(item) && typeof item.effect === 'string'
     && (item.articleIds === undefined || (Array.isArray(item.articleIds) && item.articleIds.every(isText)))
-    && (item.videos === undefined || (Array.isArray(item.videos) && item.videos.every(v =>
-      isRecord(v) && isText(v.id) && isText(v.title) && (isMediaUrl(v.url) || !!vkVideo(v.url))
-      && (v.description === undefined || typeof v.description === 'string')
-      && (v.published === undefined || isText(v.published)) && (v.cover === null || isMediaUrl(v.cover)))))
+    && (item.videos === undefined || (Array.isArray(item.videos) && item.videos.every(isPageVideo)))
     && Array.isArray(item.tags) && item.tags.every(isText)
     && Array.isArray(item.services) && item.services.every(destination) && destination(item)
 }

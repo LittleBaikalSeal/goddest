@@ -37,7 +37,7 @@ async function open(t, path, width, mocks) {
     if (!url.pathname.startsWith('/api/')) return route.continue()
     const mock = mocks[url.pathname.slice('/api/v1/'.length)]
     if (mock) return mock(route, url.searchParams)
-    if (url.pathname === '/api/v1/catalogue') return route.fulfill({ json: { services: [], 'service-categories': [] } })
+    if (url.pathname === '/api/v1/catalogue') return route.fulfill({ json: { services: [], redirects: [] } })
     return route.fulfill({ json: { items: [] } })
   })
   await page.goto(new URL(path, base).href)

@@ -4,11 +4,6 @@ import aesthetic from './assets/aesthetic.webp'
 import epilation from './assets/epilation.webp'
 import massage from './assets/massage.webp'
 
-export const categories = [
-  'Консультации', 'Контурная пластика', 'Биоревитализанты',
-  'Плазмотерапия', 'Коллагенотерапия', 'Нити', 'Эпигенетика',
-]
-
 const spaDescription = 'Ваш личный оазис красоты и гармонии'
 const hairRemoval = { title: 'Удаление волос', description: spaDescription, image: epilation }
 

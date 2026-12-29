@@ -21,11 +21,10 @@ export function checkInitialCatalogue(categories, services, placements) {
   const slugs = [
     'skin-diagnostics', 'hair-removal', 'massage-ulyanovsk', 'aesthetics', 'spa', 'acne',
     'injections', 'hardware', 'skin-lesion-removal', 'trichology', 'body-contouring',
-    ...initial.map(item => item.key.slice('service:'.length)),
   ]
   const actual = new Set(services.map(service => service.slug))
-  assert.ok(services.length === 24 && actual.size === 24 && slugs.every(slug => actual.has(slug)),
-    'Service addresses differ from the 24 reviewed pages')
+  assert.ok(services.length === slugs.length && actual.size === slugs.length && slugs.every(slug => actual.has(slug)),
+    'Service addresses differ from the reviewed pages')
   const roots = [
     ['service:consultations', 'Консультации'],
     ['service:epigenetics', 'Эпигенетика'],
@@ -95,10 +94,7 @@ async function preview(db) {
       // Keep the separately confirmed crossed-out price from the current site.
       assert.equal(row.previous, expected.position === 214 ? 850000 : null)
     }
-    const links = await db.query(`SELECT FROM service_price_items l JOIN services s ON s.id=l.service_id
-      JOIN price_items p ON p.id=l.price_item_id WHERE p.source_key='service:'||s.slug`)
-    assert.equal(links.rowCount, 13)
-    assert.equal((await db.query('SELECT FROM service_price_items')).rowCount, 13)
+    assert.equal((await db.query('SELECT FROM service_price_items')).rowCount, 0)
     assert.equal((await db.query('SELECT FROM service_price_categories')).rowCount, 0)
   }
   return { categoryIds, existing, serviceIds, summary: { alreadyImported: false,

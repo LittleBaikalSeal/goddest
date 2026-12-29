@@ -14,7 +14,7 @@ const services = (key:string, ordered=false) => links('Услуги',
   `${key}_services l JOIN services n ON n.id=l.service_id WHERE l.${key}_id=t.id`,'n.title',ordered?'l.position':'n.id')
 const specialistName = "concat_ws(' ',n.surname,n.given)"
 const branchName = "coalesce(n.name,'Филиал без названия')"
-const category = reference('Категория услуг','service_categories','category_id')
+const category = reference('Тематика работы','work_categories','category_id')
 const position = field('t.position','Порядок показа')
 const status = field('t.status','Статус')
 const title = field('t.title','Название')
@@ -28,8 +28,17 @@ const amount = field('t.amount','Стоимость')
 const medical = fact('t.medical_code','Код услуги')
 const video = "coalesce(v.asset_id::text,md5(v.vk_video::text))"
 const clip = `(SELECT ${video} FROM videos v WHERE v.id=t.video_id)`
+const placements = (owner:'service'|'equipment') => ({
+  videos:media(`(SELECT array_agg(md5(ROW(l.video_id,l.title,l.description,l.published_at)::text)
+    ORDER BY l.position,l.video_id) FROM ${owner}_videos l WHERE l.${owner}_id=t.id)`,'Видео'),
+  covers:media(`(SELECT array_agg(video_id::text || ':' || video_cover_id::text ORDER BY video_id)
+    FROM ${owner}_videos WHERE ${owner}_id=t.id AND video_cover_id IS NOT NULL)`,'Обложки видео'),
+})
 const servicesFields = {
-  ...common, category, cardTitle, description, medical, hero,
+  ...placements('service'),
+  catalogueSource:reference('Позиция слайда','price_items','catalogue_price_item_id'),
+  catalogueTitle:field('t.catalogue_title','Название слайда'), catalogueImage:media('t.catalogue_image_id','Фото слайда'),
+  ...common, cardTitle, description, medical, hero,
   summary:fact('t.summary','Краткое описание'), card:media('t.card_image_id','Фото карточки'),
   features:fact('t.characteristics','Характеристики'), details:fact('t.details','Дополнительные блоки'),
   showPrice:field('t.show_price','Показывать стоимость'),
@@ -48,6 +57,7 @@ const sources:Record<string,{table:string; fields:Record<string,Field>}> = {
   price_categories:{table:'price_categories',fields:{...common,image,
     parent:reference('Основная категория','price_categories','parent_id')}},
   price_items:{table:'price_items',fields:{...common,image,description,medical,
+    people:links('Специалисты','price_item_specialists l JOIN specialists n ON n.id=l.specialist_id WHERE l.price_item_id=t.id',specialistName,'l.position'),
     duration:field('t.duration_min','Длительность'), fresh:field('t.is_new','Новинка'),
     kind:field('t.price_kind','Тип стоимости'),
     options:field(`(SELECT jsonb_agg(jsonb_build_object('amount',amount,'max',amount_max,'old',old_amount,'label',label)
@@ -66,9 +76,7 @@ const sources:Record<string,{table:string; fields:Record<string,Field>}> = {
   equipment:{table:'equipment',fields:{title,services:services('equipment'),
     tags:fact('t.tags','Характеристики'),effect:fact('t.effect','Эффект'),
     articles:links('Статьи','equipment_articles l JOIN articles n ON n.id=l.article_id WHERE l.equipment_id=t.id'),
-    videos:media(`(SELECT array_agg(${video} ORDER BY ${video}) FROM equipment_videos l JOIN videos v ON v.id=l.video_id WHERE l.equipment_id=t.id)`,'Видео'),
-    covers:media(`(SELECT array_agg(video_id::text || ':' || video_cover_id::text ORDER BY video_id)
-      FROM equipment_videos WHERE equipment_id=t.id AND video_cover_id IS NOT NULL)`,'Обложки видео')}},
+    ...placements('equipment')}},
   works:{table:'works',fields:{...common,description,category,services:services('work',true),
     before:media("(SELECT asset_id FROM work_photos WHERE work_id=t.id AND side='before')",'Фото до'),
     after:media("(SELECT asset_id FROM work_photos WHERE work_id=t.id AND side='after')",'Фото после'),
@@ -84,7 +92,7 @@ const sources:Record<string,{table:string; fields:Record<string,Field>}> = {
   review_sources:{table:'review_sources',fields:{
     title:field(`(CASE t.provider WHEN 'yandex' THEN 'Яндекс Карты' ELSE '2ГИС' END) || ' · ' || (SELECT ${branchName} FROM branches n WHERE n.id=t.branch_id)`,'Источник'),
     enabled:field('t.enabled','Получать отзывы')}},
-  promotions:{table:'promotions',fields:{...common,description,amount,cardTitle,image,hero,
+  promotions:{table:'promotions',fields:{services:services('promotion',true),...common,description,amount,cardTitle,image,hero,
     oldAmount:field('t.old_amount','Старая цена'),
     start:field("to_char(t.starts_at AT TIME ZONE 'Europe/Ulyanovsk','DD.MM.YYYY')",'Начало акции'),
     end:field("to_char((t.ends_at AT TIME ZONE 'Europe/Ulyanovsk')::date-1,'DD.MM.YYYY')",'Последний день акции')}},

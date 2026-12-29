@@ -25,16 +25,14 @@ async function request(path, method, data, work, expected = 200) {
 
 test('work drafts, preview coordinates, visibility, filtering and concurrent edits', async t => {
   const id = randomUUID()
-  const categoryId = randomUUID()
+  const categoryId = null
   const service = randomUUID()
   const query = (sql, args) => media.pool.query(sql, args)
-  await query("INSERT INTO service_categories(id,title,slug,status,published_at) VALUES($1,'Test',$1::uuid::text,'published',now())", [categoryId])
   t.after(async () => {
     await query('DELETE FROM works WHERE id=$1', [id])
     await query('DELETE FROM services WHERE id=$1', [service])
-    await query('DELETE FROM service_categories WHERE id=$1', [categoryId])
   })
-  await query("INSERT INTO services(id,title,slug,category_id,status,published_at) VALUES($1,'Test',$1::uuid::text,$2,'published',now())", [service, categoryId])
+  await query("INSERT INTO services(id,title,slug,status,published_at) VALUES($1,'Test',$1::uuid::text,'published',now())", [service])
   const path = '/' + id
   const draft = { title: id, serviceIds: [service], categoryId }
   const empty = await request('', 'POST', { id, ...draft }, null, 201)
@@ -81,8 +79,13 @@ test('work drafts, preview coordinates, visibility, filtering and concurrent edi
   await query("UPDATE services SET status='hidden' WHERE id=$1", [service])
   assert.equal((await fetch(api + path)).status, 404)
   assert.equal((await fetch(url)).status, 404)
+  await request(path, 'PUT', data, published, 422)
   await query("UPDATE services SET status='published' WHERE id=$1", [service])
-  const hidden = await request(path + '/status', 'PATCH', { status: 'hidden' }, published)
+  const unlinked = await request(path, 'PUT', {...data,serviceIds:[]}, published)
+  assert.deepEqual((await (await fetch(api+path)).json()).serviceIds,[])
+  assert.deepEqual(await get(service),[])
+  assert.equal((await fetch(url)).status,200)
+  const hidden = await request(path + '/status', 'PATCH', { status: 'hidden' }, unlinked)
   assert.equal((await fetch(url)).status, 404)
   assert.deepEqual(hidden.before.transform, transform)
   await request(path, 'DELETE', undefined, hidden, 204)
@@ -91,10 +94,8 @@ test('work drafts, preview coordinates, visibility, filtering and concurrent edi
 
 test('old Telegram buttons and photo messages cannot create a draft', async t => {
   const categoryId = randomUUID()
-  await media.pool.query("INSERT INTO service_categories(id,title,slug,status,published_at) VALUES($1,'Bot',$1::uuid::text,'published',now())", [categoryId])
   t.after(async () => {
     await media.pool.query('DELETE FROM works WHERE category_id=$1', [categoryId])
-    await media.pool.query('DELETE FROM service_categories WHERE id=$1', [categoryId])
   })
   const token = '123:test'
   const bot = new Bot(token, { botInfo: { id: 123, is_bot: true, username: 'test_bot', first_name: 'Test' } })

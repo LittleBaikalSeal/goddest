@@ -9,13 +9,13 @@ export { ServiceCatalogueHero } from './components/ServiceCatalogueHero'
 function serviceSlide(s: Service): CatalogueSlide {
   return {
     id: s.id,
-    title: procedureTitle(s),
-    price: priceText(s),
-    code: s.medicalCode,
-    artwork: slideArtwork(s.slug, s.cardImage),
-    pairedPortraits: s.pairedPortraits,
-    photo: s.heroImage || s.cardImage || undefined,
-    description: s.summary || undefined,
+    title: s.catalogueTitle || procedureTitle(s),
+    price: priceText({ amount: s.catalogueAmount, priceFrom: s.cataloguePriceFrom }),
+    code: s.catalogueMedicalCode,
+    artwork: s.catalogueImage ? undefined : slideArtwork(s.slug, s.cardImage),
+    pairedPortraits: s.catalogueImage ? s.cataloguePairedPortraits : s.pairedPortraits,
+    photo: s.catalogueImage || s.heroImage || s.cardImage || undefined,
+    description: s.cataloguePriceItemId ? undefined : s.summary || undefined,
   }
 }
 

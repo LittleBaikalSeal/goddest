@@ -9,14 +9,14 @@ const category = { id: 'group', title: 'Категория' }
 const cards = ['aroma', 'candela', 'clion', 'inmode', 'pacer'].map((slug, index) =>
   ({ id: slug, slug, title: 'Карточка ' + (index + 1), image, description: 'Описание карточки для проверки.' }))
 const works = (count, revision) => cards.slice(0, count).map(card => ({
-  ...card, title: card.title + ' v' + revision, categoryId: category.id, category: category.title, before: image, after: image,
+  ...card, title: card.title + ' v' + revision, serviceIds: [], categoryId: category.id, category: category.title, before: image, after: image,
 }))
 const feeds = {
-  catalogue: { 'service-categories': [category], services: cards.map((c, homePosition) => ({ ...c, homePosition, cardTitle: c.title, cardImage: image, summary: c.description })) },
+  catalogue: { redirects: [], services: cards.map((c, homePosition) => ({ ...c, homePosition, cardTitle: c.title, cardImage: image, summary: c.description })) },
   branches: { items: [{ id: 'clinic', slug: 'clinic', address: 'Клиника', hours: null, directions: [], phone: '123',
     mapUrl: 'https://example.org/', interiorPhotos: cards.map(() => ({ url: image })) }] },
   promotions: { items: cards.map(c => ({ ...c, cardTitle: null, amount: null, oldAmount: null,
-    startsOn: '2025-01-01', expires: null, heroImage: image, combined: false })) },
+    startsOn: '2025-01-01', expires: null, heroImage: image, combined: false, hasServiceLinks: false, serviceIds: [] })) },
   articles: { items: cards.map(c => ({ ...c, published: '2025-01-01', cover: image, pinned: false, video: null, preview: null })),
     total: cards.length, pinned: null },
   equipment: { items: cards.map(c => ({ ...c, tags: [], effect: '', services: [] })) },

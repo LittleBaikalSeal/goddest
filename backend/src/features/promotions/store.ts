@@ -7,6 +7,7 @@ const title = text.min(1).max(500)
 const amount = z.int().nonnegative().nullable()
 const date = z.iso.date().nullable()
 const fields = z.strictObject({
+  serviceIds: z.array(z.uuid().toLowerCase()).max(300).refine(ids => new Set(ids).size === ids.length).optional(),
   title, cardTitle: title.nullable(), description: text, amount, oldAmount: amount,
   startsOn: date, expires: date, position: z.int().min(0).max(99999),
   imageId: z.uuid().nullable(), heroImageId: z.uuid().nullable(),
@@ -14,7 +15,10 @@ const fields = z.strictObject({
 
 export async function readPromotions(db: Pool | PoolClient, admin: boolean, key?: string) {
   const { rows } = await db.query(
-    `SELECT id,slug,title,card_title AS "cardTitle",description,amount::float8 AS amount,old_amount::float8 AS "oldAmount",
+    `SELECT ARRAY(SELECT l.service_id FROM promotion_services l JOIN services s ON s.id=l.service_id
+       WHERE l.promotion_id=promotions.id AND ($1 OR s.status='published') ORDER BY l.position) AS "serviceIds",
+      EXISTS (SELECT FROM promotion_services WHERE promotion_id=promotions.id) AS "hasServiceLinks",
+      id,slug,title,card_title AS "cardTitle",description,amount::float8 AS amount,old_amount::float8 AS "oldAmount",
       to_char(starts_at AT TIME ZONE 'Europe/Ulyanovsk','YYYY-MM-DD') AS "startsOn",
       to_char((ends_at AT TIME ZONE 'Europe/Ulyanovsk')::date - 1,'YYYY-MM-DD') AS expires,
       ${admin ? `revision,status,position,image_id AS "imageId",hero_image_id AS "heroImageId",
@@ -65,5 +69,13 @@ export async function savePromotion(db: PoolClient, id: string, input: unknown, 
     await db.query(`INSERT INTO promotions(id,title,card_title,description,image_id,hero_image_id,amount,old_amount,
       starts_at,ends_at,position,slug,combined) VALUES($1,$2,$3,$4,$5,$6,$7,$8,${start},${end},$11,$12,$13)`,
     [...args,slug,combined])
+  }
+  if (d.serviceIds !== undefined) {
+    const services = await db.query('SELECT id FROM services WHERE id=ANY($1::uuid[]) ORDER BY id FOR KEY SHARE',
+      [d.serviceIds])
+    if (services.rowCount !== d.serviceIds.length) invalid('Проверьте выбранные услуги.')
+    await db.query('DELETE FROM promotion_services WHERE promotion_id=$1',[id])
+    await db.query(`INSERT INTO promotion_services(promotion_id,service_id,position)
+      SELECT $1,id,n-1 FROM unnest($2::uuid[]) WITH ORDINALITY t(id,n)`,[id,d.serviceIds])
   }
 }

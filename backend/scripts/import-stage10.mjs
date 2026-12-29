@@ -104,11 +104,11 @@ try {
         description=$6,characteristics=$7 WHERE id=$1 AND revision=$2 RETURNING id,revision`,
       [row.id,row.revision,image,change.summary,JSON.stringify(change.details),change.description,
         JSON.stringify(change.characteristics)]) : await db.query(`INSERT INTO services
-        (slug,title,hero_image_id,category_id,position,status,published_at,slug_locked,show_price)
-        SELECT $1,$2,$3,id,(SELECT max(position)+1 FROM services),'published',now(),true,false
-        FROM service_categories WHERE slug='procedures' AND status='published' RETURNING id,revision`,
+        (slug,title,hero_image_id,position,status,published_at,slug_locked,show_price)
+        SELECT $1,$2,$3,(SELECT coalesce(max(position),0)+1 FROM services),'published',now(),true,false
+        RETURNING id,revision`,
       [slug,change.title,image])
-      assert.equal(result.rowCount,1,'Проверьте категорию или версию услуги '+slug)
+      assert.equal(result.rowCount,1,'Проверьте версию услуги '+slug)
       const updated = result.rows[0]
       await recordChange(db,{...actor,action,entity:'services',entityId:updated.id,
         oldRevision:row?.revision,newRevision:updated.revision,

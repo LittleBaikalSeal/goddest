@@ -2,7 +2,7 @@ import { useMediaUpload } from '../useMediaUpload'
 import { MediaField, UploadProgress } from '../MediaControls'
 import { useEffect, useState } from 'react'
 import { defaultTransform } from '../../../../../shared/work-frame.mjs'
-import type { Catalogue } from '../../services'
+import type { Data as Catalogue } from '../services/model'
 import { adminRequest } from '../api'
 import { sideTitle, useWorkMedia, type Draft, type Side } from './api'
 import { PhotoEditor } from './PhotoEditor'
@@ -100,20 +100,20 @@ export function WorkEditor({ draft, patch, dirty, busy, onUpload, onSave, onPrev
           }} />
         </label>
         <label className="work-field">
-          Категория
-          <small className="admin-muted">Раздел галереи на сайте. Обязательно для публикации.</small>
+          Методика работы
+          <small className="admin-muted">Название методики для поиска. Указывать необязательно.</small>
           <select value={draft.categoryId ?? ''} disabled={!catalogue} onChange={(event) => {
             const categoryId = event.currentTarget.value || null
             patch(previous => ({ ...previous, categoryId }))
           }}>
-            <option value="">Выберите категорию</option>
-            {catalogue?.['service-categories'].map(c => <option key={c.id} value={c.id}>{c.title}</option>)}
+            <option value="">Без методики</option>
+            {catalogue?.workCategories.map(c => <option key={c.id} value={c.id}>{c.title}</option>)}
           </select>
         </label>
         {catalogueError && <p role="alert">Не удалось загрузить каталог. Откройте редактор заново.</p>}
         <details className="admin-fold sm:col-span-2">
           <summary className="cursor-pointer">Услуги · выбрано {draft.serviceIds.length}</summary>
-          <p className="admin-muted my-2 text-xs">Выберите услуги, на страницах которых должна появиться работа.</p>
+          <p className="admin-muted my-2 text-xs">Выберите страницы услуг для этой работы. Без выбора она доступна в общем списке.</p>
           {catalogue?.services.map(item => (
             <label key={item.id} className="flex min-h-11 items-center gap-2 text-sm">
               <input type="checkbox" checked={draft.serviceIds.includes(item.id)} onChange={event => {
